@@ -26,7 +26,7 @@ import {
   inArray
 } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { createPool } from "mysql2/promise";
+import { createPool } from "mysql2";
 
 // drizzle/schema.ts
 import {
