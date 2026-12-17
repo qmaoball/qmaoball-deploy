@@ -19,11 +19,11 @@ import {
   eq,
   desc,
   and,
-  or,
+  sql,
   gte,
   ne,
   asc,
-  inArray
+  notBetween, getTableColumns
 } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { createPool } from "mysql2";
@@ -193,19 +193,28 @@ async function getUserByOpenId(openId) {
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
   return result.length > 0 ? result[0] : void 0;
 }
+// Public reads only. Keep admin, publishing and settlement independent.
+async function publicPickFilter(db) {
+  if (process.env.PUBLIC_READS_PAUSED === "1") throw new TRPCError2({code:"SERVICE_UNAVAILABLE"});
+  const [columns] = await db.execute(sql`SHOW COLUMNS FROM daily_picks LIKE 'isTest'`);
+  if (!columns.length && process.env.LEGACY_PUBLIC_AUDITED !== "1")
+    throw new TRPCError2({code:"SERVICE_UNAVAILABLE"});
+  return and(
+    eq(dailyPicks.isPublished, true),
+    eq(dailyPicks.isPublic, true),
+    columns.length ? sql`isTest = 0` : undefined,
+    notBetween(dailyPicks.id, 402, 1289)
+  );
+}
 async function getPublishedPicks(limit = 10) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(dailyPicks).where(eq(dailyPicks.isPublished, true)).orderBy(desc(dailyPicks.gameDate), desc(dailyPicks.createdAt)).limit(limit);
+  const {createdBy, ...visibleColumns} = getTableColumns(dailyPicks);
+  return db.select(visibleColumns).from(dailyPicks).where(await publicPickFilter(db)).orderBy(desc(dailyPicks.gameDate), desc(dailyPicks.createdAt), desc(dailyPicks.id)).limit(limit);
 }
 async function getAllPublishedRecordPicks() {
   const db = await getDb();
   if (!db) throw new Error("Database not available for public record");
-  const settledResults = inArray(dailyPicks.result, ["win", "lose", "push"]);
-  const resultCondition = or(
-    settledResults,
-    and(eq(dailyPicks.result, "pending"), eq(dailyPicks.isPublished, true))
-  );
   return db.select({
     id: dailyPicks.id,
     gameDate: dailyPicks.gameDate,
@@ -218,7 +227,7 @@ async function getAllPublishedRecordPicks() {
     confidence: dailyPicks.confidence,
     pickType: dailyPicks.pickType,
     gameTime: dailyPicks.gameTime
-  }).from(dailyPicks).where(and(gte(dailyPicks.gameDate, "2026-10-01"), resultCondition)).orderBy(
+  }).from(dailyPicks).where(and(await publicPickFilter(db), gte(dailyPicks.gameDate, "2026-10-01"))).orderBy(
     desc(dailyPicks.gameDate),
     desc(dailyPicks.createdAt),
     desc(dailyPicks.id)
@@ -288,16 +297,17 @@ async function getPickStats() {
       winRate: 0,
       byLeague: []
     };
+  const eligible = and(await publicPickFilter(db), gte(dailyPicks.gameDate, "2026-10-01"));
   const allSettled = await db.select().from(dailyPicks).where(
-    and(eq(dailyPicks.isPublished, true), ne(dailyPicks.result, "pending"))
+    and(eligible, ne(dailyPicks.result, "pending"))
   );
   const wins = allSettled.filter((p) => p.result === "win").length;
   const losses = allSettled.filter((p) => p.result === "lose").length;
   const pushes = allSettled.filter((p) => p.result === "push").length;
   const total = allSettled.length;
-  const winRate = total > 0 ? Math.round(wins / (wins + losses) * 1e3) / 10 : 0;
+  const winRate = (wins + losses) > 0 ? Math.round(wins / (wins + losses) * 1e3) / 10 : 0;
   const pendingRows = await db.select().from(dailyPicks).where(
-    and(eq(dailyPicks.isPublished, true), eq(dailyPicks.result, "pending"))
+    and(eligible, eq(dailyPicks.result, "pending"))
   );
   const leagues = [
     "NBA",
@@ -317,7 +327,7 @@ async function getPickStats() {
     const lWins = leaguePicks.filter((p) => p.result === "win").length;
     const lLosses = leaguePicks.filter((p) => p.result === "lose").length;
     const lTotal = leaguePicks.length;
-    const lWinRate = lTotal > 0 ? Math.round(lWins / (lWins + lLosses) * 1e3) / 10 : 0;
+    const lWinRate = (lWins + lLosses) > 0 ? Math.round(lWins / (lWins + lLosses) * 1e3) / 10 : 0;
     return {
       league,
       total: lTotal,
@@ -327,8 +337,8 @@ async function getPickStats() {
     };
   }).filter((l) => l.total > 0);
   const recentSettled = await db.select().from(dailyPicks).where(
-    and(eq(dailyPicks.isPublished, true), ne(dailyPicks.result, "pending"))
-  ).orderBy(desc(dailyPicks.gameDate), desc(dailyPicks.createdAt)).limit(20);
+    and(eligible, ne(dailyPicks.result, "pending"))
+  ).orderBy(desc(dailyPicks.gameDate), desc(dailyPicks.createdAt), desc(dailyPicks.id)).limit(20);
   const monthMap = /* @__PURE__ */ new Map();
   for (const p of allSettled) {
     const month = p.gameDate.substring(0, 7);
@@ -340,7 +350,7 @@ async function getPickStats() {
     const mLosses = picks.filter((p) => p.result === "lose").length;
     const mPushes = picks.filter((p) => p.result === "push").length;
     const mTotal = picks.length;
-    const mWinRate = mTotal > 0 ? Math.round(mWins / (mWins + mLosses) * 1e3) / 10 : 0;
+    const mWinRate = (mWins + mLosses) > 0 ? Math.round(mWins / (mWins + mLosses) * 1e3) / 10 : 0;
     const mByLeague = leagues.map((league) => {
       const lPicks = picks.filter((p) => p.league === league);
       const lW = lPicks.filter((p) => p.result === "win").length;
@@ -1194,7 +1204,7 @@ var pickInputSchema = z2.object({
   analysis: z2.string().min(1),
   confidence: z2.number().min(1).max(10).default(5),
   isPublished: z2.boolean().default(true),
-  isPublic: z2.boolean().default(true)
+  isPublic: z2.boolean().default(false)
 });
 var appRouter = router({
   system: systemRouter,
@@ -1429,6 +1439,10 @@ async function startServer() {
   const server = createServer(app);
   app.use(express2.json({ limit: "50mb" }));
   app.use(express2.urlencoded({ limit: "50mb", extended: true }));
+  app.use("/api/trpc", (_req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    next();
+  });
   registerAdminAuthRoutes(app);
   app.use(
     "/api/trpc",
