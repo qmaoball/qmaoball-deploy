@@ -8,6 +8,77 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: !0 });
 };
 
+// shared/desk.ts
+function unpack(text2) {
+  let m = /^@qm14 (court|avatar|-) ([pg]-[1-9]\d*|-)\r?\n/.exec(text2);
+  return { cover: m && m[1] !== "-" ? m[1] : "", related: m && m[2] !== "-" ? m[2] : "", text: m ? text2.slice(m[0].length) : text2 };
+}
+function expand(s) {
+  let text2 = fold(s);
+  return [text2, ...groups.filter((g) => !(g[0] === "\u7D05\u896A" && /\bnba\b/.test(text2)) && !(g[0] === "\u585E\u723E\u63D0\u514B" && /\bmlb\b/.test(text2)) && g.some((a) => /^[a-z0-9]{2,4}$/.test(a) ? new RegExp("\\b" + a + "\\b").test(text2) : text2.includes(a) || /^[a-z]/.test(a) && a.includes(" ") && new RegExp("\\b" + a.split(" ").pop() + "\\b").test(text2))).flat()].join(" ");
+}
+var topics, names, fold, groups, init_desk = __esm({
+  "shared/desk.ts"() {
+    "use strict";
+    topics = {
+      nba: "\u5F9E\u5148\u767C\u7F3A\u53E3\u3001\u8F2A\u66FF\u5230\u6700\u5F8C\u4E00\u6CE2\u9632\u5B88\uFF0C\u5C0D\u7167\u6BCF\u5834\u8CFD\u524D\u5224\u65B7\u3002",
+      mlb: "\u5F9E\u5148\u767C\u80FD\u5403\u4E0B\u7684\u5C40\u6578\uFF0C\u8B80\u5230\u9023\u65E5\u51FA\u8CFD\u7684\u725B\u68DA\u8CA0\u64D4\u3002",
+      npb: "\u770B\u5148\u767C\u5C0D\u4F4D\u3001\u4EE3\u6253\u6642\u6A5F\u8207\u5F8C\u6BB5\u5B88\u5099\u5982\u4F55\u727D\u52D5\u4E00\u5206\u5DEE\u3002",
+      wnba: "\u5F9E\u6301\u7403\u5206\u5DE5\u8207\u66FF\u88DC\u6DF1\u5EA6\uFF0C\u8FFD\u8E64\u4E0D\u540C\u9663\u5BB9\u7684\u653B\u5B88\u7BC0\u594F\u3002",
+      football: "\u89C0\u5BDF\u4E2D\u5834\u58D3\u8FEB\u3001\u908A\u8DEF\u7A7A\u9593\u8207\u63DB\u4EBA\u5F8C\u7684\u653B\u5B88\u8B8A\u5316\u3002",
+      review: "\u8CFD\u524D\u7684\u5047\u8A2D\uFF0C\u5728\u54EA\u4E00\u500B\u56DE\u5408\u8D77\u4E86\u8B8A\u5316\uFF1F\u5C0D\u7167\u539F\u6587\u8207\u8CFD\u5F8C\u7D00\u9304\uFF0C\u7559\u4E0B\u4E0B\u4E00\u6B21\u80FD\u6AA2\u67E5\u7684\u7DDA\u7D22\u3002",
+      metrics: "\u5F9E\u56DE\u5408\u6578\u5230\u51FA\u624B\u5206\u5E03\uFF0C\u7528\u76F8\u540C\u5C3A\u5EA6\u6BD4\u8F03\u4E0D\u540C\u7BC0\u594F\u7684\u7403\u968A\u3002",
+      tactics: "\u5F9E\u5C0D\u4F4D\u3001\u63A9\u8B77\u8207\u5354\u9632\uFF0C\u7406\u89E3\u7403\u968A\u600E\u9EBC\u88FD\u9020\u7A7A\u6A94\u3002",
+      injuries: "\u5C11\u4E86\u4E00\u500B\u4EBA\uFF0C\u8AB0\u63A5\u4E0B\u4ED6\u7684\u4E0A\u5834\u6642\u9593\u8207\u6301\u7403\u4EFB\u52D9\uFF1F",
+      bullpen: "\u5148\u767C\u9000\u5834\u5F8C\uFF0C\u9084\u6709\u54EA\u4E9B\u6295\u624B\u80FD\u63A5\u624B\u9AD8\u58D3\u5C40\u9762\uFF1F",
+      classroom: "\u5F9E\u4E00\u5834\u770B\u904E\u7684\u7403\u958B\u59CB\uFF0C\u5B78\u8457\u6574\u7406\u8CFD\u524D\u689D\u4EF6\u3001\u5224\u8B80\u6578\u64DA\uFF0C\u518D\u6838\u5C0D\u81E8\u5834\u8B8A\u5316\u3002"
+    }, names = [
+      "\u6E56\u4EBA|\u6D1B\u6749\u78EF\u6E56\u4EBA|Los Angeles Lakers|LAL",
+      "\u52C7\u58EB|\u91D1\u5DDE\u52C7\u58EB|Golden State Warriors|GSW",
+      "\u585E\u723E\u63D0\u514B|\u585E\u723E\u8482\u514B|\u7DA0\u886B\u8ECD|\u7DA0\u8ECD|Boston Celtics|BOS",
+      "\u96F7\u9706|Oklahoma City Thunder|OKC",
+      "\u7368\u884C\u4FE0|\u5C0F\u725B|Dallas Mavericks|DAL",
+      "\u91D1\u584A|\u4E39\u4F5B\u91D1\u584A|Denver Nuggets|DEN",
+      "\u5FEB\u8247|Los Angeles Clippers|LAC",
+      "\u592A\u967D|Phoenix Suns|PHX",
+      "\u7070\u72FC|\u68EE\u6797\u72FC|Minnesota Timberwolves|MIN",
+      "\u516C\u9E7F|Milwaukee Bucks|MIL",
+      "\u71B1\u706B|\u9081\u963F\u5BC6\u71B1\u706B|Miami Heat|MIA",
+      "\u9A0E\u58EB|Cleveland Cavaliers|CLE",
+      "\u5C3C\u514B|New York Knicks|NYK",
+      "\u4E03\u516D\u4EBA|76\u4EBA|Philadelphia 76ers|PHI",
+      "\u99AC\u523A|San Antonio Spurs|SAS",
+      "\u706B\u7BAD|Houston Rockets|HOU",
+      "\u7070\u718A|Memphis Grizzlies|MEM",
+      "\u570B\u738B|Sacramento Kings|SAC",
+      "\u9D5C\u9D98|New Orleans Pelicans|NOP",
+      "\u62D3\u8352\u8005|Portland Trail Blazers|POR",
+      "\u7235\u58EB|Utah Jazz|UTA",
+      "\u516C\u725B|Chicago Bulls|CHI",
+      "\u6D3B\u585E|Detroit Pistons|DET",
+      "\u6E9C\u99AC|\u6B65\u884C\u8005|Indiana Pacers|IND",
+      "\u9B54\u8853|Orlando Magic|ORL",
+      "\u8001\u9DF9|Atlanta Hawks|ATL",
+      "\u9EC3\u8702|Charlotte Hornets|CHA",
+      "\u66B4\u9F8D|Toronto Raptors|TOR",
+      "\u7C43\u7DB2|Brooklyn Nets|BKN",
+      "\u5DEB\u5E2B|Washington Wizards|WAS",
+      "\u9053\u5947|\u6D1B\u6749\u78EF\u9053\u5947|Los Angeles Dodgers|LAD",
+      "\u6D0B\u57FA|\u7D10\u7D04\u6D0B\u57FA|New York Yankees|NYY",
+      "\u7D05\u896A|Boston Red Sox|BOS",
+      "\u6559\u58EB|San Diego Padres|SD",
+      "\u5927\u90FD\u6703|New York Mets|NYM",
+      "\u8B80\u8CE3\u5DE8\u4EBA|\u8B80\u8CE3\u5DE8\u4EBA\u8ECD|Yomiuri Giants|\u5DE8\u4EBA\u968A",
+      "\u962A\u795E\u864E|Hanshin Tigers|\u962A\u795E",
+      "\u8EDF\u9280\u9DF9|SoftBank Hawks|\u8EDF\u9280",
+      "\u65E5\u672C\u706B\u817F|Nippon Ham Fighters|\u706B\u817F",
+      "\u5EAB\u91CC|\u67EF\u745E|Stephen Curry|Steph Curry",
+      "\u8A79\u59C6\u65AF|\u8A79\u7687|LeBron James|LBJ",
+      "\u5927\u8C37\u7FD4\u5E73|Shohei Ohtani|\u5927\u8C37"
+    ], fold = (s) => s.normalize("NFKC").toLowerCase().replace(/(\d{4})[年./-](\d{1,2})[月./-](\d{1,2})日?/g, (_, y, m, d) => y + "-" + m.padStart(2, "0") + "-" + d.padStart(2, "0")).replace(/\s+/g, " ").trim(), groups = names.map((s) => s.split("|").map(fold));
+  }
+});
+
 // drizzle/schema.ts
 import {
   boolean,
@@ -141,6 +212,8 @@ __export(db_exports, {
   updateVideo: () => updateVideo,
   upsertUser: () => upsertUser
 });
+import { createHash } from "node:crypto";
+import { TRPCError } from "@trpc/server";
 import {
   eq,
   desc,
@@ -404,55 +477,61 @@ async function getPickStats() {
     }))
   };
 }
-async function articlesData(path3 = "") {
+async function articlesData(path3 = "", fullSearch = !1) {
   if (process.env.PUBLIC_READS_PAUSED === "1") throw Error("Public reads unavailable");
   let pickId = Number(/^\/articles\/p-(\d+)$/.exec(path3)?.[1] || 0), guideId = Number(/^\/articles\/g-(\d+)$/.exec(path3)?.[1] || 0), db = await getDb();
   if (!db) throw Error("Database unavailable");
   let [picks, posts] = await Promise.all([
     db.select({
       ...publicFields,
-      analysis: sql`IF(${dailyPicks.id}=${pickId}, ${dailyPicks.analysis}, LEFT(TRIM(${dailyPicks.analysis}), 512))`
+      analysis: sql`IF(${fullSearch} OR ${dailyPicks.id}=${pickId}, ${dailyPicks.analysis}, LEFT(TRIM(${dailyPicks.analysis}), 512))`
     }).from(dailyPicks).where(readable),
     db.select({
       ...getTableColumns(guides),
-      body: sql`IF(${guides.id}=${guideId},${guides.body},LEFT(TRIM(${guides.body}),512))`
+      ...path3 === "" ? { characters: sql`CHAR_LENGTH(REGEXP_REPLACE(${guides.body}, '[[:space:]]+', ''))` } : {},
+      body: sql`IF(${fullSearch} OR ${guides.id}=${guideId},${guides.body},LEFT(TRIM(${guides.body}),512))`
     }).from(guides).where(and(eq(guides.isPublished, !0), eq(guides.isTest, !1)))
   ]);
   return { picks, posts };
 }
+function revision(row) {
+  return createHash("sha256").update(JSON.stringify([row.id, row.title, row.category, row.body, row.seoTitle, row.seoDescription, row.isPublished, row.isTest, row.publishedAt, row.updatedAt])).digest("hex");
+}
 async function listGuides() {
   let db = await getDb();
   if (!db) throw Error("Database unavailable");
-  return db.select().from(guides).orderBy(desc(guides.updatedAt));
+  return (await db.select().from(guides).orderBy(desc(guides.updatedAt))).map((row) => ({ ...row, revision: revision(row) }));
 }
 async function saveGuide(input) {
   let db = await getDb();
   if (!db) throw Error("Database unavailable");
-  let { id, ...data } = input, publish = data.isPublished && !data.isTest;
-  if (id)
-    await db.update(guides).set({
-      ...data,
-      publishedAt: publish ? sql`COALESCE(${guides.publishedAt}, CURRENT_TIMESTAMP)` : void 0
-    }).where(eq(guides.id, id));
-  else {
-    let norm = (s) => s.normalize("NFKC").replace(/[\s\u200b\ufeff]/g, "").toLowerCase();
-    if (!norm(data.title) || !norm(data.body)) throw Error("empty article");
-    await db.transaction(async (tx) => {
-      await tx.execute(sql`INSERT INTO editorial_gate(gate_id,revision) VALUES(1,1) ON DUPLICATE KEY UPDATE revision=revision+1`);
-      let found = (await tx.select().from(guides).for("update")).filter((x) => norm(x.title) === norm(data.title) || norm(x.body) === norm(data.body));
-      if (found.length) {
-        let a = found[0];
-        if (found.length === 1 && a.title === data.title && a.body === data.body && a.category === data.category && a.isTest === !!data.isTest && a.isPublished === !!data.isPublished && (a.seoTitle ?? "") === (data.seoTitle ?? "") && (a.seoDescription ?? "") === (data.seoDescription ?? "")) return;
-        throw Error("duplicate article, compare existing draft");
-      }
-      await tx.insert(guides).values({ ...data, publishedAt: publish ? /* @__PURE__ */ new Date() : null });
-    });
+  let { id, revision: expected, ...data } = input, publish = data.isPublished && !data.isTest, norm = (s) => s.normalize("NFKC").replace(/[\s\u200b\ufeff]/g, "").toLowerCase();
+  function conflict() {
+    throw new TRPCError({ code: "CONFLICT", message: "\u8ACB\u6BD4\u5C0D\u76EE\u524D\u7A3F\u4EF6" });
   }
-  return { success: !0 };
+  let visibleText = unpack(data.body).text.replace(/^賽前原文[：:][^\n]*\n對應賽事[：:][^\n]*(?:\n|$)/, "").replace(/^##+\s+.*$/gm, "");
+  publish && !norm(visibleText) && conflict(), (!norm(data.title) || !norm(unpack(data.body).text) || data.isPublished && data.isTest) && conflict();
+  let same = (a) => a.title === data.title && a.body === data.body && a.category === data.category && a.isTest === !!data.isTest && a.isPublished === !!data.isPublished && (a.seoTitle ?? "") === (data.seoTitle ?? "") && (a.seoDescription ?? "") === (data.seoDescription ?? "");
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`INSERT INTO editorial_gate(gate_id,revision) VALUES(1,1) ON DUPLICATE KEY UPDATE revision=revision+1`);
+    let rows = await tx.select().from(guides).for("update"), prior = rows.find((r) => r.id === id), found = rows.filter((r) => r.id !== id && (norm(r.title) === norm(data.title) || norm(unpack(r.body).text) === norm(unpack(data.body).text))), key = id;
+    if (id)
+      (!prior || expected !== revision(prior) || found.length) && conflict(), await tx.update(guides).set({ ...data, publishedAt: publish ? prior.publishedAt ?? /* @__PURE__ */ new Date() : void 0 }).where(eq(guides.id, id));
+    else if (found.length)
+      (found.length !== 1 || !same(found[0]) || found[0].publishedAt) && conflict(), key = found[0].id;
+    else {
+      let [inserted] = await tx.insert(guides).values({ ...data, publishedAt: publish ? /* @__PURE__ */ new Date() : null });
+      key = inserted.insertId;
+    }
+    key || conflict();
+    let [row] = await tx.select().from(guides).where(eq(guides.id, key)).for("update");
+    return (!row || !same(row) || !prior && !publish && row.publishedAt || publish && !row.publishedAt) && conflict(), { success: !0, id: key, revision: revision(row), status: publish ? "public" : row.publishedAt ? "withdrawn" : "private" };
+  });
 }
 var _db, visible, readable, publicFields, init_db = __esm({
   "server/db.ts"() {
     "use strict";
+    init_desk();
     init_schema();
     _db = null;
     visible = and(
@@ -490,82 +569,466 @@ import express from "express";
 import fs from "node:fs";
 import path from "node:path";
 
-// server/hero.ts
-var ROOT_MARKER = '<div id="root"></div>', LINE_URL = "https://line.me/ti/p/GAcasRER3a", PROFILE_AVATAR = "/avatar-192.webp?v=35490c11f19e", HERO_BG = "/court.webp", lineIcon = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.271.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"></path></svg>', prerenderedHome = `<div data-prerendered-home class="min-h-screen bg-background text-foreground overflow-x-hidden">
-  <nav class="fixed top-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-md border-b border-border/50">
-    <div class="container flex items-center justify-between h-14 sm:h-16">
-      <button type="button" class="flex items-center gap-2">
-        <img src="${PROFILE_AVATAR}" alt="\u6372\u6BDB\u53D4" class="w-8 h-8 rounded-full" />
-        <span class="font-bold text-sm sm:text-base">\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78</span>
-      </button>
-      <div class="hidden md:flex items-center gap-6">
-        <button type="button" class="text-sm transition-colors text-muted-foreground hover:text-foreground">\u7D50\u69CB\u5B78</button>
-        <button type="button" class="text-sm transition-colors text-muted-foreground hover:text-foreground">\u516C\u958B\u5206\u6790</button>
-        <button type="button" class="text-sm transition-colors text-muted-foreground hover:text-foreground">\u7D00\u9304</button>
-        <button type="button" class="text-sm transition-colors text-muted-foreground hover:text-foreground">FAQ</button>
-        <a href="${LINE_URL}" target="_blank" rel="noopener noreferrer" class="flex items-center gap-1.5 bg-[#06c755] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#05b34c] transition-colors">${lineIcon.replace('class="w-5 h-5"', 'class="w-4 h-4"')}\u52A0\u5165 LINE \u63A5\u6536\u66F4\u65B0</a>
-      </div>
-      <button type="button" aria-label="\u958B\u555F\u5C0E\u89BD\u9078\u55AE" aria-expanded="false" aria-controls="mobile-navigation-panel" class="md:hidden relative z-[70] p-2">
-        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-      </button>
-    </div>
-  </nav>
-  <div class="relative pb-20 sm:pb-0">
-    <section id="hero" class="relative min-h-[calc(100svh-3.5rem)] md:min-h-[calc(100svh-4rem)] lg:min-h-[calc(100vh-4rem)] flex items-center pt-14 sm:pt-16">
-      <div class="absolute inset-0">
-        <picture><source media="(max-width: 767px)" srcset="/court-mobile.webp" /><img width="1920" height="1072" fetchpriority="high" src="${HERO_BG}" alt="\u7C43\u7403\u5834\u8207\u8CFD\u4E8B\u6578\u64DA\u5206\u6790\u80CC\u666F" class="w-full h-full object-cover opacity-30" /></picture>
-        <div class="absolute inset-0 bg-gradient-to-b from-background/60 via-background/80 to-background"></div>
-      </div>
-      <div class="container relative z-10 py-6 md:py-10 lg:py-12">
-        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1.1fr)_minmax(360px,0.9fr)] gap-6 md:gap-8 lg:gap-16 items-center max-w-[640px] lg:max-w-none mx-auto">
-          <div class="lg:hidden flex items-center gap-3 md:gap-4 md:justify-center mb-1">
-            <div class="w-16 h-16 md:w-20 md:h-20 rounded-full overflow-hidden border border-border/30 shadow-xl shrink-0">
-              <img src="${PROFILE_AVATAR}" alt="\u6372\u6BDB\u53D4" class="w-full h-full object-cover" />
-            </div>
-            <p class="text-xs md:text-sm tracking-[0.2em] text-muted-foreground uppercase font-display">Sports Structure Analysis</p>
-          </div>
-          <div class="w-full max-w-none lg:max-w-[680px] text-left md:text-center lg:text-left mx-auto lg:mx-0">
-            <p class="hidden lg:block text-sm tracking-[0.2em] text-muted-foreground mb-4 uppercase font-display">Sports Structure Analysis</p>
-            <h1 class="text-[27px] md:text-[38px] lg:text-[48px] font-bold leading-[1.18] md:leading-[1.16] lg:leading-[1.12] mb-4 md:mb-5 tracking-[-0.025em] [text-wrap:pretty]">\u6BCF\u5929\u516C\u63A8\u4E00\u5834\uFF0C<span class="whitespace-nowrap">\u628A\u76E4\u53E3\u62C6\u5230\u4F60<span class="text-primary">\u770B\u5F97\u61C2</span>\u70BA\u6B62</span></h1>
-            <p class="text-[15px] md:text-base lg:text-[17px] text-muted-foreground leading-[1.7] mb-5 md:mb-6 max-w-full md:max-w-[560px] lg:max-w-[620px] md:mx-auto lg:mx-0">\u4E0D\u662F\u4E1F\u4E00\u53E5\u65B9\u5411\u5C31\u7D50\u675F\u3002\u76E4\u53E3\u7D50\u69CB\u3001\u7BC0\u594F\u8B8A\u5316\u3001\u8F2A\u66FF\u5F71\u97FF\u3001\u5E02\u5834\u53CD\u61C9\uFF0C\u56DB\u500B\u9762\u5411\u62C6\u7D66\u4F60\u770B\u3002\u958B\u8CFD\u524D\u66F4\u65B0\uFF0C\u904E\u8207\u6C92\u904E\u90FD\u7559\u7D00\u9304\u3002</p>
-            <div class="w-full">
-              <a href="${LINE_URL}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-center gap-2 w-[calc(100%-0.5rem)] md:w-[400px] lg:w-[340px] max-w-full min-h-14 lg:min-h-[54px] mx-auto lg:mx-0 bg-[#06c755] text-white px-5 rounded-xl font-semibold text-base hover:bg-[#05b34c] transition-all active:scale-[0.97]">${lineIcon}\u52A0\u5165 LINE\uFF0C\u958B\u8CFD\u524D\u6536\u6700\u5F8C\u78BA\u8A8D</a>
-              <div data-hero-line-instructions class="mt-3 max-w-full md:max-w-[560px] lg:max-w-[620px] md:mx-auto lg:mx-0 space-y-[5px] text-center lg:text-left">
-                <p data-hero-line-benefit class="text-[13px] md:text-[14px] lg:text-[15px] tracking-[-0.01em] text-muted-foreground/70 lg:whitespace-nowrap">\u958B\u8CFD\u524D\u8CC7\u8A0A\u4E00\u66F4\u65B0\uFF0C\u9019\u5F35\u9084\u7B97\u4E0D\u7B97\u6578\uFF0C\u6211\u5728\u7FA4\u5167\u8DDF\u4F60\u8AAA\u3002</p>
-                <p data-hero-line-howto class="text-[12px] md:text-[13px] lg:text-[14px] tracking-[-0.01em] text-muted-foreground/60">\u9EDE\u4E86\u6703\u6253\u958B LINE\uFF0C\u6309\u300C\u52A0\u5165\u597D\u53CB\u300D\u5C31\u5B8C\u6210\u3002</p>
-              </div>
-              <a href="/articles" class="inline-block text-[14px] lg:text-[15px] text-muted-foreground underline underline-offset-4 hover:text-foreground transition-colors mt-2">\u5148\u770B\u5E7E\u7BC7\u516C\u958B\u5206\u6790 \u2192</a>
-            </div>
-          </div>
-          <div class="hidden lg:flex justify-end">
-            <div class="w-72 h-80 rounded-2xl overflow-hidden border border-border/30 shadow-2xl">
-              <img loading="lazy" src="/avatar-576.webp?v=35490c11f19e" alt="\u6372\u6BDB\u53D4" class="w-full h-full object-cover" />
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="hidden lg:block absolute bottom-6 left-1/2 -translate-x-1/2 animate-bounce">
-        <svg class="w-5 h-5 text-muted-foreground/50" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7"></path></svg>
-      </div>
-    </section>
-  </div>
-</div>`;
-function injectPrerenderedHome(template, belowFoldHtml = "") {
-  if (!template.includes(ROOT_MARKER))
-    throw new Error(`Cannot prerender homepage: missing ${ROOT_MARKER}`);
-  let home = prerenderedHome.replace(
-    `    </section>
-  </div>`,
-    () => `    </section>
-${belowFoldHtml}
-  </div>`
-  );
-  return template.replace(ROOT_MARKER, () => `<div id="root">${home}</div>`);
+// server/articles.tsx
+init_desk();
+
+// server/ReadingBody.tsx
+import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+function cells(line) {
+  return line.trim().replace(/^\||\|$/g, "").split("|").map((v) => v.trim());
+}
+function ReadingBody({ body }) {
+  let lines = body.trim().split(/\r?\n/), out = [], heading = "", meta = !1;
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i].trim();
+    if (!line) continue;
+    if (/^##\s+/.test(line)) {
+      heading = line.slice(3).trim(), meta = /^(資料來源|參考資料|更正紀錄|更正記錄|更正說明|更新紀錄)/.test(heading), out.push(/* @__PURE__ */ jsx("h2", { id: "part-" + i, className: meta ? "ed-meta" : void 0, children: heading }, i));
+      continue;
+    }
+    if (/^###\s+/.test(line)) {
+      out.push(/* @__PURE__ */ jsx("h3", { children: line.slice(4) }, i));
+      continue;
+    }
+    let header = cells(line), rule = cells(lines[i + 1] || "");
+    if (header.length >= 2 && header.every(Boolean) && header.length === rule.length && rule.every((x) => /^:?-{3,}:?$/.test(x)) && cells(lines[i + 2] || "").length === header.length) {
+      let rows = [], start = i++;
+      for (; i + 1 < lines.length && cells(lines[i + 1]).length === header.length; ) rows.push(cells(lines[++i]));
+      out.push(/* @__PURE__ */ jsx("div", { role: "region", "aria-label": heading || "\u8CFD\u4E8B\u6578\u64DA", className: "ed-table", tabIndex: 0, children: /* @__PURE__ */ jsxs("table", { children: [
+        /* @__PURE__ */ jsxs("caption", { children: [
+          heading || "\u8CFD\u4E8B\u6578\u64DA",
+          " \xB7 \u8868\u683C\u53EF\u5DE6\u53F3\u6ED1\u52D5"
+        ] }),
+        /* @__PURE__ */ jsx("thead", { children: /* @__PURE__ */ jsx("tr", { children: header.map((v, k) => /* @__PURE__ */ jsx("th", { scope: "col", children: v }, k)) }) }),
+        /* @__PURE__ */ jsx("tbody", { children: rows.map((row, j) => /* @__PURE__ */ jsx("tr", { children: row.map((v, k) => k ? /* @__PURE__ */ jsx("td", { children: v }, k) : /* @__PURE__ */ jsx("th", { scope: "row", children: v }, k)) }, j)) })
+      ] }) }, start));
+      continue;
+    }
+    let source = /^https:\/\/(www\.nba\.com|statsdmz\.nba\.com|www\.mlb\.com)\/\S+$/.test(line);
+    out.push(/* @__PURE__ */ jsx("p", { className: meta || source ? "ed-note" : void 0, children: source ? /* @__PURE__ */ jsx("a", { href: line, rel: "noreferrer", children: line }) : lines[i] }, i));
+  }
+  return /* @__PURE__ */ jsx(Fragment, { children: out });
+}
+
+// shared/Knowledge.tsx
+import { jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
+var subjects = {
+  review: "\u8CFD\u5F8C\u6DF1\u5EA6\u6AA2\u8A0E",
+  metrics: "\u7C43\u7403\u9032\u968E\u6578\u64DA",
+  tactics: "\u7403\u968A\u653B\u9632\u5206\u6790",
+  injuries: "NBA \u50B7\u5175\u7814\u7A76\u5BA4",
+  bullpen: "\u6295\u624B\u8207\u725B\u68DA\u5206\u6790",
+  classroom: "\u7D50\u69CB\u5B78\u6559\u5BA4"
+};
+function Directory({ suffix = "" } = {}) {
+  return /* @__PURE__ */ jsx2("nav", { className: "ks-topics", "aria-label": "\u77E5\u8B58\u5C08\u6B04\u5206\u985E", children: Object.entries(subjects).map(([key, label]) => /* @__PURE__ */ jsxs2("a", { href: "/articles/" + key + suffix, children: [
+    label,
+    /* @__PURE__ */ jsx2("span", { "aria-hidden": "true", children: "\u2197" })
+  ] }, key)) });
+}
+function Play() {
+  return /* @__PURE__ */ jsxs2("svg", { className: "ks-play", "aria-hidden": "true", viewBox: "0 0 210 112", fill: "none", stroke: "currentColor", strokeWidth: "1.5", children: [
+    /* @__PURE__ */ jsxs2("g", { opacity: ".48", children: [
+      /* @__PURE__ */ jsx2("path", { d: "M5 8H205V104H5ZM76 8V59H134V8M88 8V59M122 8V59M94 21H116" }),
+      /* @__PURE__ */ jsx2("circle", { cx: "105", cy: "27", r: "5" }),
+      /* @__PURE__ */ jsx2("circle", { cx: "105", cy: "59", r: "17" }),
+      /* @__PURE__ */ jsx2("path", { d: "M18 8V38Q105 150 192 38V8" })
+    ] }),
+    /* @__PURE__ */ jsxs2("g", { stroke: "#ff9654", strokeWidth: "2.5", children: [
+      /* @__PURE__ */ jsx2("circle", { cx: "40", cy: "32", r: "6" }),
+      /* @__PURE__ */ jsx2("circle", { cx: "163", cy: "76", r: "6" }),
+      /* @__PURE__ */ jsx2("path", { d: "M48 35Q60 96 116 77", strokeDasharray: "5 5" }),
+      /* @__PURE__ */ jsx2("path", { d: "M107 72L117 77L112 87M154 70Q134 55 151 30M140 34L152 29L154 41" })
+    ] }),
+    /* @__PURE__ */ jsx2("path", { stroke: "#f3ebdb", strokeWidth: "2.5", d: "M69 41l10 10m-10 0 10-10M117 39l10 10m-10 0 10-10M83 84l10 10m-10 0 10-10" })
+  ] });
+}
+function Knowledge({ stories }) {
+  return /* @__PURE__ */ jsxs2("section", { className: "ks", "aria-labelledby": "ks-title", children: [
+    /* @__PURE__ */ jsxs2("div", { className: "ks-heading", children: [
+      /* @__PURE__ */ jsxs2("div", { children: [
+        /* @__PURE__ */ jsxs2("h2", { id: "ks-title", children: [
+          "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78",
+          /* @__PURE__ */ jsx2("span", { children: "\uFF5C\u77E5\u8B58\u5C08\u6B04" })
+        ] }),
+        /* @__PURE__ */ jsx2("p", { children: "\u4E0D\u53EA\u770B\u6BD4\u5206\uFF0C\u66F4\u8981\u770B\u61C2\u6BD4\u8CFD\u3002" })
+      ] }),
+      /* @__PURE__ */ jsx2("a", { className: "ks-all", href: "/articles#columns", children: "\u63A2\u7D22\u6240\u6709\u5C08\u6B04 \u2192" })
+    ] }),
+    /* @__PURE__ */ jsx2(Directory, {}),
+    stories.length > 0 && /* @__PURE__ */ jsx2("div", { className: "ks-edition", "data-count": stories.length, children: stories.map((story, i) => /* @__PURE__ */ jsxs2("a", { className: "ks-story", href: story.path, children: [
+      /* @__PURE__ */ jsxs2("div", { className: "ks-label", children: [
+        /* @__PURE__ */ jsx2("span", { children: subjects[story.category] }),
+        /* @__PURE__ */ jsxs2("small", { children: [
+          story.date,
+          " \xB7 \u7D04 ",
+          story.minutes,
+          " \u5206\u9418"
+        ] })
+      ] }),
+      /* @__PURE__ */ jsx2("h3", { children: story.title }),
+      story.lead && /* @__PURE__ */ jsx2("p", { children: story.lead }),
+      /* @__PURE__ */ jsxs2("span", { className: "ks-read", children: [
+        "\u95B1\u8B80\u5168\u6587 ",
+        /* @__PURE__ */ jsx2("span", { "aria-hidden": "true", children: "\u2197" })
+      ] }),
+      i === 0 && /* @__PURE__ */ jsx2(Play, {})
+    ] }, story.path)) })
+  ] });
+}
+
+// shared/Reader.tsx
+import React from "react";
+
+// shared/reader/reader.mjs
+var clean = (s) => typeof s == "string" ? s.replace(/\s+/gu, " ").trim() : "", lengthOf = (s) => Array.from(s).length, dayPattern = /^\d{4}-\d{2}-\d{2}$/;
+function validDay(v) {
+  if (typeof v != "string" || !dayPattern.test(v)) return !1;
+  let t2 = Date.parse(v + "T00:00:00Z");
+  return Number.isFinite(t2) && new Date(t2).toISOString().slice(0, 10) === v;
+}
+function taipeiDay(instant) {
+  return typeof instant != "string" || !validDay(instant.slice(0, 10)) || !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/i.test(instant) || !Number.isFinite(Date.parse(instant)) ? "" : new Date(Date.parse(instant) + 288e5).toISOString().slice(0, 10);
+}
+var publicPath = (path3) => typeof path3 == "string" && /^\/articles\/[pg]-[1-9]\d*$/.test(path3), recordPath = (path3) => publicPath(path3) && path3.startsWith("/articles/p-"), trusted = (r) => !!r && r.allowedByServer === !0 && r.published === !0 && r.isPublic === !0 && r.isTest === !1 && r.withdrawn === !1;
+function titleTokens(value) {
+  return clean(value).normalize("NFKC").toLowerCase().replace(/[\s｜|:：·／/—–-]+/gu, "");
+}
+function dropPrefix(s, title) {
+  if (!title) return s;
+  let key = titleTokens(title);
+  if (!key) return s;
+  let strip = /^[\s｜|:：·／/—–-]+/u;
+  for (let i = 0; i < 3; i++) {
+    if (s.startsWith(title)) {
+      let rest = s.slice(title.length);
+      if (rest && !strip.test(rest)) break;
+      s = rest.replace(strip, "");
+      continue;
+    }
+    let joined = "", end = 0;
+    for (let c of s)
+      if (joined += titleTokens(c), end += c.length, joined.length >= key.length || !key.startsWith(joined)) break;
+    if (joined !== key) break;
+    let after = s.slice(end);
+    if (after && !strip.test(after)) break;
+    s = after.replace(strip, "");
+  }
+  return s;
+}
+function leadText(title, description, body = "", limit = 80) {
+  title = clean(title);
+  for (let raw of [description, ...typeof body == "string" ? body.split(/\r?\n/) : []]) {
+    let s = dropPrefix(clean(raw), title);
+    if (!s || title && s.startsWith(title) || s.startsWith("#") || /https?:\/\/|[<>]/i.test(s) || s === title) continue;
+    let chunks = s.match(/[^。！？!?]*[。！？!?]+[」』”’）】]*/gu) || [], result = "";
+    for (let chunk of chunks)
+      if (lengthOf(result + chunk) > limit || (result += chunk, lengthOf(result.trim()) >= 14)) break;
+    if (result && !/[⋯…]|\.{3}/.test(result) && ["\u300C\u300D", "\u300E\u300F", "\uFF08\uFF09", "\u201C\u201D"].every((p) => result.split(p[0]).length === result.split(p[1]).length)) {
+      let head = titleTokens(title);
+      if (head && titleTokens(result).startsWith(head)) continue;
+      if (clean(result) !== title) return clean(result);
+    }
+  }
+  return "";
+}
+function splitHeading(title) {
+  let m = clean(title).match(/^(\d{4}-\d\d-\d\d)\s+(NBA|MLB|NPB|WNBA|Soccer|Other)\s*｜\s*(.+?)\s+(?:vs\.?|@)\s+(.+?)\s+賽事分析$/i);
+  return m && validDay(m[1]) ? { date: m[1], league: m[2], away: m[3].trim(), home: m[4].trim() } : null;
+}
+function storyView(row) {
+  if (!trusted(row) || !publicPath(row.path) || !clean(row.title) || !clean(row.body)) return null;
+  let isNote = row.path.startsWith("/articles/g-"), match = isNote ? null : splitHeading(row.title), stamp2 = taipeiDay(row.publishedAt), created = taipeiDay(row.createdAt), game = validDay(row.gameDayTW) ? row.gameDayTW : match?.date || "";
+  return match && match.date !== game ? null : Object.freeze({
+    path: row.path,
+    title: clean(row.title),
+    league: clean(row.section) || match?.league || "",
+    match,
+    gameDay: game,
+    isNote,
+    stamp: stamp2,
+    created: stamp2 ? "" : created,
+    lead: leadText(row.title, row.description, row.body)
+  });
+}
+function dateCaption(v) {
+  return !v.isNote && v.gameDay ? "\u6BD4\u8CFD\u65E5 " + v.gameDay.replaceAll("-", "/") : v.stamp ? "\u767C\u8868 " + v.stamp.replaceAll("-", "/") : v.created ? "\u5EFA\u6A94 " + v.created.replaceAll("-", "/") : "";
+}
+function listViews(rows) {
+  let seen = /* @__PURE__ */ new Set(), out = [];
+  for (let r of rows || []) {
+    let v = storyView(r);
+    v && !seen.has(v.path) && (out.push(v), seen.add(v.path));
+  }
+  return out;
+}
+function feature(views2, nowISO) {
+  let tw = taipeiDay(nowISO), v = views2.find((x) => !x.isNote && x.gameDay && x.gameDay === tw) || views2.find((x) => !x.isNote);
+  return v ? { v, label: tw && tw === v.gameDay ? "\u4ECA\u65E5\u8CFD\u4E8B\u5206\u6790" : "\u6700\u8FD1\u7684\u516C\u958B\u5206\u6790" } : null;
+}
+var categories = [
+  ["", "\u5168\u90E8"],
+  ["nba", "NBA"],
+  ["mlb", "MLB"],
+  ["npb", "NPB"],
+  ["wnba", "WNBA"],
+  ["football", "\u8DB3\u7403"],
+  ["analysis", "\u7D9C\u5408\u5206\u6790"],
+  ["classroom", "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78\u6559\u5BA4"],
+  ["injuries", "NBA\u50B7\u5175\u7814\u7A76\u5BA4"],
+  ["tactics", "\u7403\u968A\u653B\u9632\u5206\u6790"],
+  ["bullpen", "\u68D2\u7403\u6295\u624B\u8207\u725B\u68DA\u7814\u7A76"],
+  ["review", "\u8CFD\u5F8C\u6AA2\u8A0E"],
+  ["metrics", "\u7C43\u7403\u9032\u968E\u6578\u64DA\u6559\u5B78"]
+];
+function availableTopics(counts = {}, active = "") {
+  return categories.filter(([key]) => !key || key === active || counts?.[key] !== 0).map(([key, label]) => ({ key, label, path: key ? "/articles/" + key : "/articles", selected: key === active }));
+}
+var copy = {
+  about: "\u770B\u7C43\u7403\uFF0C\u53D4\u611B\u770B\u6559\u7DF4\u558A\u5B8C\u66AB\u505C\uFF0C\u7B2C\u4E00\u7403\u4EA4\u5230\u8AB0\u624B\u4E0A\u3002\u770B\u68D2\u7403\uFF0C\u6703\u591A\u7784\u4E00\u773C\u63DB\u6295\u7684\u6642\u5019\uFF0C\u58D8\u5305\u4E0A\u9084\u7AD9\u8457\u8AB0\u3002\u9019\u5169\u4EF6\u4E8B\uFF0C\u5149\u770B\u7D42\u5834\u6BD4\u6578\u90FD\u770B\u4E0D\u5230\u3002",
+  questions: [
+    ["\u516C\u958B\u7D00\u9304\u600E\u9EBC\u7B97\uFF1F", "\u4EE5\u53F0\u7063\u6BD4\u8CFD\u65E5\u70BA\u6E96\uFF0C\u5F9E 2026 \u5E74 10 \u6708 1 \u65E5\u8D77\u5217\u5165\u7B26\u5408\u516C\u958B\u689D\u4EF6\u7684\u63A8\u85A6\u3002\u5F85\u7D50\u7B97\u6703\u53E6\u5916\u6A19\u793A\uFF0C\u6E2C\u8A66\u7A3F\u3001\u975E\u516C\u958B\u5167\u5BB9\u8207\u5C08\u6B04\u4E0D\u8A08\u5165\u6230\u7E3E\u3002"],
+    ["\u770B\u5230\u8CC7\u6599\u6709\u51FA\u5165\u600E\u9EBC\u8FA6\uFF1F", "\u8ACB\u7528 LINE \u9644\u4E0A\u6587\u7AE0\u7DB2\u5740\u548C\u6709\u7591\u554F\u7684\u6BB5\u843D\u3002\u6BD4\u5206\u8207\u7403\u54E1\u6578\u64DA\u5C0D\u7167\u806F\u76DF\u8CFD\u5F8C\u7D00\u9304\uFF0C\u51FA\u8CFD\u72C0\u614B\u6838\u5C0D\u7403\u968A\u516C\u544A\u8207\u767C\u5E03\u6642\u9593\u3002\u9700\u8981\u66F4\u6B63\u6642\uFF0C\u5728\u6587\u672B\u8AAA\u660E\u65E5\u671F\u3001\u539F\u56E0\u548C\u4F86\u6E90\u3002"],
+    ["\u7B2C\u4E00\u6B21\u4F86\uFF0C\u5148\u770B\u54EA\u88E1\uFF1F", "\u6311\u4E00\u5834\u4F60\u770B\u904E\u7684\u6BD4\u8CFD\uFF0C\u5F9E\u8CFD\u524D\u539F\u6587\u8B80\u8D77\u3002\u518D\u7FFB\u516C\u958B\u7D00\u9304\uFF0C\u770B\u770B\u7576\u6642\u64D4\u5FC3\u7684\u4E8B\uFF0C\u5F8C\u4F86\u6709\u6C92\u6709\u767C\u751F\u3002"],
+    ["\u6709\u4E9B\u5834\u6B21\u600E\u9EBC\u9EDE\u4E0D\u9032\u53BB\uFF1F", "\u6709\u7684\u5834\u6B21\u53EA\u7559\u4E0B\u7D00\u9304\u3002\u627E\u5F97\u5230\u8CFD\u524D\u539F\u6587\u7684\uFF0C\u5C0D\u6230\u65C1\u6703\u6709\u300C\u770B\u539F\u6587\u300D\u3002\u6C92\u6709\u7559\u7A3F\u7684\u90A3\u5E7E\u5834\uFF0C\u5C31\u7167\u539F\u6A23\u7559\u8457\u3002"],
+    ["\u770B\u7403\u7B46\u8A18\u6703\u7B97\u9032\u6230\u7E3E\u55CE\uFF1F", "\u4E0D\u6703\u3002\u50B7\u5175\u3001\u653B\u9632\u3001\u6578\u64DA\u6559\u5B78\u548C\u8CFD\u5F8C\u6AA2\u8A0E\u90FD\u653E\u5728\u5C08\u6B04\uFF0C\u548C\u516C\u958B\u7D00\u9304\u5206\u958B\u3002"],
+    ["\u70BA\u4EC0\u9EBC\u540C\u4E00\u7BC7\u6709\u5169\u500B\u65E5\u671F\uFF1F", "\u6BD4\u8CFD\u65E5\u770B\u53F0\u7063\u958B\u8CFD\u6642\u9593\uFF0C\u767C\u8868\u65E5\u770B\u6587\u7AE0\u516C\u958B\u6642\u9593\u3002\u820A\u6587\u82E5\u53EA\u80FD\u78BA\u8A8D\u5EFA\u6A94\u65E5\u671F\uFF0C\u5C31\u6A19\u300C\u539F\u59CB\u5EFA\u6A94\u300D\u3002"],
+    ["\u8CC7\u6599\u5F8C\u4F86\u6709\u8B8A\u52D5\uFF0C\u600E\u9EBC\u770B\uFF1F", "\u8CFD\u524D\u539F\u6587\u7559\u8457\uFF0C\u8CFD\u5F8C\u8981\u6AA2\u8A0E\u7684\u5730\u65B9\u53E6\u5BEB\u4E00\u7BC7\u3002\u67E5\u5230\u8CC7\u6599\u6709\u932F\uFF0C\u6703\u5728\u66F4\u6B63\u8655\u5BEB\u6E05\u695A\u65E5\u671F\u3001\u6539\u4E86\u4EC0\u9EBC\u548C\u4F9D\u64DA\u3002"],
+    ["\u52A0\u597D\u53CB\u5C31\u6703\u9032\u7FA4\u55CE\uFF1F", "\u52A0\u597D\u53CB\u662F\u958B\u555F\u806F\u7D61\u65B9\u5F0F\uFF0C\u5165\u7FA4\u6709\u53E6\u5916\u7684\u8CC7\u683C\u689D\u4EF6\u3002\u7FA4\u7D44\u53EA\u958B\u653E\u7D66\u7B26\u5408\u8CC7\u683C\u7684\u5E73\u53F0\u6295\u6CE8\u6703\u54E1\u3002\u516C\u958B\u6587\u7AE0\u4E0D\u7528\u52A0\u597D\u53CB\u4E5F\u80FD\u770B\u3002"]
+  ]
+};
+
+// shared/reader/views.mjs
+function views(h) {
+  let box = (c, ...a) => h("div", { className: c }, ...a), tag = (s) => h("span", { className: "qm-tag" }, s);
+  function Match({ away, home, joiner = " vs " }) {
+    let span = (cls, ...children) => h("span", { className: cls }, ...children), widest = Math.max([...away].length, [...home].length), size = widest >= 10 ? " qm-match-xl" : widest >= 8 ? " qm-match-long" : "";
+    return span(
+      "qm-match" + size,
+      span("qm-team", away),
+      " ",
+      span("qm-rival", span("qm-vs", joiner.trim()), " ", span("qm-team", home))
+    );
+  }
+  function Teams({ v }) {
+    return v.match ? Match(v.match) : v.title;
+  }
+  function Lead2({ items, nowISO, art = null }) {
+    let current = feature(items, nowISO);
+    if (!current) return h(
+      "section",
+      { id: "hero", className: "qm-empty" },
+      h("h1", null, "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78"),
+      h("p", null, "\u8CFD\u524D\uFF0C\u53D4\u628A\u770B\u6CD5\u5BEB\u4E0B\u4F86\u3002\u6253\u5B8C\u4E86\uFF0C\u54B1\u5011\u6311\u5E7E\u7403\u56DE\u4F86\u770B\u3002"),
+      h("a", { href: "/articles" }, "\u770B\u5168\u90E8\u6587\u7AE0 \u2192")
+    );
+    let { v, label } = current;
+    return h(
+      "section",
+      { id: "hero", className: art ? "qm-lead" : "qm-lead qm-no-art", "aria-labelledby": "qm-feature" },
+      box(
+        "qm-lead-main",
+        box(
+          "qm-kicker",
+          tag(v.league || "\u6BD4\u8CFD"),
+          h("span", null, label),
+          v.gameDay ? h("time", { dateTime: v.gameDay }, v.gameDay.replaceAll("-", ".")) : null
+        ),
+        h("h1", { id: "qm-feature" }, Teams({ v })),
+        v.lead ? h("p", { className: "qm-deck" }, v.lead) : null,
+        box(
+          "qm-cta",
+          h("a", { className: "qm-primary", href: v.path }, "\u95B1\u8B80\u8CFD\u524D\u539F\u6587", h("span", { "aria-hidden": "true" }, " \u2197")),
+          h("a", { className: "qm-secondary", href: "/record" }, "\u67E5\u516C\u958B\u7D00\u9304", h("span", { "aria-hidden": "true" }, " \u2192"))
+        )
+      ),
+      art ? h("div", { className: "qm-art", "aria-hidden": "true" }, art) : null
+    );
+  }
+  function Cards2({ items, empty = "\u9019\u500B\u5206\u985E\u9084\u6C92\u6709\u516C\u958B\u6587\u7AE0\u3002" }) {
+    return items.length ? h("div", { className: "stories qm-stories" }, ...items.map((v) => h(
+      "a",
+      { key: v.path, href: v.path, className: "qm-story", "aria-label": "\u95B1\u8B80 " + v.title },
+      box("qm-kicker", tag(v.league || "\u6587\u7AE0"), h("span", null, dateCaption(v))),
+      h("h2", null, Teams({ v })),
+      v.lead ? h("p", null, v.lead) : null,
+      h("span", { className: "qm-go", "aria-hidden": "true" }, "\u2197")
+    ))) : box("qm-empty", h("p", null, empty), h("a", { href: "/articles" }, "\u56DE\u5168\u90E8\u6587\u7AE0 \u2192"));
+  }
+  function Topics2({ counts, active = "" }) {
+    return h(
+      "nav",
+      { className: "topics qm-topics", "aria-label": "\u9078\u64C7\u6587\u7AE0\u5206\u985E" },
+      ...availableTopics(counts, active).map((c) => h("a", { key: c.key, href: c.path, "aria-current": c.selected ? "page" : void 0 }, c.label))
+    );
+  }
+  function Timeline2({ author, created, published, updated, tipoff }) {
+    let stamp2 = (name, t2) => t2?.iso && t2?.label ? h("span", null, name + " ", h("time", { dateTime: t2.iso }, t2.label)) : null, hasPub = !!(published?.iso && published.label), first = hasPub ? published : created, changed = !!updated?.iso && Number.isFinite(Date.parse(updated.iso)) && (!first?.iso || Date.parse(updated.iso) > Date.parse(first.iso));
+    return box(
+      "author qm-time",
+      author ? h("strong", { style: { display: "inline-flex", alignItems: "center", gap: 8 } }, h("img", { src: "/avatar-192.webp?v=35490c11f19e", alt: "", width: 32, height: 32, style: { borderRadius: "50%", objectFit: "cover" } }), author) : null,
+      stamp2(hasPub ? "\u9996\u6B21\u767C\u8868" : "\u539F\u59CB\u5EFA\u6A94", first),
+      changed ? stamp2("\u5167\u5BB9\u66F4\u65B0", updated) : null,
+      stamp2("\u53F0\u7063\u958B\u8CFD", tipoff)
+    );
+  }
+  function StoryHeading2({ v }) {
+    if (!v.match) return h("h1", { className: "qm-headline" }, v.title);
+    let { away, home } = v.match, i = v.title.indexOf(away, v.title.indexOf("\uFF5C") + 1), j = v.title.indexOf(home, i + away.length);
+    if (i < 0 || j < 0) return h("h1", { className: "qm-headline" }, v.title);
+    let joiner = v.title.slice(i + away.length, j);
+    return h(
+      "h1",
+      { className: "qm-headline qm-event-title" },
+      h("span", { className: "qm-date-sport" }, v.title.slice(0, i)),
+      Match({ away, home, joiner }),
+      h("span", { className: "qm-title-kind" }, v.title.slice(j + home.length))
+    );
+  }
+  function Method2() {
+    return h(
+      "section",
+      { id: "method", className: "qm-faq" },
+      h(
+        "div",
+        null,
+        h("h2", null, "\u6211\u662F\u6372\u6BDB\u53D4\uFF0C\u9019\u662F\u6211\u7684\u770B\u7403\u7B46\u8A18"),
+        h("p", null, copy.about),
+        h("h3", null, "\u6211\u8AAA\u7684\u300C\u7D50\u69CB\u300D\u662F\u4EC0\u9EBC\uFF1F"),
+        h("p", null, "\u8CFD\u524D\u5148\u770B\u8AB0\u80FD\u4E0A\u5834\u3001\u8AB0\u8CA0\u8CAC\u5E36\u7BC0\u594F\uFF0C\u518D\u5C0D\u7167\u5C0D\u624B\u600E\u9EBC\u5B88\u3002\u5169\u968A\u5F97\u5206\u90FD\u9AD8\uFF0C\u6709\u6642\u53EA\u662F\u56DE\u5408\u591A\u3002\u628A\u6BCF\u500B\u56DE\u5408\u62C6\u958B\uFF0C\u624D\u770B\u5F97\u51FA\u54EA\u4E00\u7A2E\u51FA\u624B\u80FD\u53CD\u8986\u6253\u51FA\u4F86\u3002"),
+        h("h3", null, "\u6253\u5B8C\u4E86\uFF0C\u518D\u56DE\u982D\u770B\u4E00\u6B21"),
+        h("p", null, "\u81E8\u5834\u63DB\u4EBA\u3001\u72AF\u898F\u9EBB\u7169\uFF0C\u90FD\u53EF\u80FD\u8B93\u8CFD\u524D\u7684\u5047\u8A2D\u5931\u6548\u3002\u53D4\u6703\u56DE\u982D\u627E\u51FA\u8F49\u6298\uFF0C\u5206\u6E05\u695A\u662F\u770B\u6F0F\u4E86\u689D\u4EF6\uFF0C\u9084\u662F\u51FA\u624B\u9078\u64C7\u5408\u7406\u3001\u7403\u525B\u597D\u6C92\u9032\u3002\u8CFD\u524D\u539F\u6587\u4FDD\u7559\uFF0C\u6AA2\u8A0E\u53E6\u5916\u5BEB\u3002")
+      ),
+      box("qm-questions", ...copy.questions.map(([q, a]) => h("details", { key: q }, h("summary", null, q), h("p", null, a))))
+    );
+  }
+  function Contact2({ contactLink }) {
+    return h(
+      "section",
+      { id: "qm-contact", className: "qm-contact", "aria-label": "\u806F\u7D61\u65B9\u5F0F" },
+      h(
+        "div",
+        null,
+        h("h2", null, "\u60F3\u554F\u53D4\u54EA\u4E00\u7403\uFF1F"),
+        h("p", null, "\u544A\u8A34\u53D4\u54EA\u4E00\u5834\u3001\u5269\u5E7E\u5206\u5E7E\u79D2\uFF0C\u6BD4\u50B3\u6574\u5834\u7CBE\u83EF\u597D\u627E\u591A\u4E86\u3002"),
+        h("small", null, "\u52A0\u597D\u53CB\u65B9\u4FBF\u806F\u7D61\u3002\u7FA4\u7D44\u53EA\u958B\u653E\u7D66\u7B26\u5408\u8CC7\u683C\u7684\u5E73\u53F0\u6295\u6CE8\u6703\u54E1\u3002")
+      ),
+      contactLink || null
+    );
+  }
+  function RecordSource2({ path: path3 }) {
+    return recordPath(path3) ? h("a", { className: "qm-source", href: path3 }, "\u770B\u539F\u6587 \u2197") : h("span", { className: "qm-muted" }, "\u50C5\u7D00\u9304");
+  }
+  function RecordFilters2({ sports, values, onChange, onClear, count, error }) {
+    let handle = (k) => (e) => onChange({ ...values, [k]: k === "withStory" ? e.target.checked : e.target.value });
+    return h(
+      "div",
+      { className: "qm-filter", role: "group", "aria-label": "\u7BE9\u9078\u516C\u958B\u7D00\u9304" },
+      h("label", { className: "qm-sport-filter" }, "\u8CFD\u4E8B", h(
+        "select",
+        { value: values.sport, onChange: handle("sport") },
+        h("option", { value: "" }, "\u5168\u90E8"),
+        ...sports.map((s) => h("option", { key: s, value: s }, s))
+      )),
+      ...["start", "end"].map((k, i) => h("label", { key: k, className: "qm-date-filter" }, i ? "\u8FC4\u65E5" : "\u8D77\u65E5", h("input", { type: "date", value: values[k], onChange: handle(k) }))),
+      h("label", { className: "qm-story-only" }, h("input", { type: "checkbox", checked: values.withStory, onChange: handle("withStory") }), " \u53EA\u770B\u6709\u539F\u6587"),
+      h("button", { type: "button", onClick: onClear }, "\u6E05\u9664\u7BE9\u9078"),
+      h("span", { role: "status" }, error || "\u986F\u793A " + count + " \u7B46")
+    );
+  }
+  function RecordSummary({ report }) {
+    return !report || report.approvedForPublic !== !0 || !validDay(report.start) || !validDay(report.end) || report.start > report.end || typeof report.scope != "string" || !report.scope.trim() || !["settled", "pending", "push"].every((k) => Number.isSafeInteger(report[k]) && report[k] >= 0) ? null : h(
+      "section",
+      { className: "qm-summary", "aria-label": "\u539F\u7AD9\u7D71\u8A08\u7BC4\u570D" },
+      h("p", null, "\u7D71\u8A08\u671F\u9593\u3000", report.start, " \uFF5E ", report.end, "\uFF08\u53F0\u7063\uFF09"),
+      box("qm-kicker", ...["\u5DF2\u7D50\u7B97", "\u5F85\u7D50\u7B97", "\u8D70\u76E4"].map((x, i) => h("span", { key: x }, x + " ", h("strong", null, report[["settled", "pending", "push"][i]] + " \u7B46")))),
+      h("p", null, report.scope)
+    );
+  }
+  function ReviewLink({ current, related }) {
+    if (![current, related].every((r) => trusted(r) && publicPath(r.path) && typeof r.body == "string" && r.body.trim() && r.verifiedMatch === !0 && typeof r.eventKey == "string" && r.eventKey.trim()) || current.eventKey !== related.eventKey) return null;
+    let pair = (p, g) => recordPath(p.path) && g.path.startsWith("/articles/g-") && g.section === "\u8CFD\u5F8C\u6AA2\u8A0E";
+    return !pair(current, related) && !pair(related, current) ? null : h("a", { className: "qm-source", href: related.path }, recordPath(related.path) ? "\u56DE\u770B\u8CFD\u524D\u539F\u6587 \u2192" : "\u63A5\u8457\u770B\u8CFD\u5F8C\u6AA2\u8A0E \u2192");
+  }
+  return { Match, Lead: Lead2, Cards: Cards2, Topics: Topics2, Timeline: Timeline2, StoryHeading: StoryHeading2, Method: Method2, Contact: Contact2, RecordSource: RecordSource2, RecordFilters: RecordFilters2, RecordSummary, ReviewLink };
+}
+
+// shared/publicRecord.ts
+var RECORD_TITLE = "\u516C\u958B\u7D00\u9304\uFF5C\u6372\u6BDB\u53D4\u7684\u7D50\u69CB\u5B78", RECORD_DESCRIPTION = "\u4F9D\u65E5\u671F\u5B8C\u6574\u5217\u51FA\u516C\u958B\u63A8\u85A6\u7684\u5C0D\u6230\u3001\u65B9\u5411\u8207\u7D50\u679C\uFF0C\u904E\u8207\u6C92\u904E\u90FD\u4FDD\u7559\u3002", RECORD_HEADLINE = "\u6211\u5728\u6BCF\u4E00\u5F35\u63A8\u85A6\u88E1\u90FD\u6703\u5148\u5BEB\u660E\u300E\u9019\u5F35\u6703\u6B7B\u5728\u54EA\u300F\u3002", RECORD_LINE_URL = "https://line.me/ti/p/GAcasRER3a", RECORD_RESULTS = {
+  win: { label: "\u2705 \u904E", className: "border-emerald-400/30 bg-emerald-400/10 text-emerald-400" },
+  lose: { label: "\u274C \u6C92\u904E", className: "border-red-400/30 bg-red-400/10 text-red-400" },
+  push: { label: "\u2796 \u8D70\u6C34", className: "border-yellow-400/30 bg-yellow-400/10 text-yellow-400" },
+  pending: { label: "\u23F3 \u9032\u884C\u4E2D", className: "border-primary/30 bg-primary/10 text-primary" }
+};
+function sortPublicRecords(records) {
+  return [...records].sort((a, b) => b.gameDate.localeCompare(a.gameDate));
+}
+function formatPublicRecordDate(gameDate) {
+  return gameDate.replace(/-/g, ".");
+}
+
+// shared/Reader.tsx
+import { jsx as jsx3, jsxs as jsxs3 } from "react/jsx-runtime";
+var { Cards, Lead, Topics, StoryHeading, Timeline, Contact, Method, RecordFilters, RecordSource } = views(React.createElement);
+function Line({ track, event = "hero_line_click" }) {
+  return /* @__PURE__ */ jsx3("a", { "data-qm-contact": "", className: "qm-line", href: RECORD_LINE_URL, target: "_blank", rel: "noopener noreferrer", onClick: () => track?.(event), children: "LINE \u806F\u7D61\u53D4 \u2197" });
+}
+function Mast({ track }) {
+  return /* @__PURE__ */ jsx3("header", { "data-qm-nav": "", children: /* @__PURE__ */ jsxs3("div", { "data-qm-bar": "", children: [
+    /* @__PURE__ */ jsxs3("a", { "data-qm-brand": "", href: "/", children: [
+      /* @__PURE__ */ jsx3("img", { src: "/avatar-192.webp?v=35490c11f19e", width: "36", height: "36", alt: "" }),
+      "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78"
+    ] }),
+    /* @__PURE__ */ jsxs3("nav", { "aria-label": "\u4E3B\u8981\u5C0E\u89BD", children: [
+      /* @__PURE__ */ jsx3("a", { href: "/articles", children: "\u6587\u7AE0\u4E2D\u5FC3" }),
+      /* @__PURE__ */ jsx3("a", { href: "/#recent", children: "\u8FD1\u671F\u5206\u6790" }),
+      /* @__PURE__ */ jsx3("a", { href: "/#knowledge", children: "\u77E5\u8B58\u5C08\u6B04" }),
+      /* @__PURE__ */ jsx3("a", { href: "/#reviews", children: "\u8CFD\u5F8C\u6AA2\u8A0E" }),
+      /* @__PURE__ */ jsx3("a", { href: "/record", children: "\u516C\u958B\u6230\u7E3E" })
+    ] }),
+    /* @__PURE__ */ jsx3(Line, { track })
+  ] }) });
+}
+function Front({ items, nowISO, track, stories = [], reviews = [] }) {
+  let top = feature(items, nowISO)?.v, rest = items.filter((x) => x.path !== top?.path).slice(0, 2);
+  return /* @__PURE__ */ jsxs3("div", { "data-qm-reader": "", "data-qm-safe": "", children: [
+    /* @__PURE__ */ jsx3(Mast, { track }),
+    /* @__PURE__ */ jsxs3("main", { className: "qm-wrap", children: [
+      /* @__PURE__ */ jsx3(Lead, { items, nowISO, art: /* @__PURE__ */ jsxs3("picture", { children: [
+        /* @__PURE__ */ jsx3("source", { media: "(max-width: 767px)", srcSet: "/court-mobile.webp" }),
+        /* @__PURE__ */ jsx3("img", { width: "1920", height: "1072", fetchPriority: "high", src: "/court.webp", alt: "" })
+      ] }) }),
+      /* @__PURE__ */ jsxs3("div", { className: "qm-index", id: "recent", children: [
+        /* @__PURE__ */ jsx3("h2", { children: "\u6700\u65B0\u8CFD\u4E8B\u5206\u6790" }),
+        /* @__PURE__ */ jsx3("a", { href: "/articles?kind=games", onClick: () => track?.("hero_public_analysis_click"), children: "\u5168\u90E8\u5206\u6790 \u2192" })
+      ] }),
+      !!rest.length && /* @__PURE__ */ jsx3(Cards, { items: rest }),
+      /* @__PURE__ */ jsx3("div", { id: "knowledge", children: /* @__PURE__ */ jsx3(Knowledge, { stories }) }),
+      /* @__PURE__ */ jsxs3("section", { id: "reviews", children: [
+        /* @__PURE__ */ jsxs3("div", { className: "qm-index", children: [
+          /* @__PURE__ */ jsx3("h2", { children: "\u6700\u65B0\u8CFD\u5F8C\u6AA2\u8A0E" }),
+          /* @__PURE__ */ jsx3("a", { href: "/articles/review", children: "\u5168\u90E8\u6AA2\u8A0E \u2192" })
+        ] }),
+        reviews.map((r) => /* @__PURE__ */ jsxs3("a", { href: r.path, className: "review14", children: [
+          /* @__PURE__ */ jsxs3("small", { children: [
+            "\u8CFD\u5F8C\u6AA2\u8A0E \xB7 ",
+            r.date,
+            " \xB7 \u7D04 ",
+            r.minutes,
+            " \u5206\u9418"
+          ] }),
+          /* @__PURE__ */ jsx3("h3", { children: r.title }),
+          /* @__PURE__ */ jsx3("p", { children: r.lead }),
+          /* @__PURE__ */ jsx3("b", { children: "\u95B1\u8B80\u6AA2\u8A0E \u2192" })
+        ] }, r.path))
+      ] })
+    ] })
+  ] });
 }
 
 // server/articles.tsx
-import React from "react";
-import { createHash } from "node:crypto";
+import React2 from "react";
+import { createHash as createHash2 } from "node:crypto";
 import { renderToStaticMarkup } from "react-dom/server";
 
 // shared/articles.ts
@@ -592,7 +1055,7 @@ function section(league) {
 
 // server/articles.tsx
 init_db();
-import { Fragment, jsx, jsxs } from "react/jsx-runtime";
+import { Fragment as Fragment2, jsx as jsx4, jsxs as jsxs4 } from "react/jsx-runtime";
 var base = "https://qmaoball.com", brand = "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78", image = base + "/share.webp", fmt = new Intl.DateTimeFormat("zh-TW", {
   timeZone: "Asia/Taipei",
   year: "numeric",
@@ -603,12 +1066,15 @@ var base = "https://qmaoball.com", brand = "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78
   hourCycle: "h23"
 });
 function reviewedAlias(data) {
-  let pair = data.picks.filter((p) => p.isPublished === !0 && p.isPublic === !0 && p.isTest === !1 && (p.id < 402 || p.id > 1289) && p.analysis.length < 512 && createHash("sha256").update(p.analysis.replace(/\s/g, "")).digest("hex") === "70d37c67c5247ca1c5020e5fd81b22f3c96508f4d9c7c9b113b5bad8b4e60b3d");
+  let pair = data.picks.filter((p) => p.isPublished === !0 && p.isPublic === !0 && p.isTest === !1 && (p.id < 402 || p.id > 1289) && p.analysis.length < 512 && createHash2("sha256").update(p.analysis.replace(/\s/g, "")).digest("hex") === "70d37c67c5247ca1c5020e5fd81b22f3c96508f4d9c7c9b113b5bad8b4e60b3d");
   if (pair.length !== 2) return;
   let game = (p) => JSON.stringify([p.gameDate, p.gameTime, p.league, p.homeTeam, p.awayTeam, p.pickType, p.pickDirection]);
   if (game(pair[0]) !== game(pair[1])) return;
   let [primary, other] = pair.sort((a, b) => +a.createdAt - +b.createdAt || a.id - b.id);
   return { from: other.id, to: primary.id };
+}
+function prose(text2) {
+  return text2.replace(/^賽前原文[：:]\s*(?:https:\/\/qmaoball\.com)?\/articles\/p-[1-9]\d*\s*\r?\n對應賽事[：:][^\n]+\n/, "").trim();
 }
 function build(data, alias = reviewedAlias(data)) {
   return [
@@ -622,30 +1088,44 @@ function build(data, alias = reviewedAlias(data)) {
       title: p.gameDate + " " + p.league + "\uFF5C" + p.awayTeam + " vs " + p.homeTeam + " \u8CFD\u4E8B\u5206\u6790",
       note: p.pickDirection
     })),
-    ...data.posts.filter((p) => Object.hasOwn(columns, p.category)).map((p) => ({ ...p, modified: p.updatedAt, eventTime: "", path: "/articles/g-" + p.id, note: "" }))
-  ].filter((p) => p.isPublished === !0 && p.isTest === !1 && p.body.replace(/^##\s+.*$/gm, "").trim() && p.title.trim()).map((p) => ({
+    ...data.posts.filter((p) => Object.hasOwn(columns, p.category)).map((p) => ({ ...p, ...unpack(p.body), body: unpack(p.body).text, modified: p.updatedAt, eventTime: "", path: "/articles/g-" + p.id, note: "" }))
+  ].filter((p) => p.isPublished === !0 && p.isTest === !1 && (p.category === "review" ? prose(p.body) : p.body).replace(/^##\s+.*$/gm, "").trim() && p.title.trim()).map((p) => ({
     ...p,
     date: p.publishedAt ?? p.createdAt,
     updatedAt: new Date(Math.max(+(p.publishedAt ?? p.createdAt), +p.modified)),
     headline: p.title,
     summary: p.seoDescription?.trim() || p.title + "\uFF5C" + Array.from(
-      p.body.replace(/^##\s+/gm, "").replace(/\s+/g, " ").trim()
+      (p.category === "review" ? prose(p.body) : p.body).replace(/^##\s+/gm, "").replace(/\s+/g, " ").trim()
     ).slice(0, 130).join("")
   })).sort((a, b) => +b.date - +a.date || b.id - a.id);
 }
+function viewsFor(posts) {
+  let byPath = new Map(posts.map((p) => [p.path, p]));
+  return listViews(posts.map((p) => ({
+    path: p.path,
+    title: p.title,
+    body: p.category === "review" ? prose(p.body) : p.body,
+    description: p.summary,
+    section: sections[p.category],
+    gameDayTW: "gameDate" in p ? p.gameDate : void 0,
+    publishedAt: p.publishedAt?.toISOString(),
+    createdAt: p.createdAt.toISOString(),
+    allowedByServer: p.isPublished && !p.isTest && ("isPublic" in p ? p.isPublic : Object.hasOwn(columns, p.category)),
+    isPublic: "isPublic" in p ? p.isPublic : p.isPublished,
+    published: p.isPublished,
+    isTest: p.isTest,
+    withdrawn: !p.isPublished
+  }))).map((v) => {
+    let p = byPath.get(v.path), line = [p.seoDescription, ...p.body.split(/\r?\n/)].map((t2) => t2?.trim()).find((t2) => t2 && t2 !== v.title && !/^(#|\||賽前原文|對應賽事)|https?:\/\/|[<>]/i.test(t2)), raw = Array.from(line || "");
+    return { ...v, lead: v.lead || raw.slice(0, 72).join("") + (raw.length > 72 ? "\u2026" : "") };
+  });
+}
+var stamp = (date) => ({ iso: date.toISOString(), label: fmt.format(date) });
 function List({ posts }) {
-  return /* @__PURE__ */ jsx("div", { className: "stories", children: posts.map((p) => /* @__PURE__ */ jsxs("a", { href: p.path, children: [
-    /* @__PURE__ */ jsxs("small", { children: [
-      /* @__PURE__ */ jsx("b", { children: sections[p.category] }),
-      "\u3000",
-      fmt.format(p.date).split(" ")[0]
-    ] }),
-    /* @__PURE__ */ jsx("h2", { children: p.title }),
-    /* @__PURE__ */ jsx("p", { children: p.summary })
-  ] }, p.path)) });
+  return posts.length ? /* @__PURE__ */ jsx4(Cards, { items: viewsFor(posts) }) : null;
 }
 function schema(value) {
-  return /* @__PURE__ */ jsx(
+  return /* @__PURE__ */ jsx4(
     "script",
     {
       type: "application/ld+json",
@@ -658,33 +1138,67 @@ function schema(value) {
     }
   );
 }
-function page(path3, all, p, key, offset) {
-  let label = sections[key] || "\u8CFD\u4E8B\u5206\u6790\u8207\u77E5\u8B58\u5C08\u6B04", items = key ? all.filter((t2) => t2.category === key) : all, url = base + path3, title = p?.seoTitle?.trim() || (p?.title || label + (offset ? " \u7B2C " + (offset / 18 + 1) + " \u9801" : "")) + "\uFF5C" + brand, desc2 = p?.summary || label + (offset ? " \u7B2C " + (offset / 18 + 1) + " \u9801" : "") + "\uFF0C\u5F9E\u6BD4\u8CFD\u7BC0\u594F\u3001\u653B\u9632\u914D\u7F6E\u8207\u7403\u54E1\u8F2A\u66FF\uFF0C\u8B80\u61C2\u6578\u5B57\u80CC\u5F8C\u7684\u6230\u8853\u9078\u64C7\u3002", crumbs = [
+var kinds = { all: "\u5168\u90E8", games: "\u8CFD\u4E8B\u5206\u6790", review: "\u8CFD\u5F8C\u6AA2\u8A0E", learn: "\u77E5\u8B58\u6559\u5B78" }, kindOf = (p) => p.path.startsWith("/articles/p-") ? "games" : p.category === "review" ? "review" : "learn";
+function matches(post, f) {
+  if (f.kind !== "all" && kindOf(post) !== f.kind) return !1;
+  if (!f.q) return !0;
+  let hay = expand([post.title, post.seoTitle, post.summary, sections[post.category], post.category, post.body].join(" "));
+  return fold(f.q).split(" ").every((word) => /^[a-z]{2,4}$/.test(word) ? hay.split(/[^a-z0-9]+/).includes(word) : hay.includes(word));
+}
+function pairsFor(post, all) {
+  let pair = (game, review) => {
+    if (!("gameDate" in game) || review.category !== "review") return !1;
+    let lines = review.body.slice(0, 512).split(/\r?\n/).slice(0, 2).map((x) => x.trim()), refs = lines.filter((x) => /^賽前原文[：:]/.test(x)), events = lines.filter((x) => /^對應賽事[：:]/.test(x));
+    return lines.join("").length < 500 && refs.length === 1 && events.length === 1 && refs[0].replace(/^賽前原文[：:]\s*(?:https:\/\/qmaoball\.com)?/, "") === game.path && events[0].replace(/^對應賽事[：:]\s*/, "") === game.title.replace(/ 賽事分析$/, "");
+  };
+  return all.filter((x) => x !== post && (pair(post, x) || pair(x, post)));
+}
+var teamPath = (s) => "/articles/team/" + Buffer.from(s).toString("hex");
+function teamsOf(p) {
+  return "homeTeam" in p ? [p.homeTeam, p.awayTeam].filter((v) => typeof v == "string" && !!v.trim()) : [];
+}
+function teamIndex(all) {
+  let map = /* @__PURE__ */ new Map();
+  for (let p of all) for (let n of Array.from(new Set(teamsOf(p))))
+    map.has(n) || map.set(n, []), map.get(n).push(p);
+  return Array.from(map).filter(([, posts]) => posts.length >= 2);
+}
+function page(path3, all, p, key, offset, filter, team = "") {
+  let label = team ? team + "\uFF5C\u8CFD\u4E8B\u5206\u6790" : sections[key] || "\u8CFD\u4E8B\u5206\u6790\u8207\u77E5\u8B58\u5C08\u6B04", custom = !!(filter.q || filter.old || filter.kind !== "all"), items = all.filter((t2) => (!team || teamsOf(t2).includes(team)) && (!key || key === t2.category) && matches(t2, filter));
+  filter.old && items.reverse();
+  let params = new URLSearchParams();
+  filter.q && params.set("q", filter.q), filter.kind !== "all" && params.set("kind", filter.kind), filter.old && params.set("sort", "old");
+  let suffix = custom ? "?" + params.toString() : "", url = base + (custom ? path3.replace(/\/page\/\d+$/, "") : path3), title = p?.seoTitle?.trim() || (p?.title || label + (offset ? " \u7B2C " + (offset / 18 + 1) + " \u9801" : "")) + "\uFF5C" + brand, desc2 = p?.summary || label + (offset ? " \u7B2C " + (offset / 18 + 1) + " \u9801" : "") + "\uFF5C" + (topics[key] || "\u5F9E\u6BD4\u8CFD\u7BC0\u594F\u3001\u653B\u9632\u914D\u7F6E\u8207\u7403\u54E1\u8F2A\u66FF\uFF0C\u8B80\u61C2\u6578\u5B57\u80CC\u5F8C\u7684\u6230\u8853\u9078\u64C7\u3002"), crumbs = [
     ["\u9996\u9801", "/"],
     ["\u6587\u7AE0", "/articles"],
+    ...team ? [[label, teamPath(team)]] : [],
     ...key ? [[label, "/articles/" + key]] : [],
     ...p ? [[p.title, path3]] : []
-  ], related = all.filter((t2) => t2 !== p).sort((a, b) => +(b.category === key) - +(a.category === key)).slice(0, 3), link = encodeURIComponent(url), archive = "/articles" + (key ? "/" + key : "");
+  ], pairs = p ? pairsFor(p, all).slice(0, 1) : [], candidates = all.filter((t2) => t2 !== p && !pairs.includes(t2)), group = all.filter((t2) => t2.category === key), idx = p ? group.indexOf(p) : -1, adjacent = p ? [group[idx + 1], group[idx - 1]] : [], chosen = p && "related" in p ? candidates.find((t2) => !adjacent.includes(t2) && t2.path === "/articles/" + p.related) : void 0, pool = candidates.filter((t2) => !adjacent.includes(t2) && t2 !== chosen), related = p ? pool.filter((t2) => teamsOf(p).some((n) => teamsOf(t2).includes(n))).slice(0, 2) : [], same = pool.filter((t2) => t2.category === key && !related.includes(t2)).slice(0, Math.max(0, 4 - related.length - +!!chosen - pairs.length)), body = p?.category === "review" ? prose(p.body) : p?.body || "", heads = body.trim().split(/\r?\n/).map((s, i) => ({ s: s.trim(), i })).filter((x) => /^##\s+/.test(x.s)), cover = p && "cover" in p ? p.cover : "", social = cover ? base + (cover === "court" ? "/court.webp" : "/avatar-576.webp?v=35490c11f19e") : image, teamLinks = teamIndex(all).filter(([n, posts]) => p ? teamsOf(p).includes(n) : !team && (!key || posts.some((t2) => t2.category === key))), link = encodeURIComponent(url), facets = new URLSearchParams(params);
+  facets.delete("kind");
+  let facet = facets.toString() ? "?" + facets : "", archive = team ? teamPath(team) : "/articles" + (key ? "/" + key : "");
   return "<!doctype html>" + renderToStaticMarkup(
-    /* @__PURE__ */ jsxs("html", { lang: "zh-Hant-TW", children: [
-      /* @__PURE__ */ jsxs("head", { children: [
-        /* @__PURE__ */ jsx("meta", { charSet: "utf-8" }),
-        /* @__PURE__ */ jsx("meta", { name: "viewport", content: "width=device-width,initial-scale=1" }),
-        /* @__PURE__ */ jsx("title", { children: title }),
-        /* @__PURE__ */ jsx("meta", { name: "description", content: desc2 }),
-        /* @__PURE__ */ jsx("link", { rel: "canonical", href: url }),
-        !items.length && /* @__PURE__ */ jsx("meta", { name: "robots", content: "noindex, follow" }),
-        /* @__PURE__ */ jsx("link", { rel: "stylesheet", href: "/reading.css" }),
+    /* @__PURE__ */ jsxs4("html", { lang: "zh-Hant-TW", children: [
+      /* @__PURE__ */ jsxs4("head", { children: [
+        /* @__PURE__ */ jsx4("meta", { charSet: "utf-8" }),
+        /* @__PURE__ */ jsx4("meta", { name: "viewport", content: "width=device-width,initial-scale=1, viewport-fit=cover" }),
+        /* @__PURE__ */ jsx4("script", { defer: !0, src: "/read14.js" }),
+        /* @__PURE__ */ jsx4("title", { children: title }),
+        /* @__PURE__ */ jsx4("meta", { name: "description", content: desc2 }),
+        /* @__PURE__ */ jsx4("link", { rel: "canonical", href: url }),
+        (custom || !items.length) && /* @__PURE__ */ jsx4("meta", { name: "robots", content: "noindex, follow" }),
+        /* @__PURE__ */ jsx4("link", { rel: "stylesheet", href: "/reading.css" }),
+        /* @__PURE__ */ jsx4("link", { rel: "stylesheet", href: "/qm11.css?v=14" }),
         Object.entries({
           title,
           description: desc2,
           url,
           type: p ? "article" : "website",
-          image,
+          image: social,
           site_name: brand,
           locale: "zh_TW"
-        }).map(([k, v]) => /* @__PURE__ */ jsx("meta", { property: "og:" + k, content: v }, k)),
-        /* @__PURE__ */ jsx("meta", { name: "twitter:card", content: "summary_large_image" }),
+        }).map(([k, v]) => /* @__PURE__ */ jsx4("meta", { property: "og:" + k, content: v }, k)),
+        /* @__PURE__ */ jsx4("meta", { name: "twitter:card", content: "summary_large_image" }),
         schema({
           "@type": "BreadcrumbList",
           itemListElement: crumbs.map(([name, href], i) => ({
@@ -694,10 +1208,10 @@ function page(path3, all, p, key, offset) {
             item: base + href
           }))
         }),
-        p && /* @__PURE__ */ jsxs(Fragment, { children: [
-          /* @__PURE__ */ jsx("meta", { name: "author", content: "\u6372\u6BDB\u53D4" }),
-          p.publishedAt && /* @__PURE__ */ jsx("meta", { property: "article:published_time", content: p.date.toISOString() }),
-          /* @__PURE__ */ jsx(
+        p && /* @__PURE__ */ jsxs4(Fragment2, { children: [
+          /* @__PURE__ */ jsx4("meta", { name: "author", content: "\u6372\u6BDB\u53D4" }),
+          p.publishedAt && /* @__PURE__ */ jsx4("meta", { property: "article:published_time", content: p.date.toISOString() }),
+          /* @__PURE__ */ jsx4(
             "meta",
             {
               property: "article:modified_time",
@@ -708,7 +1222,7 @@ function page(path3, all, p, key, offset) {
             "@type": "Article",
             headline: p.headline,
             description: desc2,
-            image: [image],
+            image: [social],
             mainEntityOfPage: url,
             url,
             articleSection: label,
@@ -724,73 +1238,69 @@ function page(path3, all, p, key, offset) {
           })
         ] })
       ] }),
-      /* @__PURE__ */ jsxs("body", { children: [
-        /* @__PURE__ */ jsx("header", { children: /* @__PURE__ */ jsxs("div", { children: [
-          /* @__PURE__ */ jsxs("a", { href: "/", children: [
-            /* @__PURE__ */ jsx("img", { src: "/avatar-192.webp?v=35490c11f19e", alt: "", width: "36", height: "36" }),
-            brand
-          ] }),
-          /* @__PURE__ */ jsx("a", { href: "/record", children: "\u516C\u958B\u7D00\u9304 \u2197" })
-        ] }) }),
-        /* @__PURE__ */ jsxs("main", { children: [
-          /* @__PURE__ */ jsx("nav", { "aria-label": "\u9EB5\u5305\u5C51", children: crumbs.slice(0, p ? -1 : void 0).map(([name, href], i) => /* @__PURE__ */ jsxs(React.Fragment, { children: [
+      /* @__PURE__ */ jsxs4("body", { id: "top", "data-qm-reader": "", "data-qm-safe": "", children: [
+        /* @__PURE__ */ jsx4(Mast, {}),
+        /* @__PURE__ */ jsxs4("main", { children: [
+          /* @__PURE__ */ jsx4("nav", { "aria-label": "\u9EB5\u5305\u5C51", children: crumbs.slice(0, p ? -1 : void 0).map(([name, href], i) => /* @__PURE__ */ jsxs4(React2.Fragment, { children: [
             i > 0 ? "\u3000/\u3000" : "",
-            /* @__PURE__ */ jsx("a", { href, children: name })
+            /* @__PURE__ */ jsx4("a", { href, children: name })
           ] }, href)) }),
-          p ? /* @__PURE__ */ jsxs(Fragment, { children: [
-            /* @__PURE__ */ jsxs("article", { children: [
-              /* @__PURE__ */ jsxs("small", { children: [
-                /* @__PURE__ */ jsx("b", { children: label }),
+          p ? /* @__PURE__ */ jsxs4(Fragment2, { children: [
+            /* @__PURE__ */ jsxs4("article", { children: [
+              /* @__PURE__ */ jsxs4("small", { children: [
+                /* @__PURE__ */ jsx4("b", { children: label }),
                 "\u3000\uFF0F\u3000\u7D04",
                 " ",
-                Math.max(1, Math.ceil(p.body.length / 400)),
+                Math.max(1, Math.ceil(body.replace(/\s/g, "").length / 400)),
                 " \u5206\u9418\u95B1\u8B80"
               ] }),
-              /* @__PURE__ */ jsx("h1", { children: p.title }),
-              /* @__PURE__ */ jsxs("div", { className: "author", children: [
-                /* @__PURE__ */ jsxs("strong", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
-                  /* @__PURE__ */ jsx("img", { src: "/avatar-192.webp?v=35490c11f19e", width: "32", height: "32", alt: "", style: { borderRadius: "50%", objectFit: "cover" } }),
-                  "\u6372\u6BDB\u53D4"
-                ] }),
-                /* @__PURE__ */ jsxs("span", { children: [
-                  p.publishedAt ? "\u767C\u5E03 " : "\u539F\u59CB\u5EFA\u6A94 ",
-                  /* @__PURE__ */ jsx("time", { dateTime: p.date.toISOString(), children: fmt.format(p.date) })
-                ] }),
-                /* @__PURE__ */ jsxs("span", { children: [
-                  "\u66F4\u65B0",
-                  " ",
-                  /* @__PURE__ */ jsx("time", { dateTime: p.updatedAt.toISOString(), children: fmt.format(p.updatedAt) })
-                ] })
-              ] }),
-              p.eventTime && /* @__PURE__ */ jsxs("p", { children: [
+              /* @__PURE__ */ jsx4(StoryHeading, { v: viewsFor([p])[0] ?? { title: p.title } }),
+              /* @__PURE__ */ jsx4(Timeline, { author: "\u6372\u6BDB\u53D4", created: stamp(p.createdAt), published: p.publishedAt ? stamp(p.publishedAt) : void 0, updated: fmt.format(p.updatedAt) !== fmt.format(p.date) ? stamp(p.updatedAt) : void 0 }),
+              p.eventTime && /* @__PURE__ */ jsxs4("p", { children: [
                 "\u53F0\u7063\u958B\u8CFD\u6642\u9593 ",
                 p.eventTime
               ] }),
-              p.note && /* @__PURE__ */ jsxs("aside", { children: [
+              p.note && /* @__PURE__ */ jsxs4("aside", { children: [
                 "\u672C\u5834\u89C0\u9EDE\u3000",
-                /* @__PURE__ */ jsx("strong", { children: p.note })
+                /* @__PURE__ */ jsx4("strong", { children: p.note })
               ] }),
-              !p.body.trimStart().startsWith("## ") && /* @__PURE__ */ jsx("h2", { children: p.note ? "\u8CFD\u4E8B\u62C6\u89E3" : "\u89C0\u5BDF\u91CD\u9EDE" }),
-              p.body.trim().split(/\r?\n/).map(
-                (line, i) => line.startsWith("## ") ? /* @__PURE__ */ jsx("h2", { children: line.slice(3) }, i) : line.trim() ? /* @__PURE__ */ jsx("p", { children: /^https:\/\/(www\.nba\.com|statsdmz\.nba\.com|www\.mlb\.com)\/\S+$/.test(line) ? /* @__PURE__ */ jsx("a", { style: { overflowWrap: "anywhere" }, href: line, rel: "noreferrer", children: line }) : line }, i) : null
-              ),
-              /* @__PURE__ */ jsxs("div", { className: "share", children: [
-                "\u5206\u4EAB\u6587\u7AE0",
-                /* @__PURE__ */ jsx(
+              !p.body.trimStart().startsWith("## ") && /* @__PURE__ */ jsx4("h2", { children: p.note ? "\u8CFD\u4E8B\u62C6\u89E3" : "\u89C0\u5BDF\u91CD\u9EDE" }),
+              body.length > 600 && heads.length > 1 && /* @__PURE__ */ jsxs4("details", { className: "contents14", children: [
+                /* @__PURE__ */ jsxs4("summary", { children: [
+                  "\u672C\u7BC7\u76EE\u9304 \xB7 ",
+                  heads.length,
+                  " \u7BC0"
+                ] }),
+                heads.map((x) => /* @__PURE__ */ jsx4("a", { href: "#part-" + x.i, children: x.s.slice(3) }, x.i))
+              ] }),
+              /* @__PURE__ */ jsx4(ReadingBody, { body }),
+              pairs.map((t2) => /* @__PURE__ */ jsxs4("a", { className: "ed-pair", href: t2.path, children: [
+                /* @__PURE__ */ jsxs4("b", { children: [
+                  kindOf(t2) === "games" ? "\u56DE\u770B\u8CFD\u524D\u5206\u6790" : "\u63A5\u8457\u770B\u8CFD\u5F8C\u6AA2\u8A0E",
+                  " \u2192"
+                ] }),
+                " ",
+                t2.title
+              ] }, t2.path)),
+              /* @__PURE__ */ jsxs4("div", { className: "share", children: [
+                /* @__PURE__ */ jsx4("button", { hidden: !0, "data-copy": "", children: "\u8907\u88FD\u9023\u7D50" }),
+                /* @__PURE__ */ jsx4("button", { hidden: !0, "data-share": "", children: "\u5206\u4EAB\u6587\u7AE0" }),
+                /* @__PURE__ */ jsx4("span", { role: "status" }),
+                /* @__PURE__ */ jsx4(
                   "a",
                   {
                     href: "https://social-plugins.line.me/lineit/share?url=" + link,
                     children: "LINE"
                   }
                 ),
-                /* @__PURE__ */ jsx(
+                /* @__PURE__ */ jsx4(
                   "a",
                   {
                     href: "https://www.facebook.com/sharer/sharer.php?u=" + link,
                     children: "Facebook"
                   }
                 ),
-                /* @__PURE__ */ jsx(
+                /* @__PURE__ */ jsx4(
                   "a",
                   {
                     href: "mailto:?subject=" + encodeURIComponent(p.title) + "&body=" + link,
@@ -799,50 +1309,94 @@ function page(path3, all, p, key, offset) {
                 )
               ] })
             ] }),
-            /* @__PURE__ */ jsx("h2", { children: "\u5EF6\u4F38\u95B1\u8B80" }),
-            /* @__PURE__ */ jsx(List, { posts: related }),
-            /* @__PURE__ */ jsxs("a", { href: archive, children: [
-              "\u66F4\u591A",
-              label,
-              " \u2192"
+            /* @__PURE__ */ jsxs4("nav", { className: "ed-back", "aria-label": "\u6587\u7AE0\u5C0E\u89BD", children: [
+              /* @__PURE__ */ jsx4("a", { "data-list": "", href: "/articles", children: "\u2190 \u8FD4\u56DE\u6587\u7AE0\u4E2D\u5FC3" }),
+              /* @__PURE__ */ jsxs4("a", { href: archive, children: [
+                "\u66F4\u591A",
+                label,
+                " \u2192"
+              ] }),
+              /* @__PURE__ */ jsx4("a", { "data-up": "", href: "#top", children: "\u56DE\u9802\u90E8 \u2191" })
+            ] }),
+            adjacent.some(Boolean) && /* @__PURE__ */ jsx4("nav", { className: "adj14", children: adjacent.map((t2, i) => t2 && /* @__PURE__ */ jsxs4("a", { href: t2.path, children: [
+              /* @__PURE__ */ jsx4("b", { children: i ? "\u4E0B\u4E00\u7BC7" : "\u4E0A\u4E00\u7BC7" }),
+              t2.title
+            ] }, t2.path)) }),
+            chosen && /* @__PURE__ */ jsxs4(Fragment2, { children: [
+              /* @__PURE__ */ jsx4("h2", { children: "\u7DE8\u8F2F\u9078\u8B80" }),
+              /* @__PURE__ */ jsx4(List, { posts: [chosen] })
+            ] }),
+            !!same.length && /* @__PURE__ */ jsxs4(Fragment2, { children: [
+              /* @__PURE__ */ jsx4("h2", { children: "\u540C\u5206\u985E\u6587\u7AE0" }),
+              /* @__PURE__ */ jsx4(List, { posts: same })
+            ] }),
+            !!related.length && /* @__PURE__ */ jsxs4(Fragment2, { children: [
+              /* @__PURE__ */ jsx4("h2", { children: "\u540C\u7403\u968A\u5206\u6790" }),
+              /* @__PURE__ */ jsx4(List, { posts: related })
             ] })
-          ] }) : /* @__PURE__ */ jsxs(Fragment, { children: [
-            /* @__PURE__ */ jsxs("small", { children: [
-              /* @__PURE__ */ jsx("b", { children: "QMAOBALL" }),
-              "\u3000\uFF0F\u3000\u6DF1\u5EA6\u95B1\u8B80"
+          ] }) : /* @__PURE__ */ jsxs4(Fragment2, { children: [
+            /* @__PURE__ */ jsx4("h1", { children: key ? label : "\u6587\u7AE0\u4E2D\u5FC3" }),
+            key && topics[key] && /* @__PURE__ */ jsx4("p", { children: topics[key] }),
+            team && /* @__PURE__ */ jsxs4("p", { children: [
+              "\u4F9D\u53F0\u7063\u6BD4\u8CFD\u65E5\u671F\u67E5\u627E\u5C0D\u624B\u8207\u8CFD\u524D\u539F\u6587\uFF0C\u5171 ",
+              items.length,
+              " \u7BC7\u516C\u958B\u5206\u6790\u3002"
             ] }),
-            /* @__PURE__ */ jsx("h1", { children: label }),
-            /* @__PURE__ */ jsx("div", { className: "topics", children: ["", ...Object.keys(sections)].map((k) => /* @__PURE__ */ jsx(
-              "a",
-              {
-                "aria-current": k === key ? "page" : void 0,
-                href: k ? "/articles/" + k : "/articles",
-                children: sections[k] || "\u5168\u90E8"
-              },
-              k
-            )) }),
-            !items.length && /* @__PURE__ */ jsxs("p", { children: [
-              "\u9019\u500B\u5206\u985E\u5C1A\u7121\u516C\u958B\u6587\u7AE0\u3002",
-              /* @__PURE__ */ jsx("a", { href: "/articles", children: "\u700F\u89BD\u5168\u90E8\u6587\u7AE0 \u2192" })
+            /* @__PURE__ */ jsxs4("form", { className: "ed-find", role: "search", method: "get", action: archive, children: [
+              /* @__PURE__ */ jsx4("input", { type: "search", name: "q", "aria-label": "\u641C\u5C0B\u6587\u7AE0", maxLength: 80, defaultValue: filter.q, placeholder: "\u7403\u968A\u3001\u7403\u54E1\u3001\u65E5\u671F\u6216\u95DC\u9375\u5B57" }),
+              /* @__PURE__ */ jsxs4("select", { name: "sort", "aria-label": "\u6392\u5E8F", defaultValue: filter.old ? "old" : "new", children: [
+                /* @__PURE__ */ jsx4("option", { value: "new", children: "\u6700\u65B0\u512A\u5148" }),
+                /* @__PURE__ */ jsx4("option", { value: "old", children: "\u6700\u65E9\u512A\u5148" })
+              ] }),
+              !key && /* @__PURE__ */ jsx4("input", { type: "hidden", name: "kind", value: filter.kind }),
+              /* @__PURE__ */ jsx4("button", { children: "\u641C\u5C0B" })
             ] }),
-            /* @__PURE__ */ jsx(List, { posts: items.slice(offset, offset + 18) }),
-            /* @__PURE__ */ jsxs("div", { className: "topics", children: [
-              offset > 0 && /* @__PURE__ */ jsx(
+            /* @__PURE__ */ jsx4("nav", { className: "ed-types", "aria-label": "\u6587\u7AE0\u985E\u578B", children: Object.entries(kinds).map(([k, name]) => {
+              let qp = new URLSearchParams(params);
+              return qp.delete("kind"), k !== "all" && qp.set("kind", k), /* @__PURE__ */ jsx4("a", { "aria-current": (key ? k === (key === "review" ? "review" : Object.hasOwn(columns, key) ? "learn" : "games") : filter.kind === k) ? "page" : void 0, href: "/articles" + (qp.toString() ? "?" + qp : ""), children: name }, k);
+            }) }),
+            /* @__PURE__ */ jsx4("div", { className: "ed-sports", children: Object.entries(sections).filter(([k]) => !Object.hasOwn(columns, k) && (k === key || all.some((t2) => t2.category === k))).map(([k, v]) => /* @__PURE__ */ jsx4("a", { href: "/articles/" + k + facet, "aria-current": k === key ? "page" : void 0, children: v }, k)) }),
+            /* @__PURE__ */ jsxs4("section", { id: "columns", children: [
+              /* @__PURE__ */ jsx4("h2", { children: "\u516D\u5927\u5C08\u6B04" }),
+              /* @__PURE__ */ jsx4(Directory, { suffix: facet })
+            ] }),
+            /* @__PURE__ */ jsxs4("div", { className: "ed-results", children: [
+              /* @__PURE__ */ jsxs4("span", { children: [
+                filter.q ? "\u300C" + filter.q + "\u300D \xB7 " : "",
+                items.length,
+                " \u7BC7\u6587\u7AE0"
+              ] }),
+              (custom || key || team) && /* @__PURE__ */ jsx4("a", { href: "/articles", children: "\u6E05\u9664\u7BE9\u9078" })
+            ] }),
+            !items.length && /* @__PURE__ */ jsx4("p", { children: custom ? "\u6C92\u6709\u7B26\u5408\u7684\u6587\u7AE0\uFF0C\u8ACB\u8A66\u8A66\u8F03\u77ED\u7684\u95DC\u9375\u5B57\u6216\u5176\u4ED6\u5206\u985E\u3002" : "\u9019\u500B\u5206\u985E\u5C1A\u7121\u516C\u958B\u6587\u7AE0\u3002" }),
+            /* @__PURE__ */ jsx4(List, { posts: items.slice(offset, offset + 18) }),
+            /* @__PURE__ */ jsxs4("div", { className: "topics", children: [
+              offset > 0 && /* @__PURE__ */ jsx4(
                 "a",
                 {
-                  href: archive + (offset === 18 ? "" : "/page/" + offset / 18),
+                  href: archive + (offset === 18 ? "" : "/page/" + offset / 18) + suffix,
                   children: "\u2190 \u4E0A\u4E00\u9801"
                 }
               ),
-              offset + 18 < items.length && /* @__PURE__ */ jsx("a", { href: archive + "/page/" + (offset / 18 + 2), children: "\u4E0B\u4E00\u9801 \u2192" })
+              offset + 18 < items.length && /* @__PURE__ */ jsx4("a", { href: archive + "/page/" + (offset / 18 + 2) + suffix, children: "\u4E0B\u4E00\u9801 \u2192" })
             ] })
-          ] })
+          ] }),
+          !!teamLinks.length && /* @__PURE__ */ jsxs4("details", { className: "contents14", children: [
+            /* @__PURE__ */ jsx4("summary", { children: "\u7403\u968A\u5C08\u984C" }),
+            teamLinks.map(([n, posts]) => /* @__PURE__ */ jsxs4("a", { href: teamPath(n) + facet, children: [
+              n,
+              " \xB7 ",
+              posts.length,
+              " \u7BC7"
+            ] }, n))
+          ] }),
+          /* @__PURE__ */ jsx4(Contact, { contactLink: /* @__PURE__ */ jsx4(Line, {}) })
         ] }),
-        /* @__PURE__ */ jsxs("footer", { children: [
+        /* @__PURE__ */ jsxs4("footer", { children: [
           "\xA9 ",
           brand,
           "\u3000\xB7\u3000",
-          /* @__PURE__ */ jsx("a", { href: "/articles", children: "\u5168\u90E8\u6587\u7AE0" })
+          /* @__PURE__ */ jsx4("a", { href: "/articles", children: "\u5168\u90E8\u6587\u7AE0" })
         ] })
       ] })
     ] })
@@ -856,13 +1410,14 @@ function registerArticles(app2, load = articlesData) {
       if (path3 !== path3.toLowerCase()) return res.redirect(301, path3.toLowerCase());
       if (path3.endsWith("/"))
         return res.redirect(301, path3.replace(/\/+$/, ""));
-      let data = await load(path3), alias = reviewedAlias(data);
+      let detail = /^\/articles\/[pg]-\d+$/.test(path3) || path3 === "/sitemap.xml", q = !detail && typeof req.query.q == "string" ? req.query.q.trim().slice(0, 80) : "", kind = !detail && typeof req.query.kind == "string" && Object.hasOwn(kinds, req.query.kind) ? req.query.kind : "all", filter = { q, kind, old: !detail && req.query.sort === "old" }, data = await load(path3, !!q), alias = reviewedAlias(data);
       if (alias && path3 === "/articles/p-" + alias.from) return res.redirect(302, "/articles/p-" + alias.to);
       let all = build(data, alias);
       if (path3 === "/sitemap.xml") {
         let paths = [
           "/",
           "/record",
+          ...teamIndex(all).map(([n]) => teamPath(n)),
           ...all.length ? ["/articles"] : [],
           ...Array.from(new Set(all.map((p2) => "/articles/" + p2.category)))
         ], entry = (path4, date) => "<url><loc>" + base + path4 + "</loc>" + (date ? "<lastmod>" + date.toISOString() + "</lastmod>" : "") + "</url>";
@@ -870,27 +1425,39 @@ function registerArticles(app2, load = articlesData) {
           '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + paths.map((t2) => entry(t2)).join("") + all.map((t2) => entry(t2.path, t2.updatedAt)).join("") + "</urlset>"
         );
       }
-      let p = all.find((t2) => t2.path === path3), match = /^\/articles(?:\/([a-z]+))?(?:\/page\/([1-9]\d*))?$/.exec(
+      let p = all.find((t2) => t2.path === path3), team = path3.startsWith("/articles/team/") ? teamIndex(all).find(([n]) => teamPath(n) === path3.replace(/\/page\/\d+$/, ""))?.[0] : void 0, match = team ? /^\/articles\/team\/[a-f0-9]+()(?:\/page\/([1-9]\d*))?$/.exec(path3) : /^\/articles(?:\/([a-z]+))?(?:\/page\/([1-9]\d*))?$/.exec(
         path3
       ), key = p?.category || match?.[1] || "", offset = (Number(match?.[2] || 1) - 1) * 18;
-      return !p && (!match || match[2] === "1" || key && !Object.hasOwn(sections, key) || offset && offset >= all.filter((t2) => !key || t2.category === key).length) ? res.status(404).set("X-Robots-Tag", "noindex").send("\u627E\u4E0D\u5230\u6587\u7AE0") : res.type("html").send(page(path3, all, p, key, offset));
+      return !p && (!match || match[2] === "1" || key && !Object.hasOwn(sections, key) || offset && offset >= all.filter((t2) => (!team || teamsOf(t2).includes(team)) && (!key || t2.category === key) && matches(t2, filter)).length) ? res.status(404).set("X-Robots-Tag", "noindex").type("html").send('<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>\u627E\u4E0D\u5230\u6587\u7AE0\uFF5C\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78</title><link rel="stylesheet" href="/reading.css"><main><h1>\u627E\u4E0D\u5230\u6587\u7AE0</h1><p>\u9019\u500B\u7DB2\u5740\u76EE\u524D\u6C92\u6709\u516C\u958B\u6587\u7AE0\u3002</p><a href="/articles">\u8FD4\u56DE\u6587\u7AE0\u4E2D\u5FC3 \u2192</a></main></html>') : res.type("html").send(page(path3, all, p, key, offset, filter, team));
     } catch {
       res.status(503).set("Retry-After", "120").send("\u66AB\u6642\u7121\u6CD5\u8B80\u53D6\uFF0C\u8ACB\u7A0D\u5F8C\u518D\u8A66\u3002");
     }
   });
 }
 async function homeShell(shell, load = articlesData) {
-  let items = build(await load()).slice(0, 6);
-  return injectPrerenderedHome(
-    shell.replace(/<meta\s+name="viewport"[^>]*>/, '$&<link rel="preload" as="image" media="(max-width: 767px)" href="/court-mobile.webp" fetchpriority="high"><link rel="preload" as="image" media="(min-width: 768px)" href="/court.webp" fetchpriority="high">'),
-    renderToStaticMarkup(
-      /* @__PURE__ */ jsxs("main", { className: "container py-12", children: [
-        /* @__PURE__ */ jsx("a", { href: "/articles", children: "\u8CFD\u4E8B\u5206\u6790\u8207\u77E5\u8B58\u5C08\u6B04 \u2192" }),
-        /* @__PURE__ */ jsx("a", { href: "/record", children: "\u516C\u958B\u7D00\u9304" }),
-        /* @__PURE__ */ jsx(List, { posts: items })
-      ] })
-    )
-  );
+  let posts = build(await load()), all = viewsFor(posts.filter((p) => p.path.startsWith("/articles/p-"))), stories = [], reviews = [];
+  for (let p of posts) {
+    if (!p.path.startsWith("/articles/g-") || !Object.hasOwn(subjects, p.category) || (p.category === "review" ? reviews.length === 2 : stories.length === 3)) continue;
+    let v = viewsFor([p])[0];
+    if (!v?.isNote) continue;
+    let excerpt = [p.seoDescription, ...prose(p.body).split(/\r?\n/)].map((line) => line?.trim()).find((line) => line && line !== p.title && !/^(#|資料來源)|https?:\/\/|[<>]/i.test(line)), chars = Array.from(excerpt ?? ""), feed = p.category === "review" ? reviews : stories;
+    if (!(feed.length >= (feed === reviews ? 2 : 3)) && (feed.push({
+      date: (p.publishedAt ? "\u767C\u8868 " : "\u5EFA\u6A94 ") + fmt.format(p.date).slice(0, 10),
+      minutes: Math.max(1, Math.ceil(Number("characters" in p ? p.characters ?? p.body.length : p.body.length) / 400)),
+      category: p.category,
+      path: v.path,
+      title: v.title,
+      lead: v.lead || chars.slice(0, 68).join("") + (chars.length > 68 ? "\u2026" : "")
+    }), stories.length === 3 && reviews.length === 2))
+      break;
+  }
+  let nowISO = (/* @__PURE__ */ new Date()).toISOString(), top = feature(all, nowISO)?.v, items = all.filter((x) => x.path !== top?.path).slice(0, 2);
+  top && items.unshift(top);
+  let data = { items, nowISO, stories, reviews }, html = renderToStaticMarkup(/* @__PURE__ */ jsxs4(Fragment2, { children: [
+    /* @__PURE__ */ jsx4(Front, { ...data }),
+    /* @__PURE__ */ jsx4("div", { "data-qm-reader": "", className: "qm-wrap", children: /* @__PURE__ */ jsx4(Method, {}) })
+  ] })), seed = JSON.stringify(data).replace(/</g, "\\u003c"), faq = renderToStaticMarkup(schema({ "@type": "FAQPage", mainEntity: copy.questions.map(([name, text2]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text: text2 } })) }));
+  return shell.replace("</head>", () => faq + "</head>").replace('<div id="root"></div>', () => '<script id="qm-seed" type="application/json">' + seed + '</script><div id="root"><div data-prerendered-home>' + html + "</div></div>");
 }
 
 // server/_core/static.ts
@@ -902,30 +1469,15 @@ import { resolve } from "node:path";
 import { renderToStaticMarkup as renderToStaticMarkup2 } from "react-dom/server";
 
 // client/src/components/PublicRecordContent.tsx
+import React3 from "react";
 import { ArrowLeft, ArrowUpRight, MessageCircle } from "lucide-react";
-
-// shared/publicRecord.ts
-var RECORD_TITLE = "\u516C\u958B\u7D00\u9304\uFF5C\u6372\u6BDB\u53D4\u7684\u7D50\u69CB\u5B78", RECORD_DESCRIPTION = "\u4F9D\u65E5\u671F\u5B8C\u6574\u5217\u51FA\u516C\u958B\u63A8\u85A6\u7684\u5C0D\u6230\u3001\u65B9\u5411\u8207\u7D50\u679C\uFF0C\u904E\u8207\u6C92\u904E\u90FD\u4FDD\u7559\u3002", RECORD_HEADLINE = "\u6211\u5728\u6BCF\u4E00\u5F35\u63A8\u85A6\u88E1\u90FD\u6703\u5148\u5BEB\u660E\u300E\u9019\u5F35\u6703\u6B7B\u5728\u54EA\u300F\u3002", RECORD_LINE_URL = "https://line.me/ti/p/GAcasRER3a", RECORD_RESULTS = {
-  win: { label: "\u2705 \u904E", className: "border-emerald-400/30 bg-emerald-400/10 text-emerald-400" },
-  lose: { label: "\u274C \u6C92\u904E", className: "border-red-400/30 bg-red-400/10 text-red-400" },
-  push: { label: "\u2796 \u8D70\u6C34", className: "border-yellow-400/30 bg-yellow-400/10 text-yellow-400" },
-  pending: { label: "\u23F3 \u9032\u884C\u4E2D", className: "border-primary/30 bg-primary/10 text-primary" }
-};
-function sortPublicRecords(records) {
-  return [...records].sort((a, b) => b.gameDate.localeCompare(a.gameDate));
-}
-function formatPublicRecordDate(gameDate) {
-  return gameDate.replace(/-/g, ".");
-}
-
-// client/src/components/PublicRecordContent.tsx
-import { Fragment as Fragment2, jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
+import { Fragment as Fragment3, jsx as jsx5, jsxs as jsxs5 } from "react/jsx-runtime";
 function ResultBadge({ result }) {
   let display = RECORD_RESULTS[result];
-  return /* @__PURE__ */ jsx2("span", { "data-record-result": result, className: `inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-semibold ${display.className}`, children: display.label });
+  return /* @__PURE__ */ jsx5("span", { "data-record-result": result, className: `inline-flex shrink-0 items-center whitespace-nowrap rounded-md border px-2.5 py-1 text-xs font-semibold ${display.className}`, children: display.label });
 }
 function LineLink({ sticky = !1 }) {
-  return /* @__PURE__ */ jsxs2(
+  return /* @__PURE__ */ jsxs5(
     "a",
     {
       "data-record-line": sticky ? "sticky" : "footer",
@@ -934,93 +1486,100 @@ function LineLink({ sticky = !1 }) {
       rel: "noopener noreferrer",
       className: `flex items-center justify-center gap-2 rounded-xl bg-[#06c755] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#05b34c] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#06c755] ${sticky ? "h-[min(52px,8svh)] w-full" : "min-h-14 w-full md:w-[400px]"}`,
       children: [
-        /* @__PURE__ */ jsx2(MessageCircle, { className: "h-5 w-5 shrink-0", "aria-hidden": "true" }),
-        "\u52A0\u5165 LINE\uFF0C\u770B\u4ECA\u5929\u9019\u4E00\u5F35\u600E\u9EBC\u62C6"
+        /* @__PURE__ */ jsx5(MessageCircle, { className: "h-5 w-5 shrink-0", "aria-hidden": "true" }),
+        "LINE \u806F\u7D61\u53D4"
       ]
     }
   );
 }
 function PublicRecordContent({ records, isLoading = !1, error = !1 }) {
-  let picks = sortPublicRecords(records);
-  return /* @__PURE__ */ jsxs2("div", { "data-public-record-page": !0, className: "min-h-screen bg-background text-foreground", children: [
-    /* @__PURE__ */ jsx2("nav", { className: "border-b border-border/50 bg-background", "aria-label": "\u516C\u958B\u7D00\u9304\u5C0E\u89BD", children: /* @__PURE__ */ jsxs2("div", { className: "mx-auto flex h-14 max-w-[960px] items-center justify-between px-4 md:h-16 md:px-6 lg:px-0", children: [
-      /* @__PURE__ */ jsxs2("a", { href: "/", className: "flex items-center gap-2 text-sm font-semibold hover:text-primary", children: [
-        /* @__PURE__ */ jsx2(ArrowLeft, { className: "h-4 w-4", "aria-hidden": "true" }),
-        /* @__PURE__ */ jsx2("span", { children: "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78" })
+  let blank = { sport: "", start: "", end: "", withStory: !1 }, [filters, change] = React3.useState(blank), { sport, start, end, withStory } = filters, invalid = start && end && start > end, picks = invalid ? [] : sortPublicRecords(records).filter((r) => (!sport || sport === r.league) && (!start || start <= r.gameDate) && (!end || r.gameDate <= end) && (!withStory || r.hasArticle || r.analysis?.trim()));
+  return /* @__PURE__ */ jsxs5("div", { "data-qm-safe": "", "data-public-record-page": !0, className: "min-h-screen bg-background text-foreground", children: [
+    /* @__PURE__ */ jsx5("nav", { className: "border-b border-border/50 bg-background", "aria-label": "\u516C\u958B\u7D00\u9304\u5C0E\u89BD", children: /* @__PURE__ */ jsxs5("div", { className: "mx-auto flex h-14 max-w-[960px] items-center justify-between px-4 md:h-16 md:px-6 lg:px-0", children: [
+      /* @__PURE__ */ jsxs5("a", { href: "/", className: "flex items-center gap-2 text-sm font-semibold hover:text-primary", children: [
+        /* @__PURE__ */ jsx5(ArrowLeft, { className: "h-4 w-4", "aria-hidden": "true" }),
+        /* @__PURE__ */ jsx5("span", { children: "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78" })
       ] }),
-      /* @__PURE__ */ jsx2("span", { className: "text-xs tracking-[0.1em] text-muted-foreground", children: "\u516C\u958B\u7D00\u9304" })
+      /* @__PURE__ */ jsx5("span", { className: "text-xs tracking-[0.1em] text-muted-foreground", children: "\u516C\u958B\u7D00\u9304" })
     ] }) }),
-    /* @__PURE__ */ jsxs2("main", { className: "mx-auto max-w-[960px] px-4 pb-28 md:px-6 md:pb-12 lg:px-0", children: [
-      /* @__PURE__ */ jsxs2("header", { "data-record-header": !0, className: "py-9 text-center md:py-12 lg:py-14", children: [
-        /* @__PURE__ */ jsx2("h1", { className: "text-[24px] font-bold leading-relaxed tracking-[-0.02em] md:text-[30px] lg:text-[34px]", children: RECORD_HEADLINE }),
-        /* @__PURE__ */ jsx2("p", { className: "mt-4 text-xs text-muted-foreground/65", children: "\u65E5\u671F\u7686\u70BA\u53F0\u7063\u6642\u9593" }),
-        error && /* @__PURE__ */ jsx2("p", { role: "status", className: "mx-auto mt-4 max-w-md text-sm text-muted-foreground", children: "\u6700\u65B0\u8CC7\u6599\u66AB\u6642\u7121\u6CD5\u8B80\u53D6\uFF0C\u5148\u986F\u793A\u6700\u8FD1\u4E00\u6B21\u516C\u958B\u7D00\u9304\u3002" })
+    /* @__PURE__ */ jsxs5("main", { className: "mx-auto max-w-[960px] px-4 pb-8 md:px-6 md:pb-12 lg:px-0", children: [
+      /* @__PURE__ */ jsxs5("header", { "data-record-header": !0, className: "py-9 text-center md:py-12 lg:py-14", children: [
+        /* @__PURE__ */ jsx5("h1", { className: "text-[24px] font-bold leading-relaxed tracking-[-0.02em] md:text-[30px] lg:text-[34px]", children: RECORD_HEADLINE }),
+        /* @__PURE__ */ jsx5("p", { className: "mt-4 text-xs text-muted-foreground/65", children: "\u65E5\u671F\u7686\u70BA\u53F0\u7063\u6642\u9593" }),
+        error && /* @__PURE__ */ jsx5("p", { role: "status", className: "mx-auto mt-4 max-w-md text-sm text-muted-foreground", children: "\u76EE\u524D\u7121\u6CD5\u6838\u5C0D\u6700\u65B0\u7D00\u9304\uFF0C\u8ACB\u7A0D\u5F8C\u518D\u8A66\u3002" })
       ] }),
-      /* @__PURE__ */ jsx2("section", { "data-record-list": !0, "aria-label": "\u9010\u5834\u516C\u958B\u7D00\u9304", children: picks.length === 0 ? /* @__PURE__ */ jsx2("p", { role: "status", className: "rounded-xl border border-border/40 bg-card/50 px-5 py-10 text-center text-sm text-muted-foreground", children: isLoading ? "\u7D00\u9304\u8B80\u53D6\u4E2D\u2026" : "\u76EE\u524D\u5C1A\u672A\u520A\u767B\u7D00\u9304\u3002" }) : /* @__PURE__ */ jsxs2(Fragment2, { children: [
-        /* @__PURE__ */ jsx2("div", { "data-record-mobile": !0, className: "space-y-3 md:hidden", children: picks.map((pick) => /* @__PURE__ */ jsxs2("article", { "data-record-card": !0, "data-record-id": pick.id, className: "min-w-0 rounded-xl border border-border/40 bg-card/60 p-4", children: [
-          /* @__PURE__ */ jsxs2("div", { className: "flex items-center justify-between flex-wrap gap-3", children: [
-            /* @__PURE__ */ jsx2("time", { dateTime: pick.gameDate, className: "font-display text-sm text-muted-foreground", children: formatPublicRecordDate(pick.gameDate) }),
-            /* @__PURE__ */ jsx2(ResultBadge, { result: pick.result })
-          ] }),
-          /* @__PURE__ */ jsx2("h2", { className: "mt-3 break-words text-base font-semibold leading-relaxed", children: pick.hasArticle || pick.analysis?.trim() ? /* @__PURE__ */ jsxs2("a", { className: "hover:underline", href: `/articles/p-${pick.id}`, children: [
-            pick.awayTeam,
-            " @ ",
-            pick.homeTeam
-          ] }) : /* @__PURE__ */ jsxs2(Fragment2, { children: [
-            pick.awayTeam,
-            " @ ",
-            pick.homeTeam
-          ] }) }),
-          /* @__PURE__ */ jsx2("p", { className: "mt-3 break-words text-sm font-medium leading-relaxed text-primary", children: pick.pickDirection })
-        ] }, pick.id)) }),
-        /* @__PURE__ */ jsx2("div", { "data-record-table-wrap": !0, className: "hidden rounded-xl border border-border/40 bg-card/50 md:block", children: /* @__PURE__ */ jsxs2("table", { "data-record-table": !0, className: "w-full table-fixed border-separate border-spacing-0 text-left text-sm", children: [
-          /* @__PURE__ */ jsx2("caption", { className: "sr-only", children: "\u9010\u5834\u516C\u958B\u7D00\u9304\uFF0C\u65E5\u671F\u7686\u70BA\u53F0\u7063\u6642\u9593\uFF0C\u6700\u65B0\u7D00\u9304\u5728\u4E0A\u3002" }),
-          /* @__PURE__ */ jsxs2("colgroup", { children: [
-            /* @__PURE__ */ jsx2("col", { className: "w-[120px] lg:w-[140px]" }),
-            /* @__PURE__ */ jsx2("col", {}),
-            /* @__PURE__ */ jsx2("col", { className: "w-[180px] lg:w-[250px]" }),
-            /* @__PURE__ */ jsx2("col", { className: "w-[110px] lg:w-[120px]" })
-          ] }),
-          /* @__PURE__ */ jsx2("thead", { className: "text-xs text-muted-foreground", children: /* @__PURE__ */ jsxs2("tr", { children: [
-            /* @__PURE__ */ jsx2("th", { scope: "col", className: "sticky top-0 z-10 rounded-tl-xl border-b border-border/50 bg-card px-4 py-4 font-medium", children: "\u65E5\u671F" }),
-            /* @__PURE__ */ jsx2("th", { scope: "col", className: "sticky top-0 z-10 border-b border-border/50 bg-card px-4 py-4 font-medium", children: "\u5C0D\u6230" }),
-            /* @__PURE__ */ jsx2("th", { scope: "col", className: "sticky top-0 z-10 border-b border-border/50 bg-card px-4 py-4 font-medium", children: "\u65B9\u5411" }),
-            /* @__PURE__ */ jsx2("th", { scope: "col", className: "sticky top-0 z-10 rounded-tr-xl border-b border-border/50 bg-card px-4 py-4 font-medium", children: "\u7D50\u679C" })
-          ] }) }),
-          /* @__PURE__ */ jsx2("tbody", { children: picks.map((pick) => /* @__PURE__ */ jsxs2("tr", { "data-record-row": !0, "data-record-id": pick.id, className: "hover:bg-muted/35", children: [
-            /* @__PURE__ */ jsx2("td", { className: "border-b border-border/25 px-4 py-5 align-top font-display text-muted-foreground", children: formatPublicRecordDate(pick.gameDate) }),
-            /* @__PURE__ */ jsx2("td", { className: "break-words border-b border-border/25 px-4 py-5 align-top font-medium leading-relaxed", children: pick.hasArticle || pick.analysis?.trim() ? /* @__PURE__ */ jsxs2("a", { className: "hover:underline", href: `/articles/p-${pick.id}`, children: [
+      /* @__PURE__ */ jsxs5("section", { "data-record-list": !0, "aria-label": "\u9010\u5834\u516C\u958B\u7D00\u9304", children: [
+        /* @__PURE__ */ jsx5("div", { "data-qm-reader": "", "data-record-ready": typeof window > "u" ? void 0 : "true", children: /* @__PURE__ */ jsx5(RecordFilters, { sports: Array.from(new Set(records.flatMap((r) => r.league ? [r.league] : []))), values: filters, onChange: change, onClear: () => change(blank), count: picks.length, error: invalid ? "\u8ACB\u78BA\u8A8D\u8D77\u65E5\u548C\u8FC4\u65E5\u3002" : "" }) }),
+        error ? null : picks.length === 0 ? /* @__PURE__ */ jsx5("p", { role: "status", className: "rounded-xl border border-border/40 bg-card/50 px-5 py-10 text-center text-sm text-muted-foreground", children: isLoading ? "\u7D00\u9304\u8B80\u53D6\u4E2D\u2026" : records.length ? "\u6C92\u6709\u7B26\u5408\u689D\u4EF6\u7684\u7D00\u9304\u3002" : "\u76EE\u524D\u5C1A\u672A\u520A\u767B\u7D00\u9304\u3002" }) : /* @__PURE__ */ jsxs5(Fragment3, { children: [
+          /* @__PURE__ */ jsx5("div", { "data-record-mobile": !0, className: "space-y-3 md:hidden", children: picks.map((pick) => /* @__PURE__ */ jsxs5("article", { "data-record-card": !0, "data-record-id": pick.id, className: "min-w-0 rounded-xl border border-border/40 bg-card/60 p-4", children: [
+            /* @__PURE__ */ jsxs5("div", { className: "flex items-center justify-between flex-wrap gap-3", children: [
+              /* @__PURE__ */ jsx5("time", { dateTime: pick.gameDate, className: "font-display text-sm text-muted-foreground", children: formatPublicRecordDate(pick.gameDate) }),
+              /* @__PURE__ */ jsx5(ResultBadge, { result: pick.result })
+            ] }),
+            /* @__PURE__ */ jsx5("h2", { className: "mt-3 break-words text-base font-semibold leading-relaxed", children: pick.hasArticle || pick.analysis?.trim() ? /* @__PURE__ */ jsxs5("a", { className: "hover:underline", href: `/articles/p-${pick.id}`, children: [
               pick.awayTeam,
               " @ ",
-              pick.homeTeam
-            ] }) : /* @__PURE__ */ jsxs2(Fragment2, { children: [
+              pick.homeTeam,
+              /* @__PURE__ */ jsx5("small", { className: "block text-primary", children: "\u770B\u539F\u6587 \u2197" })
+            ] }) : /* @__PURE__ */ jsxs5(Fragment3, { children: [
               pick.awayTeam,
               " @ ",
-              pick.homeTeam
+              pick.homeTeam,
+              /* @__PURE__ */ jsx5("small", { className: "block text-muted-foreground", children: "\u50C5\u7D00\u9304" })
             ] }) }),
-            /* @__PURE__ */ jsx2("td", { className: "break-words border-b border-border/25 px-4 py-5 align-top font-medium leading-relaxed text-primary", children: pick.pickDirection }),
-            /* @__PURE__ */ jsx2("td", { className: "border-b border-border/25 px-4 py-5 align-top", children: /* @__PURE__ */ jsx2(ResultBadge, { result: pick.result }) })
-          ] }, pick.id)) })
-        ] }) })
-      ] }) }),
-      /* @__PURE__ */ jsxs2("footer", { className: "flex flex-col items-center pt-10 md:pt-12", children: [
-        /* @__PURE__ */ jsx2(LineLink, {}),
-        /* @__PURE__ */ jsxs2("a", { href: "/", className: "mt-6 inline-flex items-center gap-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground", children: [
+            /* @__PURE__ */ jsx5("p", { className: "mt-3 break-words text-sm font-medium leading-relaxed text-primary", children: pick.pickDirection })
+          ] }, pick.id)) }),
+          /* @__PURE__ */ jsx5("div", { "data-record-table-wrap": !0, role: "region", "aria-label": "\u516C\u958B\u7D00\u9304\u8868", tabIndex: 0, className: "overflow-x-auto hidden rounded-xl border border-border/40 bg-card/50 md:block", children: /* @__PURE__ */ jsxs5("table", { "data-record-table": !0, className: "w-full table-fixed border-separate border-spacing-0 text-left text-sm", children: [
+            /* @__PURE__ */ jsx5("caption", { className: "sr-only", children: "\u9010\u5834\u516C\u958B\u7D00\u9304\uFF0C\u65E5\u671F\u7686\u70BA\u53F0\u7063\u6642\u9593\uFF0C\u6700\u65B0\u7D00\u9304\u5728\u4E0A\u3002" }),
+            /* @__PURE__ */ jsxs5("colgroup", { children: [
+              /* @__PURE__ */ jsx5("col", { className: "w-[120px] lg:w-[140px]" }),
+              /* @__PURE__ */ jsx5("col", {}),
+              /* @__PURE__ */ jsx5("col", { className: "w-[180px] lg:w-[250px]" }),
+              /* @__PURE__ */ jsx5("col", { className: "w-[110px] lg:w-[120px]" })
+            ] }),
+            /* @__PURE__ */ jsx5("thead", { className: "text-xs text-muted-foreground", children: /* @__PURE__ */ jsxs5("tr", { children: [
+              /* @__PURE__ */ jsx5("th", { scope: "col", className: "sticky top-0 z-10 rounded-tl-xl border-b border-border/50 bg-card px-4 py-4 font-medium", children: "\u65E5\u671F" }),
+              /* @__PURE__ */ jsx5("th", { scope: "col", className: "sticky top-0 z-10 border-b border-border/50 bg-card px-4 py-4 font-medium", children: "\u5C0D\u6230" }),
+              /* @__PURE__ */ jsx5("th", { scope: "col", className: "sticky top-0 z-10 border-b border-border/50 bg-card px-4 py-4 font-medium", children: "\u65B9\u5411" }),
+              /* @__PURE__ */ jsx5("th", { scope: "col", className: "sticky top-0 z-10 rounded-tr-xl border-b border-border/50 bg-card px-4 py-4 font-medium", children: "\u7D50\u679C" })
+            ] }) }),
+            /* @__PURE__ */ jsx5("tbody", { children: picks.map((pick) => /* @__PURE__ */ jsxs5("tr", { "data-record-row": !0, "data-record-id": pick.id, className: "hover:bg-muted/35", children: [
+              /* @__PURE__ */ jsx5("td", { className: "border-b border-border/25 px-4 py-5 align-top font-display text-muted-foreground", children: formatPublicRecordDate(pick.gameDate) }),
+              /* @__PURE__ */ jsx5("td", { className: "break-words border-b border-border/25 px-4 py-5 align-top font-medium leading-relaxed", children: pick.hasArticle || pick.analysis?.trim() ? /* @__PURE__ */ jsxs5("a", { className: "hover:underline", href: `/articles/p-${pick.id}`, children: [
+                pick.awayTeam,
+                " @ ",
+                pick.homeTeam,
+                /* @__PURE__ */ jsx5("small", { className: "block text-primary", children: "\u770B\u539F\u6587 \u2197" })
+              ] }) : /* @__PURE__ */ jsxs5(Fragment3, { children: [
+                pick.awayTeam,
+                " @ ",
+                pick.homeTeam,
+                /* @__PURE__ */ jsx5("small", { className: "block text-muted-foreground", children: "\u50C5\u7D00\u9304" })
+              ] }) }),
+              /* @__PURE__ */ jsx5("td", { className: "break-words border-b border-border/25 px-4 py-5 align-top font-medium leading-relaxed text-primary", children: pick.pickDirection }),
+              /* @__PURE__ */ jsx5("td", { className: "border-b border-border/25 px-4 py-5 align-top", children: /* @__PURE__ */ jsx5(ResultBadge, { result: pick.result }) })
+            ] }, pick.id)) })
+          ] }) })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxs5("footer", { className: "flex flex-col items-center pt-10 md:pt-12", children: [
+        /* @__PURE__ */ jsx5("p", { className: "mb-4", children: "\u52A0\u597D\u53CB\u65B9\u4FBF\u806F\u7D61\uFF0C\u7FA4\u7D44\u9650\u7B26\u5408\u8CC7\u683C\u7684\u5E73\u53F0\u6295\u6CE8\u6703\u54E1\u3002" }),
+        /* @__PURE__ */ jsx5(LineLink, {}),
+        /* @__PURE__ */ jsxs5("a", { href: "/", className: "mt-6 inline-flex items-center gap-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground", children: [
           "\u56DE\u9996\u9801",
-          /* @__PURE__ */ jsx2(ArrowUpRight, { className: "h-4 w-4", "aria-hidden": "true" })
+          /* @__PURE__ */ jsx5(ArrowUpRight, { className: "h-4 w-4", "aria-hidden": "true" })
         ] })
       ] })
-    ] }),
-    /* @__PURE__ */ jsx2("div", { "data-record-sticky": !0, className: "fixed inset-x-0 bottom-0 z-40 border-t border-border/50 bg-background/95 px-4 pt-2 [padding-bottom:max(8px,env(safe-area-inset-bottom))] [max-height:12svh] md:hidden", children: /* @__PURE__ */ jsx2(LineLink, { sticky: !0 }) })
+    ] })
   ] });
 }
 
 // scripts/prerender-record.tsx
-import { jsx as jsx3 } from "react/jsx-runtime";
+import { jsx as jsx6 } from "react/jsx-runtime";
 function renderRecordDocument(template, records) {
   let marker = '<div id="root"></div>';
   if (!template.includes(marker)) throw new Error("Missing empty root for /record SSG");
-  let snapshot = records.map(({ id, gameDate, homeTeam, awayTeam, pickDirection, result, analysis }) => ({ id, gameDate, homeTeam, awayTeam, pickDirection, result, ...analysis?.trim() ? { hasArticle: !0 } : {} })), safeJson = JSON.stringify(snapshot).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029"), head = template.replace(/<title>[^<]*<\/title>/, () => `<title>${RECORD_TITLE}</title>`).replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${RECORD_DESCRIPTION}" />`).replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="https://qmaoball.com/record" />').replace(/<meta property="og:url"[^>]*>/, '<meta property="og:url" content="https://qmaoball.com/record" />').replace(/<meta property="og:title"[^>]*>/, () => `<meta property="og:title" content="${RECORD_TITLE}" />`).replace(/<meta property="og:description"[^>]*>/, () => `<meta property="og:description" content="${RECORD_DESCRIPTION}" />`).replace(/<meta name="twitter:title"[^>]*>/, () => `<meta name="twitter:title" content="${RECORD_TITLE}" />`).replace(/<meta name="twitter:description"[^>]*>/, () => `<meta name="twitter:description" content="${RECORD_DESCRIPTION}" />`).replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, ""), body = renderToStaticMarkup2(/* @__PURE__ */ jsx3(PublicRecordContent, { records }));
+  let snapshot = records.map(({ id, gameDate, league, homeTeam, awayTeam, pickDirection, result, analysis }) => ({ id, gameDate, league, homeTeam, awayTeam, pickDirection, result, ...analysis?.trim() ? { hasArticle: !0 } : {} })), safeJson = JSON.stringify(snapshot).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029"), head = template.replace(/<title>[^<]*<\/title>/, () => `<title>${RECORD_TITLE}</title>`).replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${RECORD_DESCRIPTION}" />`).replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="https://qmaoball.com/record" />').replace(/<meta property="og:url"[^>]*>/, '<meta property="og:url" content="https://qmaoball.com/record" />').replace(/<meta property="og:title"[^>]*>/, () => `<meta property="og:title" content="${RECORD_TITLE}" />`).replace(/<meta property="og:description"[^>]*>/, () => `<meta property="og:description" content="${RECORD_DESCRIPTION}" />`).replace(/<meta name="twitter:title"[^>]*>/, () => `<meta name="twitter:title" content="${RECORD_TITLE}" />`).replace(/<meta name="twitter:description"[^>]*>/, () => `<meta name="twitter:description" content="${RECORD_DESCRIPTION}" />`).replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, ""), body = renderToStaticMarkup2(/* @__PURE__ */ jsx6(PublicRecordContent, { records }));
   return head.replace(marker, () => `<script id="record-initial-data" type="application/json">${safeJson}</script><div id="root">${body}</div>`);
 }
 async function main() {
@@ -1058,10 +1617,15 @@ function serveStatic(app2, dist2 = path.resolve(process.cwd(), "dist/public"), p
     let name = req.params[0], file = path.join(dist2, "assets", name + ".br");
     if (!req.acceptsEncodings("br") || !fs.existsSync(file)) return next();
     res.set({ "Content-Encoding": "br", "Cache-Control": "public, max-age=31536000, immutable" }), res.type(name.endsWith(".js") ? "application/javascript" : "text/css").sendFile(file);
+  }), app2.get(["/qm11.css", "/reading.css", "/read14.js"], (req, res, next) => {
+    res.vary("Accept-Encoding");
+    let file = path.join(dist2, req.path + ".br");
+    if (!req.acceptsEncodings("br") || !fs.existsSync(file)) return next();
+    res.set({ "Content-Encoding": "br", "Cache-Control": "public, max-age=0, must-revalidate" }), res.type(req.path.endsWith(".css") ? "text/css" : "application/javascript").sendFile(file);
   }), registerArticles(app2), app2.get("/record/", (req, res, next) => req.path === "/record/" ? res.redirect(301, "/record") : next()), app2.get("/index.html", (_, res) => res.redirect(301, "/")), app2.get(
     ["/admin", "/admin/login"],
     (_, res) => res.send(
-      shell.replace(
+      shell.replace(/<script id="meta-[\s\S]*?<\/script>|<noscript>[\s\S]*?<\/noscript>|<script[^>]*data-website-id[^>]*>[\s\S]*?<\/script>/g, "").replace(
         /<link rel="canonical"[^>]*>|<meta (?:property="og:|name="twitter:)[^>]*>|<script type="application\/ld\+json">[\s\S]*?<\/script>/g,
         ""
       ).replace("index, follow", "noindex, nofollow")
@@ -1118,7 +1682,7 @@ function getSessionCookieOptions(req) {
 import { z } from "zod";
 
 // server/_core/notification.ts
-import { TRPCError } from "@trpc/server";
+import { TRPCError as TRPCError2 } from "@trpc/server";
 
 // server/_core/env.ts
 var ENV = {
@@ -1142,23 +1706,23 @@ var TITLE_MAX_LENGTH = 1200, CONTENT_MAX_LENGTH = 2e4, trimValue = (value) => va
   ).toString();
 }, validatePayload = (input) => {
   if (!isNonEmptyString(input.title))
-    throw new TRPCError({
+    throw new TRPCError2({
       code: "BAD_REQUEST",
       message: "Notification title is required."
     });
   if (!isNonEmptyString(input.content))
-    throw new TRPCError({
+    throw new TRPCError2({
       code: "BAD_REQUEST",
       message: "Notification content is required."
     });
   let title = trimValue(input.title), content = trimValue(input.content);
   if (title.length > TITLE_MAX_LENGTH)
-    throw new TRPCError({
+    throw new TRPCError2({
       code: "BAD_REQUEST",
       message: `Notification title must be at most ${TITLE_MAX_LENGTH} characters.`
     });
   if (content.length > CONTENT_MAX_LENGTH)
-    throw new TRPCError({
+    throw new TRPCError2({
       code: "BAD_REQUEST",
       message: `Notification content must be at most ${CONTENT_MAX_LENGTH} characters.`
     });
@@ -1167,12 +1731,12 @@ var TITLE_MAX_LENGTH = 1200, CONTENT_MAX_LENGTH = 2e4, trimValue = (value) => va
 async function notifyOwner(payload) {
   let { title, content } = validatePayload(payload);
   if (!ENV.forgeApiUrl)
-    throw new TRPCError({
+    throw new TRPCError2({
       code: "INTERNAL_SERVER_ERROR",
       message: "Notification service URL is not configured."
     });
   if (!ENV.forgeApiKey)
-    throw new TRPCError({
+    throw new TRPCError2({
       code: "INTERNAL_SERVER_ERROR",
       message: "Notification service API key is not configured."
     });
@@ -1201,14 +1765,14 @@ async function notifyOwner(payload) {
 }
 
 // server/_core/trpc.ts
-import { initTRPC, TRPCError as TRPCError2 } from "@trpc/server";
+import { initTRPC, TRPCError as TRPCError3 } from "@trpc/server";
 import superjson from "superjson";
 var t = initTRPC.context().create({
   transformer: superjson
 }), router = t.router, publicProcedure = t.procedure, requireUser = t.middleware(async (opts) => {
   let { ctx, next } = opts;
   if (!ctx.user)
-    throw new TRPCError2({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+    throw new TRPCError3({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   return next({
     ctx: {
       ...ctx,
@@ -1219,7 +1783,7 @@ var t = initTRPC.context().create({
   t.middleware(async (opts) => {
     let { ctx, next } = opts;
     if (!ctx.user || ctx.user.role !== "admin")
-      throw new TRPCError2({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
+      throw new TRPCError3({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     return next({
       ctx: {
         ...ctx,
@@ -1295,6 +1859,7 @@ var seoFields = {
       z2.object({
         ...seoFields,
         id: z2.number().int().positive().optional(),
+        revision: z2.string().length(64).optional(),
         title: z2.string().trim().min(1).max(200),
         category: z2.string().refine((c) => Object.hasOwn(columns, c)),
         body: z2.string().trim().min(1).max(15e3),
@@ -1486,7 +2051,7 @@ async function createContext(opts) {
 }
 
 // server/_core/adminAuth.ts
-import { createHash as createHash2, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
+import { createHash as createHash3, timingSafeEqual as timingSafeEqual2 } from "node:crypto";
 init_db();
 
 // server/_core/password.ts
@@ -1523,7 +2088,7 @@ function sameOrigin(req) {
   }
 }
 function safeEqualText(left, right) {
-  let leftDigest = createHash2("sha256").update(left).digest(), rightDigest = createHash2("sha256").update(right).digest();
+  let leftDigest = createHash3("sha256").update(left).digest(), rightDigest = createHash3("sha256").update(right).digest();
   return timingSafeEqual2(leftDigest, rightDigest);
 }
 function recordFailure(key, now) {

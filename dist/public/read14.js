@@ -1,0 +1,28 @@
+(()=>{
+ const $=s=>document.querySelector(s),article=$('main>article'),key='qm-list14';
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+ if(!article){
+  if(!$('.ed-find'))return;
+  try{
+   const last=JSON.parse(sessionStorage.getItem(key)||'null');
+   if(last?.list===location.href&&performance.getEntriesByType('navigation')[0]?.type!=='navigate')scrollTo(0,last.y);
+   document.addEventListener('click',e=>{
+    const link=e.target.closest('.qm-story');if(link)sessionStorage.setItem(key,JSON.stringify({list:location.href,detail:link.href,y:scrollY}))
+   })
+  }catch{}
+  return;
+ }
+ try{
+  const last=JSON.parse(sessionStorage.getItem(key)||'null'),back=$('[data-list]');
+  if(last?.detail===location.href&&new URL(last.list).origin===location.origin&&new URL(last.list).pathname.startsWith('/articles')){
+   back.textContent='← 返回篩選結果';back.href=last.list;
+   back.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&document.referrer===last.list&&history.length>1){e.preventDefault();history.back()}}
+  }
+ }catch{}
+ const url=$('[rel=canonical]').href,copy=$('[data-copy]'),share=$('[data-share]'),msg=$('.share [role=status]');
+ copy.hidden=false;copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);msg.textContent='已複製'}catch{prompt('請複製這個連結',url)}};
+ if(navigator.share){share.hidden=false;share.onclick=async()=>{try{await navigator.share({title:document.title,url})}catch(e){if(e.name!=='AbortError')copy.click()}}}
+ const bar=document.createElement('div');bar.className='progress14';bar.setAttribute('aria-hidden','true');document.body.append(bar);
+ function update(){const r=article.getBoundingClientRect(),long=r.height>innerHeight*1.3;bar.hidden=!long;$('[data-up]').hidden=document.documentElement.scrollHeight<innerHeight*1.25;bar.style.transform='scaleX('+Math.min(1,Math.max(0,-r.top/Math.max(1,r.height-innerHeight)))+')'}
+ addEventListener('scroll',update,{passive:true});addEventListener('resize',update);if(window.ResizeObserver)new ResizeObserver(update).observe(article);update()
+})();
