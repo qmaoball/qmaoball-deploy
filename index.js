@@ -491,7 +491,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 // server/hero.ts
-var ROOT_MARKER = '<div id="root"></div>', LINE_URL = "https://line.me/ti/p/GAcasRER3a", PROFILE_AVATAR = "/avatar-192.webp", HERO_BG = "/court.webp", lineIcon = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.271.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"></path></svg>', prerenderedHome = `<div data-prerendered-home class="min-h-screen bg-background text-foreground overflow-x-hidden">
+var ROOT_MARKER = '<div id="root"></div>', LINE_URL = "https://line.me/ti/p/GAcasRER3a", PROFILE_AVATAR = "/avatar-192.webp?v=35490c11f19e", HERO_BG = "/court.webp", lineIcon = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.271.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"></path></svg>', prerenderedHome = `<div data-prerendered-home class="min-h-screen bg-background text-foreground overflow-x-hidden">
   <nav class="fixed top-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-md border-b border-border/50">
     <div class="container flex items-center justify-between h-14 sm:h-16">
       <button type="button" class="flex items-center gap-2">
@@ -539,7 +539,7 @@ var ROOT_MARKER = '<div id="root"></div>', LINE_URL = "https://line.me/ti/p/GAca
           </div>
           <div class="hidden lg:flex justify-end">
             <div class="w-72 h-80 rounded-2xl overflow-hidden border border-border/30 shadow-2xl">
-              <img loading="lazy" src="/avatar-576.webp" alt="\u6372\u6BDB\u53D4" class="w-full h-full object-cover" />
+              <img loading="lazy" src="/avatar-576.webp?v=35490c11f19e" alt="\u6372\u6BDB\u53D4" class="w-full h-full object-cover" />
             </div>
           </div>
         </div>
@@ -727,7 +727,7 @@ function page(path3, all, p, key, offset) {
       /* @__PURE__ */ jsxs("body", { children: [
         /* @__PURE__ */ jsx("header", { children: /* @__PURE__ */ jsxs("div", { children: [
           /* @__PURE__ */ jsxs("a", { href: "/", children: [
-            /* @__PURE__ */ jsx("img", { src: "/avatar-192.webp", alt: "", width: "36", height: "36" }),
+            /* @__PURE__ */ jsx("img", { src: "/avatar-192.webp?v=35490c11f19e", alt: "", width: "36", height: "36" }),
             brand
           ] }),
           /* @__PURE__ */ jsx("a", { href: "/record", children: "\u516C\u958B\u7D00\u9304 \u2197" })
@@ -748,7 +748,10 @@ function page(path3, all, p, key, offset) {
               ] }),
               /* @__PURE__ */ jsx("h1", { children: p.title }),
               /* @__PURE__ */ jsxs("div", { className: "author", children: [
-                /* @__PURE__ */ jsx("strong", { children: "\u6372\u6BDB\u53D4" }),
+                /* @__PURE__ */ jsxs("strong", { style: { display: "inline-flex", alignItems: "center", gap: 8 }, children: [
+                  /* @__PURE__ */ jsx("img", { src: "/avatar-192.webp?v=35490c11f19e", width: "32", height: "32", alt: "", style: { borderRadius: "50%", objectFit: "cover" } }),
+                  "\u6372\u6BDB\u53D4"
+                ] }),
                 /* @__PURE__ */ jsxs("span", { children: [
                   p.publishedAt ? "\u767C\u5E03 " : "\u539F\u59CB\u5EFA\u6A94 ",
                   /* @__PURE__ */ jsx("time", { dateTime: p.date.toISOString(), children: fmt.format(p.date) })
