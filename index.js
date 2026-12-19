@@ -1275,7 +1275,7 @@ var RECORD_TITLE = "\u516C\u958B\u7D00\u9304\uFF5C\u6372\u6BDB\u53D4\u7684\u7D50
   win: { label: "\u2705 \u904E", className: "border-emerald-400/30 bg-emerald-400/10 text-emerald-400" },
   lose: { label: "\u274C \u6C92\u904E", className: "border-red-400/30 bg-red-400/10 text-red-400" },
   push: { label: "\u2796 \u8D70\u6C34", className: "border-yellow-400/30 bg-yellow-400/10 text-yellow-400" },
-  pending: { label: "\u23F3 \u9032\u884C\u4E2D", className: "border-primary/30 bg-primary/10 text-primary" }
+  pending: { label: "\u23F3 \u672A\u7D50\u7B97", className: "border-primary/30 bg-primary/10 text-primary" }
 };
 function sortPublicRecords(records) {
   return [...records].sort((a, b) => b.gameDate.localeCompare(a.gameDate));
@@ -1568,7 +1568,7 @@ function page(path3, all, p, key, offset, filter, team = "") {
         /* @__PURE__ */ jsx6("link", { rel: "canonical", href: url }),
         (custom || !items.length) && /* @__PURE__ */ jsx6("meta", { name: "robots", content: "noindex, follow" }),
         /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/reading.css" }),
-        /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/qm11.css?v=18" }),
+        /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/qm11.css?v=21" }),
         p?.path.startsWith("/articles/g-") && /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/sources20.css?v=20" }),
         Object.entries({
           title,
