@@ -1373,13 +1373,20 @@ function Front({ items, track, stories = [], reviews = [], children }) {
           /* @__PURE__ */ jsx5("div", { className: "games17", children: items.slice(0, 3).map((v) => /* @__PURE__ */ jsxs5("a", { href: v.path, children: [
             /* @__PURE__ */ jsxs5("div", { className: "matchMeta", children: [
               /* @__PURE__ */ jsx5("strong", { children: v.league }),
-              /* @__PURE__ */ jsx5("time", { dateTime: v.gameDay, children: v.gameDay }),
+              /* @__PURE__ */ jsxs5("time", { dateTime: v.gameDay, children: [
+                v.gameDay,
+                v.clock && " " + v.clock
+              ] }),
               /* @__PURE__ */ jsx5("span", { children: v.state ?? "\u5F85\u7D50\u7B97" })
             ] }),
             /* @__PURE__ */ jsx5("h3", { children: v.match ? /* @__PURE__ */ jsx5(Match, { ...v.match }) : v.title }),
             v.lead && /* @__PURE__ */ jsx5("p", { children: v.lead }),
             /* @__PURE__ */ jsx5("b", { children: "\u95B1\u8B80\u5B8C\u6574\u5206\u6790 \u2192" })
           ] }, v.path)) })
+        ] }),
+        /* @__PURE__ */ jsxs5("a", { className: "archiveLink22", href: "/articles", children: [
+          "\u8CFD\u4E8B\u5206\u6790\u8207\u77E5\u8B58\u5C08\u6B04 ",
+          /* @__PURE__ */ jsx5("span", { "aria-hidden": "true", children: "\u2192" })
         ] }),
         children,
         /* @__PURE__ */ jsx5("div", { id: "knowledge", children: /* @__PURE__ */ jsx5(Knowledge, { stories }) }),
@@ -1568,7 +1575,7 @@ function page(path3, all, p, key, offset, filter, team = "") {
         /* @__PURE__ */ jsx6("link", { rel: "canonical", href: url }),
         (custom || !items.length) && /* @__PURE__ */ jsx6("meta", { name: "robots", content: "noindex, follow" }),
         /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/reading.css" }),
-        /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/qm11.css?v=21" }),
+        /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/qm11.css?v=22" }),
         p?.path.startsWith("/articles/g-") && /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/sources20.css?v=20" }),
         Object.entries({
           title,
@@ -1621,7 +1628,7 @@ function page(path3, all, p, key, offset, filter, team = "") {
       ] }),
       /* @__PURE__ */ jsxs6("body", { id: "top", "data-qm-reader": "", "data-qm-safe": "", children: [
         /* @__PURE__ */ jsx6(Mast, {}),
-        /* @__PURE__ */ jsxs6("main", { children: [
+        /* @__PURE__ */ jsxs6("main", { className: p ? "story22" : filter.kind === "learn" ? "archive22 learn22" : "archive22", children: [
           /* @__PURE__ */ jsx6("nav", { "aria-label": "\u9EB5\u5305\u5C51", children: crumbs.slice(0, p ? -1 : void 0).map(([name, href], i) => /* @__PURE__ */ jsxs6(React2.Fragment, { children: [
             i > 0 ? "\u3000/\u3000" : "",
             /* @__PURE__ */ jsx6("a", { href, children: name })
@@ -1636,6 +1643,7 @@ function page(path3, all, p, key, offset, filter, team = "") {
                 " \u5206\u9418\u95B1\u8B80"
               ] }),
               /* @__PURE__ */ jsx6(StoryHeading, { v: viewsFor([p])[0] ?? { title: p.title } }),
+              !p.note && p.seoDescription?.trim() && p.seoDescription.trim() !== p.title && !body.trimStart().startsWith(p.seoDescription.trim()) && !/https?:\/\//i.test(p.seoDescription) && /* @__PURE__ */ jsx6("p", { className: "deck22", children: p.seoDescription }),
               /* @__PURE__ */ jsx6(Timeline, { author: "\u6372\u6BDB\u53D4", created: stamp2(p.createdAt), published: p.publishedAt ? stamp2(p.publishedAt) : void 0, updated: fmt.format(p.updatedAt) !== fmt.format(p.date) ? stamp2(p.updatedAt) : void 0 }),
               p.eventTime && /* @__PURE__ */ jsxs6("p", { children: [
                 "\u53F0\u7063\u958B\u8CFD\u6642\u9593 ",
@@ -1716,7 +1724,7 @@ function page(path3, all, p, key, offset, filter, team = "") {
               /* @__PURE__ */ jsx6(List, { posts: related })
             ] })
           ] }) : /* @__PURE__ */ jsxs6(Fragment3, { children: [
-            /* @__PURE__ */ jsx6("h1", { children: key ? label : "\u6587\u7AE0\u4E2D\u5FC3" }),
+            /* @__PURE__ */ jsx6("h1", { children: key ? label : filter.kind === "learn" ? "\u77E5\u8B58\u5C08\u6B04" : "\u6587\u7AE0\u4E2D\u5FC3" }),
             key && topics[key] && /* @__PURE__ */ jsx6("p", { children: topics[key] }),
             team && /* @__PURE__ */ jsxs6("p", { children: [
               "\u4F9D\u53F0\u7063\u6BD4\u8CFD\u65E5\u671F\u67E5\u627E\u5C0D\u624B\u8207\u8CFD\u524D\u539F\u6587\uFF0C\u5171 ",
@@ -1724,7 +1732,7 @@ function page(path3, all, p, key, offset, filter, team = "") {
               " \u7BC7\u516C\u958B\u5206\u6790\u3002"
             ] }),
             /* @__PURE__ */ jsxs6("form", { className: "ed-find", role: "search", method: "get", action: archive, children: [
-              /* @__PURE__ */ jsx6("input", { type: "search", name: "q", "aria-label": "\u641C\u5C0B\u6587\u7AE0", maxLength: 80, defaultValue: filter.q, placeholder: "\u7403\u968A\u3001\u7403\u54E1\u3001\u65E5\u671F\u6216\u95DC\u9375\u5B57" }),
+              /* @__PURE__ */ jsx6("input", { type: "search", name: "q", "aria-label": "\u641C\u5C0B\u6587\u7AE0", maxLength: 80, defaultValue: filter.q, placeholder: filter.kind === "learn" ? "\u641C\u5C0B\u5C08\u6B04" : "\u7403\u968A\u3001\u7403\u54E1\u3001\u65E5\u671F\u6216\u95DC\u9375\u5B57" }),
               /* @__PURE__ */ jsxs6("select", { name: "sort", "aria-label": "\u6392\u5E8F", defaultValue: filter.old ? "old" : "new", children: [
                 /* @__PURE__ */ jsx6("option", { value: "new", children: "\u6700\u65B0\u512A\u5148" }),
                 /* @__PURE__ */ jsx6("option", { value: "old", children: "\u6700\u65E9\u512A\u5148" })
@@ -1736,12 +1744,16 @@ function page(path3, all, p, key, offset, filter, team = "") {
               let qp = new URLSearchParams(params);
               return qp.delete("kind"), k !== "all" && qp.set("kind", k), /* @__PURE__ */ jsx6("a", { "aria-current": (key ? k === (key === "review" ? "review" : Object.hasOwn(columns, key) ? "learn" : "games") : filter.kind === k) ? "page" : void 0, href: "/articles" + (qp.toString() ? "?" + qp : ""), children: name }, k);
             }) }),
-            /* @__PURE__ */ jsx6("div", { className: "ed-sports", children: Object.entries(sections).filter(([k]) => !Object.hasOwn(columns, k) && (k === key || all.some((t2) => t2.category === k))).map(([k, v]) => /* @__PURE__ */ jsx6("a", { href: "/articles/" + k + facet, "aria-current": k === key ? "page" : void 0, children: v }, k)) }),
+            filter.kind === "learn" ? /* @__PURE__ */ jsxs6("details", { className: "league22", children: [
+              /* @__PURE__ */ jsx6("summary", { children: "\u4F9D\u806F\u76DF\u700F\u89BD" }),
+              /* @__PURE__ */ jsx6("div", { className: "ed-sports", children: Object.entries(sections).filter(([k]) => !Object.hasOwn(columns, k) && (k === key || all.some((t2) => t2.category === k))).map(([k, v]) => /* @__PURE__ */ jsx6("a", { href: "/articles/" + k + facet, "aria-current": k === key ? "page" : void 0, children: v }, k)) })
+            ] }) : /* @__PURE__ */ jsx6("div", { className: "ed-sports", children: Object.entries(sections).filter(([k]) => !Object.hasOwn(columns, k) && (k === key || all.some((t2) => t2.category === k))).map(([k, v]) => /* @__PURE__ */ jsx6("a", { href: "/articles/" + k + facet, "aria-current": k === key ? "page" : void 0, children: v }, k)) }),
             /* @__PURE__ */ jsxs6("section", { id: "columns", children: [
               /* @__PURE__ */ jsx6("h2", { children: "\u516D\u5927\u5C08\u6B04" }),
               /* @__PURE__ */ jsx6(Directory, { suffix: facet })
             ] }),
             /* @__PURE__ */ jsxs6("div", { className: "ed-results", children: [
+              filter.kind === "learn" && /* @__PURE__ */ jsx6("h2", { children: filter.q ? "\u641C\u5C0B\u7D50\u679C" : filter.old ? "\u5C08\u6B04\u6587\u7AE0" : "\u6700\u65B0\u6587\u7AE0" }),
               /* @__PURE__ */ jsxs6("span", { children: [
                 filter.q ? "\u300C" + filter.q + "\u300D \xB7 " : "",
                 items.length,
@@ -1821,6 +1833,10 @@ function gameState(result, day, time, now) {
   let clock = time?.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
   return Date.parse(day + "T" + (clock ? clock[1].padStart(2, "0") + ":" + clock[2] : "00:00") + ":00+08:00") > Date.parse(now) ? "\u672A\u958B\u8CFD" : "\u5F85\u7D50\u7B97";
 }
+function matchLead(body, away, home) {
+  let names2 = [away, home].map((n) => n.trim()).filter((n) => n.length > 1), sentences = body.split(/\r?\n/).filter((s) => !/(https?:\/\/|^#|@|[<>])/.test(s)).flatMap((s) => s.match(/[^。！？!?]+[。！？!?]+[」』”’）】]*/g) ?? []).map((s) => s.trim()).filter((s) => s.length >= 10 && s.length <= 84), mentions = (s, n) => s.includes(n) || /^[一-鿿]+$/.test(n) && s.includes(n.slice(-2));
+  return sentences.find((s) => names2.length === 2 && names2.every((n) => mentions(s, n))) || sentences.find((s) => names2.some((n) => mentions(s, n))) || "";
+}
 async function homeShell(shell, load = articlesData) {
   let posts = build(await load()), all = viewsFor(posts.filter((p) => p.path.startsWith("/articles/p-"))), stories = [], reviews = [];
   for (let p of posts) {
@@ -1838,12 +1854,12 @@ async function homeShell(shell, load = articlesData) {
     }), stories.length === 3 && reviews.length === 2))
       break;
   }
-  let nowISO = (/* @__PURE__ */ new Date()).toISOString(), top = feature(all, nowISO)?.v, items = all.filter((x) => x.path !== top?.path).slice(0, 2);
-  top && items.unshift(top);
-  let games = new Map(posts.filter((p) => "gameDate" in p).map((p) => [p.path, p])), data = { items: items.map((v) => {
-    let p = games.get(v.path), state = p && "result" in p ? gameState(p.result, p.gameDate, p.gameTime, nowISO) : "\u5F85\u7D50\u7B97";
-    return { ...v, state };
-  }), nowISO, stories, reviews }, html = renderToStaticMarkup(/* @__PURE__ */ jsxs6(Fragment3, { children: [
+  let nowISO = (/* @__PURE__ */ new Date()).toISOString(), games = new Map(posts.filter((p) => "gameDate" in p).map((p) => [p.path, p])), data = { items: all.map((v) => {
+    let p = games.get(v.path);
+    if (!p || !("gameTime" in p)) return { ...v, state: "\u5F85\u7D50\u7B97", clock: "", rank: 1 / 0 };
+    let state = gameState(p.result, p.gameDate, p.gameTime, nowISO), clock = p.gameTime?.match(/^([01]?\d|2[0-3]):([0-5]\d)$/)?.[0].padStart(5, "0") ?? "", rank = state === "\u672A\u958B\u8CFD" ? Date.parse(p.gameDate + "T" + (clock || "23:59") + ":00+08:00") : 1 / 0;
+    return { ...v, lead: matchLead(p.body, p.awayTeam, p.homeTeam), state, clock, rank };
+  }).sort((a, b) => a.rank === b.rank ? 0 : a.rank - b.rank).slice(0, 3).map(({ rank, ...v }) => v), nowISO, stories, reviews }, html = renderToStaticMarkup(/* @__PURE__ */ jsxs6(Fragment3, { children: [
     /* @__PURE__ */ jsx6(Front, { ...data }),
     /* @__PURE__ */ jsx6("div", { "data-qm-reader": "", className: "qm-wrap", children: /* @__PURE__ */ jsx6(Method, {}) })
   ] })), seed = JSON.stringify(data).replace(/</g, "\\u003c"), faq = renderToStaticMarkup(schema({ "@type": "FAQPage", mainEntity: copy.questions.map(([name, text2]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text: text2 } })) }));
@@ -1902,22 +1918,20 @@ function PublicRecordContent({ records, isLoading = !1, error = !1 }) {
         /* @__PURE__ */ jsx7("div", { "data-qm-reader": "", "data-record-ready": typeof window > "u" ? void 0 : "true", children: /* @__PURE__ */ jsx7(RecordFilters, { sports: Array.from(new Set(records.flatMap((r) => r.league ? [r.league] : []))), values: filters, onChange: change, onClear: () => change(blank), count: picks.length, error: invalid ? "\u8ACB\u78BA\u8A8D\u8D77\u65E5\u548C\u8FC4\u65E5\u3002" : "" }) }),
         error ? null : picks.length === 0 ? /* @__PURE__ */ jsx7("p", { role: "status", className: "rounded-xl border border-border/40 bg-card/50 px-5 py-10 text-center text-sm text-muted-foreground", children: isLoading ? "\u7D00\u9304\u8B80\u53D6\u4E2D\u2026" : records.length ? "\u6C92\u6709\u7B26\u5408\u689D\u4EF6\u7684\u7D00\u9304\u3002" : "\u76EE\u524D\u5C1A\u672A\u520A\u767B\u7D00\u9304\u3002" }) : /* @__PURE__ */ jsxs7(Fragment4, { children: [
           /* @__PURE__ */ jsx7("div", { "data-record-mobile": !0, className: "space-y-3 md:hidden", children: picks.map((pick) => /* @__PURE__ */ jsxs7("article", { "data-record-card": !0, "data-record-id": pick.id, className: "min-w-0 rounded-xl border border-border/40 bg-card/60 p-4", children: [
-            /* @__PURE__ */ jsxs7("div", { className: "flex items-center justify-between flex-wrap gap-3", children: [
-              /* @__PURE__ */ jsx7("time", { dateTime: pick.gameDate, className: "font-display text-sm text-muted-foreground", children: formatPublicRecordDate(pick.gameDate) }),
+            /* @__PURE__ */ jsxs7("div", { className: "meta22", children: [
+              /* @__PURE__ */ jsx7("time", { dateTime: pick.gameDate, children: formatPublicRecordDate(pick.gameDate) }),
+              /* @__PURE__ */ jsx7("span", { children: pick.league }),
               /* @__PURE__ */ jsx7(ResultBadge, { result: pick.result })
             ] }),
-            /* @__PURE__ */ jsx7("h2", { className: "mt-3 break-words text-base font-semibold leading-relaxed", children: pick.hasArticle || pick.analysis?.trim() ? /* @__PURE__ */ jsxs7("a", { className: "hover:underline", href: `/articles/p-${pick.id}`, children: [
+            /* @__PURE__ */ jsxs7("h2", { children: [
               pick.awayTeam,
               " @ ",
-              pick.homeTeam,
-              /* @__PURE__ */ jsx7("small", { className: "block text-primary", children: "\u770B\u539F\u6587 \u2197" })
-            ] }) : /* @__PURE__ */ jsxs7(Fragment4, { children: [
-              pick.awayTeam,
-              " @ ",
-              pick.homeTeam,
-              /* @__PURE__ */ jsx7("small", { className: "block text-muted-foreground", children: "\u50C5\u7D00\u9304" })
-            ] }) }),
-            /* @__PURE__ */ jsx7("p", { className: "mt-3 break-words text-sm font-medium leading-relaxed text-primary", children: pick.pickDirection })
+              pick.homeTeam
+            ] }),
+            /* @__PURE__ */ jsxs7("div", { className: "direction22", children: [
+              /* @__PURE__ */ jsx7("span", { children: pick.pickDirection }),
+              pick.hasArticle || pick.analysis?.trim() ? /* @__PURE__ */ jsx7("a", { href: `/articles/p-${pick.id}`, "aria-label": pick.awayTeam + " \u5C0D " + pick.homeTeam + " \u770B\u539F\u6587", children: "\u770B\u539F\u6587 \u2197" }) : /* @__PURE__ */ jsx7("small", { children: "\u50C5\u7D00\u9304" })
+            ] })
           ] }, pick.id)) }),
           /* @__PURE__ */ jsx7("div", { "data-record-table-wrap": !0, role: "region", "aria-label": "\u516C\u958B\u7D00\u9304\u8868", tabIndex: 0, className: "overflow-x-auto hidden rounded-xl border border-border/40 bg-card/50 md:block", children: /* @__PURE__ */ jsxs7("table", { "data-record-table": !0, className: "w-full table-fixed border-separate border-spacing-0 text-left text-sm", children: [
             /* @__PURE__ */ jsx7("caption", { className: "sr-only", children: "\u9010\u5834\u516C\u958B\u7D00\u9304\uFF0C\u65E5\u671F\u7686\u70BA\u53F0\u7063\u6642\u9593\uFF0C\u6700\u65B0\u7D00\u9304\u5728\u4E0A\u3002" }),
@@ -1934,7 +1948,10 @@ function PublicRecordContent({ records, isLoading = !1, error = !1 }) {
               /* @__PURE__ */ jsx7("th", { scope: "col", className: "sticky top-0 z-10 rounded-tr-xl border-b border-border/50 bg-card px-4 py-4 font-medium", children: "\u7D50\u679C" })
             ] }) }),
             /* @__PURE__ */ jsx7("tbody", { children: picks.map((pick) => /* @__PURE__ */ jsxs7("tr", { "data-record-row": !0, "data-record-id": pick.id, className: "hover:bg-muted/35", children: [
-              /* @__PURE__ */ jsx7("td", { className: "border-b border-border/25 px-4 py-5 align-top font-display text-muted-foreground", children: formatPublicRecordDate(pick.gameDate) }),
+              /* @__PURE__ */ jsxs7("td", { className: "border-b border-border/25 px-4 py-5 align-top font-display text-muted-foreground", children: [
+                formatPublicRecordDate(pick.gameDate),
+                /* @__PURE__ */ jsx7("small", { className: "block", children: pick.league })
+              ] }),
               /* @__PURE__ */ jsx7("td", { className: "break-words border-b border-border/25 px-4 py-5 align-top font-medium leading-relaxed", children: pick.hasArticle || pick.analysis?.trim() ? /* @__PURE__ */ jsxs7("a", { className: "hover:underline", href: `/articles/p-${pick.id}`, children: [
                 pick.awayTeam,
                 " @ ",
