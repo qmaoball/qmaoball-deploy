@@ -1,6 +1,11 @@
 (()=>{
  const $=s=>document.querySelector(s),article=$('main>article'),key='qm-list14';
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+ const menu=$('.mast17 details');
+ menu?.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){menu.open=false;menu.querySelector('summary').focus()}
+ });
+ menu?.addEventListener('click',e=>{if(e.target.closest('a'))menu.open=false});
  if(!article){
   if(!$('.ed-find'))return;
   try{
@@ -20,6 +25,19 @@
   }
  }catch{}
  const url=$('[rel=canonical]').href,copy=$('[data-copy]'),share=$('[data-share]'),msg=$('.share [role=status]');
+ const tools=$('.tools06');
+ if(tools){
+  const sizes=tools.querySelectorAll('[data-size]');
+  sizes.forEach(b=>b.onclick=()=>{
+   article.classList.toggle('large06',b.dataset.size==='large');
+   sizes.forEach(item=>item.setAttribute('aria-pressed',String(item===b)));
+  });
+  tools.querySelector('[data-link06]').onclick=async()=>{
+   const field=tools.querySelector('input'),status=tools.querySelector('[role=status]');
+   try{await navigator.clipboard.writeText(url);status.textContent='已複製';field.hidden=true}
+   catch{status.textContent='請手動複製';field.hidden=false;field.focus();field.select()}
+  };
+ }
  copy.hidden=false;copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);msg.textContent='已複製'}catch{prompt('請複製這個連結',url)}};
  if(navigator.share){share.hidden=false;share.onclick=async()=>{try{await navigator.share({title:document.title,url})}catch(e){if(e.name!=='AbortError')copy.click()}}}
  const bar=document.createElement('div');bar.className='progress14';bar.setAttribute('aria-hidden','true');document.body.append(bar);
