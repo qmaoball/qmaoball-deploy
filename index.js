@@ -267,11 +267,11 @@ import {
   asc
 } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { createPool } from "mysql2";
+import { createPool as createPool2 } from "mysql2";
 async function getDb() {
   if (!_db && process.env.DATABASE_URL)
     try {
-      let url = new URL(process.env.DATABASE_URL), pool = createPool({
+      let url = new URL(process.env.DATABASE_URL), pool2 = createPool2({
         connectionLimit: 4,
         queueLimit: 64,
         timezone: "Z",
@@ -282,22 +282,22 @@ async function getDb() {
         database: url.pathname.replace(/^\//, ""),
         ssl: { rejectUnauthorized: !0 }
       });
-      pool.on(
+      pool2.on(
         "connection",
         (connection) => connection.query("SET time_zone = '+00:00'")
-      ), _db = drizzle(pool);
+      ), _db = drizzle(pool2);
     } catch (error) {
       console.warn("[Database] Failed to connect:", error), _db = null;
     }
   return _db;
 }
 async function preparePublicReads() {
-  let db = await getDb();
-  if (!db) throw Error("Database unavailable");
-  let pool = db.$client.promise(), held = [];
+  let db2 = await getDb();
+  if (!db2) throw Error("Database unavailable");
+  let pool2 = db2.$client.promise(), held = [];
   try {
     for (let i = 0; i < 4; i++) {
-      let c = await pool.getConnection();
+      let c = await pool2.getConnection();
       held.push(c), await c.query("SELECT isTest,contentEditedAt,publishedAt FROM daily_picks LIMIT 0"), await c.query("SELECT category,publishedAt FROM editorial_articles LIMIT 0"), await c.query("SELECT gate_id,revision FROM editorial_gate LIMIT 0");
     }
   } finally {
@@ -307,8 +307,8 @@ async function preparePublicReads() {
 async function upsertUser(user) {
   if (!user.openId)
     throw new Error("User openId is required for upsert");
-  let db = await getDb();
-  if (!db) {
+  let db2 = await getDb();
+  if (!db2) {
     console.warn("[Database] Cannot upsert user: database not available");
     return;
   }
@@ -321,7 +321,7 @@ async function upsertUser(user) {
       let normalized = value ?? null;
       values[field] = normalized, updateSet[field] = normalized;
     };
-    textFields.forEach(assignNullable), user.lastSignedIn !== void 0 && (values.lastSignedIn = user.lastSignedIn, updateSet.lastSignedIn = user.lastSignedIn), user.role !== void 0 && (values.role = user.role, updateSet.role = user.role), values.lastSignedIn || (values.lastSignedIn = /* @__PURE__ */ new Date()), Object.keys(updateSet).length === 0 && (updateSet.lastSignedIn = /* @__PURE__ */ new Date()), await db.insert(users).values(values).onDuplicateKeyUpdate({
+    textFields.forEach(assignNullable), user.lastSignedIn !== void 0 && (values.lastSignedIn = user.lastSignedIn, updateSet.lastSignedIn = user.lastSignedIn), user.role !== void 0 && (values.role = user.role, updateSet.role = user.role), values.lastSignedIn || (values.lastSignedIn = /* @__PURE__ */ new Date()), Object.keys(updateSet).length === 0 && (updateSet.lastSignedIn = /* @__PURE__ */ new Date()), await db2.insert(users).values(values).onDuplicateKeyUpdate({
       set: updateSet
     });
   } catch (error) {
@@ -329,18 +329,18 @@ async function upsertUser(user) {
   }
 }
 async function getUserByOpenId(openId) {
-  let db = await getDb();
-  if (!db) {
+  let db2 = await getDb();
+  if (!db2) {
     console.warn("[Database] Cannot get user: database not available");
     return;
   }
-  let result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  let result = await db2.select().from(users).where(eq(users.openId, openId)).limit(1);
   return result.length > 0 ? result[0] : void 0;
 }
 async function getPublishedPicks(limit = 10) {
   if (process.env.PUBLIC_READS_PAUSED === "1") throw Error("Public reads unavailable");
-  let db = await getDb();
-  return db ? db.select({
+  let db2 = await getDb();
+  return db2 ? db2.select({
     id: dailyPicks.id,
     gameDate: dailyPicks.gameDate,
     gameTime: dailyPicks.gameTime,
@@ -356,9 +356,9 @@ async function getPublishedPicks(limit = 10) {
 }
 async function getAllPublishedRecordPicks() {
   if (process.env.PUBLIC_READS_PAUSED === "1") throw Error("Public reads unavailable");
-  let db = await getDb();
-  if (!db) throw new Error("Database not available for public record");
-  return db.select({
+  let db2 = await getDb();
+  if (!db2) throw new Error("Database not available for public record");
+  return db2.select({
     id: dailyPicks.id,
     gameDate: dailyPicks.gameDate,
     homeTeam: dailyPicks.homeTeam,
@@ -377,66 +377,66 @@ async function getAllPublishedRecordPicks() {
   );
 }
 async function getAllPicks(limit = 50) {
-  let db = await getDb();
-  return db ? db.select().from(dailyPicks).orderBy(desc(dailyPicks.gameDate), desc(dailyPicks.createdAt), desc(dailyPicks.id)).limit(limit) : [];
+  let db2 = await getDb();
+  return db2 ? db2.select().from(dailyPicks).orderBy(desc(dailyPicks.gameDate), desc(dailyPicks.createdAt), desc(dailyPicks.id)).limit(limit) : [];
 }
 async function createPick(pick) {
-  let db = await getDb();
-  if (!db) throw new Error("Database not available");
-  return await db.insert(dailyPicks).values({
+  let db2 = await getDb();
+  if (!db2) throw new Error("Database not available");
+  return await db2.insert(dailyPicks).values({
     ...pick,
     publishedAt: pick.isPublished && pick.isPublic && !pick.isTest ? /* @__PURE__ */ new Date() : null
   });
 }
 async function updatePick(id2, data) {
-  let db = await getDb();
-  if (!db) throw new Error("Database not available");
+  let db2 = await getDb();
+  if (!db2) throw new Error("Database not available");
   let firstPublic = sql`coalesce(${dailyPicks.publishedAt},case
  when ${data.isPublished ?? dailyPicks.isPublished} and ${data.isPublic ?? dailyPicks.isPublic} and not ${data.isTest ?? dailyPicks.isTest} then CURRENT_TIMESTAMP end)`, publicationChange = data.isPublished !== void 0 || data.isPublic !== void 0 || data.isTest !== void 0, current = await getPickById(id2), substantive = ["analysis", "league", "homeTeam", "awayTeam", "pickDirection", "gameDate", "gameTime"].some((k) => data[k] !== void 0 && data[k] !== current?.[k]), wasPublic = current?.isPublic && current.isPublished && !current.isTest;
-  await db.update(dailyPicks).set({
+  await db2.update(dailyPicks).set({
     publishedAt: publicationChange ? wasPublic ? sql`coalesce(${dailyPicks.publishedAt},${dailyPicks.createdAt})` : firstPublic : void 0,
     ...data,
     contentEditedAt: substantive ? sql`CURRENT_TIMESTAMP` : void 0
   }).where(eq(dailyPicks.id, id2));
 }
 async function deletePick(id2) {
-  let db = await getDb();
-  if (!db) throw new Error("Database not available");
-  await db.delete(dailyPicks).where(eq(dailyPicks.id, id2));
+  let db2 = await getDb();
+  if (!db2) throw new Error("Database not available");
+  await db2.delete(dailyPicks).where(eq(dailyPicks.id, id2));
 }
 async function getPickById(id2) {
-  let db = await getDb();
-  if (!db) return;
-  let result = await db.select().from(dailyPicks).where(eq(dailyPicks.id, id2)).limit(1);
+  let db2 = await getDb();
+  if (!db2) return;
+  let result = await db2.select().from(dailyPicks).where(eq(dailyPicks.id, id2)).limit(1);
   return result.length > 0 ? result[0] : void 0;
 }
 async function getActiveVideos() {
-  let db = await getDb();
-  return db ? db.select().from(featuredVideos).where(eq(featuredVideos.isActive, !0)).orderBy(asc(featuredVideos.sortOrder), desc(featuredVideos.createdAt)) : [];
+  let db2 = await getDb();
+  return db2 ? db2.select().from(featuredVideos).where(eq(featuredVideos.isActive, !0)).orderBy(asc(featuredVideos.sortOrder), desc(featuredVideos.createdAt)) : [];
 }
 async function getAllVideos() {
-  let db = await getDb();
-  return db ? db.select().from(featuredVideos).orderBy(asc(featuredVideos.sortOrder), desc(featuredVideos.createdAt)) : [];
+  let db2 = await getDb();
+  return db2 ? db2.select().from(featuredVideos).orderBy(asc(featuredVideos.sortOrder), desc(featuredVideos.createdAt)) : [];
 }
 async function createVideo(video) {
-  let db = await getDb();
-  if (!db) throw new Error("Database not available");
-  return db.insert(featuredVideos).values(video);
+  let db2 = await getDb();
+  if (!db2) throw new Error("Database not available");
+  return db2.insert(featuredVideos).values(video);
 }
 async function updateVideo(id2, data) {
-  let db = await getDb();
-  if (!db) throw new Error("Database not available");
-  await db.update(featuredVideos).set(data).where(eq(featuredVideos.id, id2));
+  let db2 = await getDb();
+  if (!db2) throw new Error("Database not available");
+  await db2.update(featuredVideos).set(data).where(eq(featuredVideos.id, id2));
 }
 async function deleteVideo(id2) {
-  let db = await getDb();
-  if (!db) throw new Error("Database not available");
-  await db.delete(featuredVideos).where(eq(featuredVideos.id, id2));
+  let db2 = await getDb();
+  if (!db2) throw new Error("Database not available");
+  await db2.delete(featuredVideos).where(eq(featuredVideos.id, id2));
 }
 async function getPickStats() {
   if (process.env.PUBLIC_READS_PAUSED === "1") throw Error("Public reads unavailable");
-  let db = await getDb();
-  if (!db)
+  let db2 = await getDb();
+  if (!db2)
     return {
       total: 0,
       wins: 0,
@@ -446,7 +446,7 @@ async function getPickStats() {
       winRate: 0,
       byLeague: []
     };
-  let snapshot = await db.select({
+  let snapshot = await db2.select({
     id: dailyPicks.id,
     gameDate: dailyPicks.gameDate,
     league: dailyPicks.league,
@@ -519,18 +519,18 @@ async function getPickStats() {
     }))
   };
 }
-async function articlesData(path3 = "", fullSearch = !1) {
+async function articlesData(path4 = "", fullSearch = !1) {
   if (process.env.PUBLIC_READS_PAUSED === "1") throw Error("Public reads unavailable");
-  let pickId = Number(/^\/articles\/p-(\d+)$/.exec(path3)?.[1] || 0), guideId = Number(/^\/articles\/g-(\d+)$/.exec(path3)?.[1] || 0), db = await getDb();
-  if (!db) throw Error("Database unavailable");
+  let pickId = Number(/^\/articles\/p-(\d+)$/.exec(path4)?.[1] || 0), guideId = Number(/^\/articles\/g-(\d+)$/.exec(path4)?.[1] || 0), db2 = await getDb();
+  if (!db2) throw Error("Database unavailable");
   let [picks, posts] = await Promise.all([
-    db.select({
+    db2.select({
       ...publicFields,
       analysis: sql`IF(${fullSearch} OR ${dailyPicks.id}=${pickId}, ${dailyPicks.analysis}, LEFT(TRIM(${dailyPicks.analysis}), 512))`
     }).from(dailyPicks).where(readable),
-    db.select({
+    db2.select({
       ...getTableColumns(guides),
-      ...path3 === "" ? { characters: sql`CHAR_LENGTH(REGEXP_REPLACE(SUBSTRING_INDEX(${guides.body}, ${`
+      ...path4 === "" ? { characters: sql`CHAR_LENGTH(REGEXP_REPLACE(SUBSTRING_INDEX(${guides.body}, ${`
 @qm-images20 `},1), '[[:space:]]+', ''))` } : {},
       body: sql`IF(${guides.id}=${guideId},${guides.body},LEFT(SUBSTRING_INDEX(${guides.body}, ${`
 @qm-images20 `},1),${fullSearch ? 15e3 : 512}))`
@@ -538,17 +538,17 @@ async function articlesData(path3 = "", fullSearch = !1) {
   ]);
   return { picks, posts };
 }
-function revision(row) {
-  return createHash("sha256").update(JSON.stringify([row.id, row.title, row.category, row.body, row.seoTitle, row.seoDescription, row.isPublished, row.isTest, row.publishedAt, row.updatedAt])).digest("hex");
+function revision(row2) {
+  return createHash("sha256").update(JSON.stringify([row2.id, row2.title, row2.category, row2.body, row2.seoTitle, row2.seoDescription, row2.isPublished, row2.isTest, row2.publishedAt, row2.updatedAt])).digest("hex");
 }
 async function listGuides() {
-  let db = await getDb();
-  if (!db) throw Error("Database unavailable");
-  return (await db.select().from(guides).orderBy(desc(guides.updatedAt))).map((row) => ({ ...row, revision: revision(row) }));
+  let db2 = await getDb();
+  if (!db2) throw Error("Database unavailable");
+  return (await db2.select().from(guides).orderBy(desc(guides.updatedAt))).map((row2) => ({ ...row2, revision: revision(row2) }));
 }
 async function saveGuide(input) {
-  let db = await getDb();
-  if (!db) throw Error("Database unavailable");
+  let db2 = await getDb();
+  if (!db2) throw Error("Database unavailable");
   let { id: id2, revision: expected, ...data } = input, publish = data.isPublished && !data.isTest, norm = (s) => s.normalize("NFKC").replace(/[\s\u200b\ufeff]/g, "").toLowerCase();
   function conflict() {
     throw new TRPCError({ code: "CONFLICT", message: "\u8ACB\u6BD4\u5C0D\u76EE\u524D\u7A3F\u4EF6" });
@@ -556,7 +556,7 @@ async function saveGuide(input) {
   let visibleText = plain20(unpack(data.body).text).replace(/^賽前原文[：:][^\n]*\n對應賽事[：:][^\n]*(?:\n|$)/, "").replace(/^##+\s+.*$/gm, "");
   publish && !norm(visibleText) && conflict(), (!norm(data.title) || !norm(plain20(unpack(data.body).text)) || data.isPublished && data.isTest) && conflict();
   let same = (a) => a.title === data.title && a.body === data.body && a.category === data.category && a.isTest === !!data.isTest && a.isPublished === !!data.isPublished && (a.seoTitle ?? "") === (data.seoTitle ?? "") && (a.seoDescription ?? "") === (data.seoDescription ?? "");
-  return db.transaction(async (tx) => {
+  return db2.transaction(async (tx) => {
     await tx.execute(sql`INSERT INTO editorial_gate(gate_id,revision) VALUES(1,1) ON DUPLICATE KEY UPDATE revision=revision+1`);
     let rows = await tx.select().from(guides).for("update"), prior = rows.find((r) => r.id === id2), found = rows.filter((r) => r.id !== id2 && (norm(r.title) === norm(data.title) || norm(plain20(unpack(r.body).text)) === norm(plain20(unpack(data.body).text)))), key = id2;
     if (id2)
@@ -568,8 +568,8 @@ async function saveGuide(input) {
       key = inserted.insertId;
     }
     key || conflict();
-    let [row] = await tx.select().from(guides).where(eq(guides.id, key)).for("update");
-    return (!row || !same(row) || !prior && !publish && row.publishedAt || publish && !row.publishedAt) && conflict(), { success: !0, id: key, revision: revision(row), status: publish ? "public" : row.publishedAt ? "withdrawn" : "private" };
+    let [row2] = await tx.select().from(guides).where(eq(guides.id, key)).for("update");
+    return (!row2 || !same(row2) || !prior && !publish && row2.publishedAt || publish && !row2.publishedAt) && conflict(), { success: !0, id: key, revision: revision(row2), status: publish ? "public" : row2.publishedAt ? "withdrawn" : "private" };
   });
 }
 var _db, visible, readable, publicFields, init_db = __esm({
@@ -613,10 +613,228 @@ var _db, visible, readable, publicFields, init_db = __esm({
 var COOKIE_NAME = "app_session_id";
 var UNAUTHED_ERR_MSG = "Please login (10001)", NOT_ADMIN_ERR_MSG = "You do not have required permission (10002)";
 
-// server/_core/static.ts
+// server/count36.ts
 import express from "express";
-import fs from "node:fs";
+
+// server/traffic31.ts
+import { importPKCS8, SignJWT } from "jose";
+var slots = ["home_hero", "home_community", "header", "mobile_sticky", "article_end", "public_record", "footer"];
+function day(time) {
+  return new Date(time + 288e5).toISOString().slice(0, 10);
+}
+function dates(range, now = Date.now()) {
+  let shift = range === "yesterday" ? 1 : 0;
+  return { startDate: day(now - 864e5 * { today: 0, yesterday: 1, week: 6, month: 29 }[range]), endDate: day(now - shift * 864e5) };
+}
+function requests(range, now) {
+  let match = (fieldName, value, matchType = "EXACT") => ({ filter: { fieldName, stringFilter: { value, matchType } } }), article = "/articles/(g|p)-[0-9]+";
+  function report(d, m, event = "", path4 = "(/|/record|/search|/articles(/[a-zA-Z0-9_-]+)*)") {
+    let metrics = m.split(" ").map((name) => ({ name }));
+    return {
+      dateRanges: [dates(range, now)],
+      dimensions: d ? d.split(" ").map((name) => ({ name })) : [],
+      metrics,
+      dimensionFilter: { andGroup: { expressions: [match("hostName", "qmaoball.com"), match("pagePath", path4, "FULL_REGEXP"), ...event ? [match("eventName", event, "FULL_REGEXP")] : []] } },
+      orderBys: [{ metric: { metricName: metrics[0].name }, desc: !0 }],
+      limit: d === "pagePath" ? "10" : "500"
+    };
+  }
+  return [
+    report("", "totalUsers screenPageViews newUsers userEngagementDuration activeUsers"),
+    report("", "totalUsers eventCount", "line_click"),
+    report("newVsReturning", "totalUsers"),
+    report("date", "totalUsers"),
+    report("date", "eventCount", "line_click"),
+    report("sessionDefaultChannelGroup", "sessions"),
+    report("deviceCategory", "sessions"),
+    report("pagePath", "screenPageViews", "page_view", article),
+    report("pagePath", "eventCount", "line_click"),
+    report("customEvent:line_slot eventName", "eventCount", "line_click|line_impression"),
+    report("deviceCategory", "totalUsers", "line_click"),
+    report("sessionDefaultChannelGroup", "totalUsers", "line_click"),
+    report("deviceCategory", "totalUsers"),
+    report("sessionDefaultChannelGroup", "totalUsers")
+  ];
+}
+function readReports(reports) {
+  if (reports.length !== 14 || reports.some((r) => r.metadata?.timeZone !== "Asia/Taipei")) throw Error("zone");
+  let limited = reports.some((r) => r.metadata?.subjectToThresholding || r.metadata?.dataLossFromOtherRow || r.metadata?.samplingMetadatas?.length);
+  function rows(i) {
+    return (reports[i].rows || []).map((row2) => {
+      let keys = (row2.dimensionValues || []).map((d) => d.value), values = row2.metricValues.map((m) => Number(m.value));
+      if (!values.every((n) => Number.isFinite(n) && n >= 0)) throw Error("metric");
+      return { keys, values };
+    });
+  }
+  function list(i) {
+    return rows(i).map(({ keys, values }) => ({ label: keys[0], n: values[0] }));
+  }
+  let [users2, views2, fresh, seconds, active] = rows(0)[0]?.values || [];
+  if (!users2) return null;
+  let [people, clicks] = rows(1)[0]?.values || [], returning = list(2).find((x) => x.label === "returning")?.n, positions = slots.map((label) => {
+    let value = (e) => rows(9).find((r) => r.keys[0] === label && r.keys[1] === e)?.values[0];
+    return { label, shows: value("line_impression"), clicks: value("line_click") };
+  });
+  function segment(i) {
+    return list(i).map((x) => ({ ...x, people: list(i + 5).find((y) => y.label === x.label)?.n, users: list(i + 7).find((y) => y.label === x.label)?.n }));
+  }
+  return {
+    limited,
+    users: users2,
+    views: views2,
+    fresh,
+    returning,
+    people,
+    clicks,
+    rate: people == null ? void 0 : people / users2 * 100,
+    avg: active ? seconds / active : void 0,
+    daily: list(3),
+    lines: list(4),
+    sources: segment(5),
+    devices: segment(6),
+    popular: list(7),
+    pages: list(8),
+    positions
+  };
+}
+async function post(url, body, token) {
+  let res = await fetch(url, {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(8e3),
+    body,
+    headers: token ? { Authorization: "Bearer " + token, "Content-Type": "application/json" } : {}
+  });
+  if (!res.ok) throw Error(res.status === 400 ? "invalid" : "report");
+  return res.json();
+}
+async function load(range, now) {
+  let { GA4_PROPERTY_ID: id2, GA4_CLIENT_EMAIL: email, GA4_PRIVATE_KEY: key } = process.env;
+  if (!id2 || !email || !key) return { state: "missing", data: null, updated: null };
+  try {
+    if (!/^\d+$/.test(id2)) throw Error("id");
+    let aud = "https://oauth2.googleapis.com/token", assertion = await new SignJWT({ scope: "https://www.googleapis.com/auth/analytics.readonly" }).setProtectedHeader({ alg: "RS256" }).setIssuer(email).setAudience(aud).setIssuedAt().setExpirationTime("5m").sign(await importPKCS8(key.replace(/\\n/g, `
+`), "RS256")), token = await post(aud, new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }));
+    if (!token.access_token) throw Error("oauth");
+    let specs = requests(range, now), reports = [], endpoint = "https://analyticsdata.googleapis.com/v1beta/properties/" + id2 + ":batchRunReports", core = specs.filter((_, i) => i !== 9);
+    for (let i = 0; i < core.length; i += 5) {
+      let result = await post(endpoint, JSON.stringify({ requests: core.slice(i, i + 5) }), token.access_token);
+      reports.push(...result.reports);
+    }
+    let state = "ok";
+    try {
+      let slotsReport = await post(endpoint, JSON.stringify({ requests: [specs[9]] }), token.access_token);
+      reports.splice(9, 0, slotsReport.reports[0]);
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== "invalid") throw error;
+      state = "partial", reports.splice(9, 0, { metadata: reports[0]?.metadata, rows: [] });
+    }
+    return { state, data: readReports(reports), updated: Date.now() };
+  } catch (error) {
+    return { state: error instanceof Error && error.message === "zone" ? "zone" : "failed", data: null, updated: null };
+  }
+}
+var cache = /* @__PURE__ */ new Map();
+function dashboard(range) {
+  let now = Date.now(), key = range + day(now);
+  return cache.forEach((item, k) => {
+    item.until <= now && cache.delete(k);
+  }), cache.has(key) || cache.set(key, { until: now + 3e5, value: load(range, now) }), cache.get(key).value;
+}
+
+// server/count36.ts
 import path from "node:path";
+
+// server/countStore37.ts
+import { createPool } from "mysql2/promise";
+import { z } from "zod";
+var slots2 = ["home_hero", "home_community", "header", "mobile_sticky", "article_end", "public_record", "footer"], page = z.enum(["home", "record", "detail", "list", "search"]), schema = z.union([
+  z.object({ name: z.literal("view"), page, slot: z.enum(["direct", "search", "referral", "social", "internal"]) }).strict(),
+  z.object({ name: z.enum(["line_click", "line_impression"]), page, slot: z.enum(slots2) }).strict()
+]), row = z.object({ day: z.string().date(), name: z.string(), page: z.string(), slot: z.string(), n: z.number().int().positive().safe() }).strict().refine(({ day: day2, n, ...event }) => schema.safeParse(event).success);
+function options(raw) {
+  let u = new URL(raw), database = u.pathname.slice(1), host = u.hostname, local = host === "127.0.0.1" && u.port === "33427" && /^lab_counts_[a-f0-9]{16}$/.test(database) && !process.env.RENDER;
+  if (u.protocol !== "mysql:" || u.search || u.hash || !u.username || !local && (!host.endsWith(".tidbcloud.com") || u.port !== "4000" || !/^qm_counts(_[a-z0-9]+)?$/.test(database) || !u.password || u.username.endsWith(".root") || u.username === "root")) throw Error("Invalid counter configuration");
+  return {
+    host,
+    port: Number(u.port),
+    database,
+    user: decodeURIComponent(u.username),
+    password: decodeURIComponent(u.password),
+    ssl: local ? void 0 : { rejectUnauthorized: !0, verifyIdentity: !0 },
+    connectionLimit: 3,
+    queueLimit: 30,
+    connectTimeout: 5e3,
+    supportBigNumbers: !0
+  };
+}
+var pool;
+function remote() {
+  if (process.env.QM_COUNT_URL) return pool ??= createPool(options(process.env.QM_COUNT_URL));
+  if (process.env.RENDER) throw Error("Persistent counters required");
+}
+var selectCounts = "SELECT day,name,page,slot,n FROM totals";
+
+// server/count36.ts
+var db;
+async function storage() {
+  let file = process.env.QM_COUNT_FILE;
+  if (!file || !path.isAbsolute(file) || path.resolve(file).startsWith(path.resolve(process.cwd()) + path.sep)) throw Error("private storage required");
+  let { DatabaseSync } = process.getBuiltinModule("node:sqlite");
+  if (!db) {
+    let conn = new DatabaseSync(file);
+    conn.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE IF NOT EXISTS totals(day TEXT, name TEXT, page TEXT, slot TEXT, n INTEGER, PRIMARY KEY(day,name,page,slot)) WITHOUT ROWID"), db = conn;
+  }
+  return db;
+}
+function counter(app2) {
+  let second = 0, count = 0;
+  app2.post("/api/count", (req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    let now = Math.floor(Date.now() / 1e3);
+    second !== now && (second = now, count = 0);
+    let origin = req.get("origin");
+    if (req.originalUrl !== "/api/count" || req.get("cookie") || req.get("authorization") || req.get("sec-gpc") === "1" || req.get("dnt") === "1" || process.env.PUBLIC_READS_PAUSED === "1" || req.get("sec-fetch-site") !== "same-origin" || origin !== "https://qmaoball.com" && origin !== "http://127.0.0.1:" + process.env.PORT || !req.is("application/json") || !req.get("user-agent") || /bot|crawl|spider|preview|slurp|headless/i.test(req.get("user-agent"))) return res.status(204).end();
+    if (++count > 100) return res.status(429).end();
+    express.json({ limit: 256, inflate: !1 })(req, res, (err) => err ? res.status(400).end() : next());
+  }, async (req, res) => {
+    let result = schema.safeParse(req.body);
+    if (!result.success) return res.status(400).end();
+    let { name, page: page3, slot } = result.data;
+    try {
+      let sql2 = remote();
+      sql2 ? await sql2.execute("INSERT INTO totals(day,name,page,slot,n) VALUES (?,?,?,?,1) ON DUPLICATE KEY UPDATE n=n+1", [dates("today").startDate, name, page3, slot]) : (await storage()).prepare("INSERT INTO totals VALUES (?,?,?,?,1) ON CONFLICT(day,name,page,slot) DO UPDATE SET n=n+1").run(dates("today").startDate, name, page3, slot), res.status(204).end();
+    } catch {
+      res.status(503).end();
+    }
+  }), app2.use((req, res, next) => {
+    if (req.headers.cookie?.split(";").some((c) => c.trim().startsWith(COOKIE_NAME + "="))) {
+      let send = res.send.bind(res);
+      res.send = (body) => send(typeof body == "string" && body.startsWith("<") ? body.replace(/<script\b(?=[^>]*src="\/connect31\.js)/g, "<script data-internal") : body);
+    }
+    next();
+  });
+}
+async function summary(range) {
+  try {
+    let sql2 = remote(), { startDate, endDate } = dates(range), query = selectCounts + " WHERE day BETWEEN ? AND ? ORDER BY day", rows = sql2 ? (await sql2.execute(query, [startDate, endDate]))[0] : (await storage()).prepare(query).all(startDate, endDate), rank = (event, by, entries = !1) => {
+      let map = /* @__PURE__ */ new Map();
+      for (let r of rows) if (r.name === event && (!entries || r.slot !== "internal")) {
+        let k = by === "day" ? r.day.replaceAll("-", "") : r[by];
+        map.set(k, (map.get(k) || 0) + r.n);
+      }
+      return Array.from(map, ([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n);
+    }, sources = rank("view", "slot", !0), daily = rank("view", "day", !0), lines = rank("line_click", "day"), total = (a) => a.reduce((sum, r) => sum + r.n, 0);
+    return { updated: Date.now(), data: rows.length ? { daily, lines, sources, entries: total(sources), views: total(rank("view", "day")), clicks: total(lines), pages: rank("line_click", "page"), positions: slots2.map((label) => ({ label, shows: rank("line_impression", "slot").find((r) => r.label === label)?.n || 0, clicks: rank("line_click", "slot").find((r) => r.label === label)?.n || 0 })) } : null };
+  } catch {
+    return { updated: null, data: null };
+  }
+}
+
+// server/_core/static.ts
+import express2 from "express";
+import fs from "node:fs";
+import path2 from "node:path";
 
 // shared/Knowledge.tsx
 import { jsx, jsxs } from "react/jsx-runtime";
@@ -695,7 +913,7 @@ function validDay(v) {
 function taipeiDay(instant) {
   return typeof instant != "string" || !validDay(instant.slice(0, 10)) || !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/i.test(instant) || !Number.isFinite(Date.parse(instant)) ? "" : new Date(Date.parse(instant) + 288e5).toISOString().slice(0, 10);
 }
-var publicPath = (path3) => typeof path3 == "string" && /^\/articles\/[pg]-[1-9]\d*$/.test(path3), recordPath = (path3) => publicPath(path3) && path3.startsWith("/articles/p-"), trusted = (r) => !!r && r.allowedByServer === !0 && r.published === !0 && r.isPublic === !0 && r.isTest === !1 && r.withdrawn === !1;
+var publicPath = (path4) => typeof path4 == "string" && /^\/articles\/[pg]-[1-9]\d*$/.test(path4), recordPath = (path4) => publicPath(path4) && path4.startsWith("/articles/p-"), trusted = (r) => !!r && r.allowedByServer === !0 && r.published === !0 && r.isPublic === !0 && r.isTest === !1 && r.withdrawn === !1;
 function titleTokens(value) {
   return clean(value).normalize("NFKC").toLowerCase().replace(/[\s｜|:：·／/—–-]+/gu, "");
 }
@@ -741,19 +959,19 @@ function splitHeading(title) {
   let m = clean(title).match(/^(\d{4}-\d\d-\d\d)\s+(NBA|MLB|NPB|WNBA|Soccer|Other)\s*｜\s*(.+?)\s+(?:vs\.?|@)\s+(.+?)\s+賽事分析$/i);
   return m && validDay(m[1]) ? { date: m[1], league: m[2], away: m[3].trim(), home: m[4].trim() } : null;
 }
-function storyView(row) {
-  if (!trusted(row) || !publicPath(row.path) || !clean(row.title) || !clean(row.body)) return null;
-  let isNote = row.path.startsWith("/articles/g-"), match = isNote ? null : splitHeading(row.title), stamp3 = taipeiDay(row.publishedAt), created = taipeiDay(row.createdAt), game = validDay(row.gameDayTW) ? row.gameDayTW : match?.date || "";
+function storyView(row2) {
+  if (!trusted(row2) || !publicPath(row2.path) || !clean(row2.title) || !clean(row2.body)) return null;
+  let isNote = row2.path.startsWith("/articles/g-"), match = isNote ? null : splitHeading(row2.title), stamp3 = taipeiDay(row2.publishedAt), created = taipeiDay(row2.createdAt), game = validDay(row2.gameDayTW) ? row2.gameDayTW : match?.date || "";
   return match && match.date !== game ? null : Object.freeze({
-    path: row.path,
-    title: clean(row.title),
-    league: clean(row.section) || match?.league || "",
+    path: row2.path,
+    title: clean(row2.title),
+    league: clean(row2.section) || match?.league || "",
     match,
     gameDay: game,
     isNote,
     stamp: stamp3,
     created: stamp3 ? "" : created,
-    lead: leadText(row.title, row.description, row.body)
+    lead: leadText(row2.title, row2.description, row2.body)
   });
 }
 function dateCaption(v) {
@@ -921,8 +1139,8 @@ function views(h) {
       contactLink || null
     );
   }
-  function RecordSource2({ path: path3 }) {
-    return recordPath(path3) ? h("a", { className: "qm-source", href: path3 }, "\u770B\u539F\u6587 \u2197") : h("span", { className: "qm-muted" }, "\u50C5\u7D00\u9304");
+  function RecordSource2({ path: path4 }) {
+    return recordPath(path4) ? h("a", { className: "qm-source", href: path4 }, "\u770B\u539F\u6587 \u2197") : h("span", { className: "qm-muted" }, "\u50C5\u7D00\u9304");
   }
   function RecordFilters2({ sports, values, onChange, onClear, count, error }) {
     let handle = (k) => (e) => onChange({ ...values, [k]: k === "withStory" ? e.target.checked : e.target.value });
@@ -1169,7 +1387,7 @@ function Bars({ data: [title, labels, teams, note] }) {
     teams.some((t2) => t2[1].some((x) => x < 0)) && /* @__PURE__ */ jsx3("small", { children: "\u9577\u689D\u4EE3\u8868\u7D55\u5C0D\u503C\uFF0C\u6B63\u8CA0\u4EE5\u6578\u5B57\u70BA\u6E96\u3002" })
   ] });
 }
-function Graphic({ page: page2, body }) {
+function Graphic({ page: page3, body }) {
   let has = (url) => body.split(/\r?\n/).some((l) => l.trim() === url);
   if (has("https://www.nba.com/stats/help/glossary") && body.includes("Effective Field Goal Percentage")) return /* @__PURE__ */ jsxs3("figure", { className: "box20", children: [
     /* @__PURE__ */ jsx3("figcaption", { children: "\u6709\u6548\u547D\u4E2D\u7387\u600E\u9EBC\u7B97\uFF1F" }),
@@ -1305,7 +1523,7 @@ var captions = [
 ];
 
 // shared/sources/sources.mjs
-var articleURL = /^https:\/\/qmaoball\.com\/articles\/g-(?:new|[1-9][0-9]*)$/, stamp = /^資料查核時間｜[^<>\r\n]{1,100}$/u, safeText = (s) => typeof s == "string" && s.trim() === s && s.length > 0 && s.length <= 180 && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069<>]/u.test(s) && !/https?:|www\./i.test(s), escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"), id = (page2, label, url) => JSON.stringify([label, url]), titles = new Map(captions.map(([page2, label, url, short]) => [id(page2, label, url), short])), linkAttrs = 'target="_blank" rel="noopener noreferrer"', isSupported = (value) => {
+var articleURL = /^https:\/\/qmaoball\.com\/articles\/g-(?:new|[1-9][0-9]*)$/, stamp = /^資料查核時間｜[^<>\r\n]{1,100}$/u, safeText = (s) => typeof s == "string" && s.trim() === s && s.length > 0 && s.length <= 180 && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069<>]/u.test(s) && !/https?:|www\./i.test(s), escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"), id = (page3, label, url) => JSON.stringify([label, url]), titles = new Map(captions.map(([page3, label, url, short]) => [id(page3, label, url), short])), linkAttrs = 'target="_blank" rel="noopener noreferrer"', isSupported = (value) => {
   if (typeof value != "string" || value.length > 800 || !/^https:\/\/[a-z0-9.-]+\/[a-zA-Z0-9_./-]+(?:#page=[1-9][0-9]{0,2})?$/.test(value)) return !1;
   let target;
   try {
@@ -1335,9 +1553,9 @@ var articleURL = /^https:\/\/qmaoball\.com\/articles\/g-(?:new|[1-9][0-9]*)$/, s
 function normalize(input) {
   if (!input || typeof input.publicPage != "string" || !articleURL.test(input.publicPage) || !safeText(input.checked) || !stamp.test(input.checked) || !Array.isArray(input.source) || !input.source.length || input.source.length > 64) return null;
   let rows = [];
-  for (let row of input.source) {
-    if (!row || !safeText(row.label) || !isSupported(row.url)) return null;
-    rows.push({ label: row.label, url: row.url });
+  for (let row2 of input.source) {
+    if (!row2 || !safeText(row2.label) || !isSupported(row2.url)) return null;
+    rows.push({ label: row2.label, url: row2.url });
   }
   return { publicPage: input.publicPage, checked: input.checked, source: rows };
 }
@@ -1352,14 +1570,14 @@ function parseSourceLines(publicPage, heading, lines) {
 function postTimeline() {
   return '<figure class="qs-timeline"><figcaption><svg class="qs-ball" aria-hidden="true" focusable="false" viewBox="-100 -100 200 200"><g fill="none" stroke="currentColor" stroke-width="2" transform="rotate(21)"><circle r="95" stroke-width="1"/><circle r="86"/><path d="M-86 0H86M0 -86V86M-73 -46C-23 -54 -23 54 -73 46M73 -46C23 -54 23 54 73 46"/></g></svg><span class="qs-brand">QMAOBALL\u3000<span>\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78</span></span><strong>Post \u4F55\u6642\u6539\u5217\u7F3A\u9663\uFF1F</strong><span class="qs-player">Quinten Post\u3000<span>\u5DE6\u8173\u8E1D\u626D\u50B7</span></span></figcaption><div class="qs-context"><span>2026.12.17\u3000\u71B1\u706B\u4F5C\u5BA2\u7070\u718A</span><span>\u53F0\u7063\u6642\u9593</span></div><ol>' + postReports.map(([, url, time, zh, en], i) => "<li" + (i === 1 ? ' class="qs-change"' : "") + '><a href="' + escape(url) + '" ' + linkAttrs + ' aria-label="\u53F0\u7063\u6642\u9593 ' + time + "\uFF0C" + zh + " " + en + '\uFF0CNBA \u5B98\u65B9\u50B7\u5175\u5831\u544A\u7B2C 6 \u9801\uFF0C\u65B0\u5206\u9801\u958B\u555F PDF"><time datetime="2026-12-17T' + time + ':00+08:00">' + time + '</time><span class="qs-status"><strong>' + zh + '</strong><span lang="en">' + en + '</span></span><span class="qs-jump">PDF <span aria-hidden="true">\u2197</span></span></a></li>').join("") + '</ol><div class="qs-foot">\u9EDE\u6642\u9593\u67E5\u770B NBA \u5B98\u65B9\u50B7\u5175\u5831\u544A\u3002\u56DB\u4EFD\u90FD\u770B\u7B2C 6 \u9801\u3002</div></figure>';
 }
-function sourceButton(page2, row) {
-  let { label, url } = row, short = titles.get(id(page2, label, url)) || label, pageNo = url.match(/#page=([1-9][0-9]*)$/)?.[1], local = url.startsWith("https://qmaoball.com/articles/"), kind = pageNo ? "PDF \xB7 \u7B2C " + pageNo + " \u9801" : local ? "\u7AD9\u5167\u539F\u6587" : url.endsWith(".pdf") ? "PDF" : url.includes("/glossary") ? "\u6578\u64DA\u8FAD\u5178" : url.includes("/game/") ? "\u6BD4\u8CFD\u7D00\u9304" : url.includes("/news/") ? "\u7403\u968A\u5831\u5C0E" : "\u5B98\u65B9\u8CC7\u6599";
+function sourceButton(page3, row2) {
+  let { label, url } = row2, short = titles.get(id(page3, label, url)) || label, pageNo = url.match(/#page=([1-9][0-9]*)$/)?.[1], local = url.startsWith("https://qmaoball.com/articles/"), kind = pageNo ? "PDF \xB7 \u7B2C " + pageNo + " \u9801" : local ? "\u7AD9\u5167\u539F\u6587" : url.endsWith(".pdf") ? "PDF" : url.includes("/glossary") ? "\u6578\u64DA\u8FAD\u5178" : url.includes("/game/") ? "\u6BD4\u8CFD\u7D00\u9304" : url.includes("/news/") ? "\u7403\u968A\u5831\u5C0E" : "\u5B98\u65B9\u8CC7\u6599";
   return '<li><a href="' + escape(url) + '" ' + linkAttrs + ' title="' + escape(label) + '"><span>' + '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3H15L20 8V21H5Z M14 3V9H20 M8 13H17 M8 17H15"/></svg>' + escape(short) + '</span><span class="qs-type">' + kind + ' <span aria-hidden="true">\u2197</span></span></a></li>';
 }
 function renderSources(input) {
   let safe = normalize(input);
   if (!safe) return null;
-  let { publicPage, checked, source } = safe, reports = source.filter((v) => v.url.startsWith("https://ak-static.cms.nba.com/")), hasFullSeries = reports.length === 4 && postReports.every(([label, url]) => reports.filter((row) => row.url === url && row.label === label).length === 1), rest = hasFullSeries ? source.filter((v) => !reports.includes(v)) : source, buttons = rest.length ? '<ul class="qs-links">' + rest.map((row) => sourceButton(publicPage, row)).join("") + "</ul>" : "";
+  let { publicPage, checked, source } = safe, reports = source.filter((v) => v.url.startsWith("https://ak-static.cms.nba.com/")), hasFullSeries = reports.length === 4 && postReports.every(([label, url]) => reports.filter((row2) => row2.url === url && row2.label === label).length === 1), rest = hasFullSeries ? source.filter((v) => !reports.includes(v)) : source, buttons = rest.length ? '<ul class="qs-links">' + rest.map((row2) => sourceButton(publicPage, row2)).join("") + "</ul>" : "";
   return '<section class="qm-sources" aria-label="\u539F\u6587\u8207\u8CC7\u6599\u4F86\u6E90">' + (hasFullSeries ? postTimeline() : "") + buttons + '<small class="qs-stamp">' + escape(checked) + "</small></section>";
 }
 
@@ -1379,21 +1597,21 @@ import { Fragment as Fragment2, jsx as jsx5, jsxs as jsxs5 } from "react/jsx-run
 function cells(line) {
   return line.trim().replace(/^\||\|$/g, "").split("|").map((v) => v.trim());
 }
-function ReadingBody({ body, page: page2, images = [] }) {
+function ReadingBody({ body, page: page3, images = [] }) {
   let lines = body.trim().split(/\r?\n/), out = [], heading = "", meta = !1, refs = !1, drawn = !1;
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i].trim();
     if (!line) continue;
     if (/^##\s+/.test(line)) {
-      if (heading = line.slice(3).trim(), refs = !!page2 && /^(原文與資料來源|資料來源|原文與來源|參考資料)$/.test(heading), refs && !drawn && !body.includes("::: ") && (drawn = !0, out.push(/* @__PURE__ */ jsx5(Graphic, { page: page2, body }, "visual"))), meta = /^(資料來源|參考資料|更正紀錄|更正記錄|更正說明|更新紀錄)/.test(heading), out.push(/* @__PURE__ */ jsx5("h2", { id: "part-" + i, className: meta ? "ed-meta" : void 0, children: heading }, i)), refs) {
+      if (heading = line.slice(3).trim(), refs = !!page3 && /^(原文與資料來源|資料來源|原文與來源|參考資料)$/.test(heading), refs && !drawn && !body.includes("::: ") && (drawn = !0, out.push(/* @__PURE__ */ jsx5(Graphic, { page: page3, body }, "visual"))), meta = /^(資料來源|參考資料|更正紀錄|更正記錄|更正說明|更新紀錄)/.test(heading), out.push(/* @__PURE__ */ jsx5("h2", { id: "part-" + i, className: meta ? "ed-meta" : void 0, children: heading }, i)), refs) {
         let end = i + 1;
         for (; end < lines.length && !/^##+\s+/.test(lines[end].trim()); ) end++;
-        let html = renderPublicSourceBody({ publicPage: page2, heading, paragraphs: lines.slice(i + 1, end) });
+        let html = renderPublicSourceBody({ publicPage: page3, heading, paragraphs: lines.slice(i + 1, end) });
         html && (out.push(/* @__PURE__ */ jsx5("div", { dangerouslySetInnerHTML: { __html: html } }, "links" + i)), i = end - 1);
       }
       continue;
     }
-    if (page2) {
+    if (page3) {
       if (line.startsWith("::: ")) {
         let j2 = i + 1;
         for (; j2 < lines.length && lines[j2].trim() !== ":::"; ) j2++;
@@ -1441,7 +1659,7 @@ function ReadingBody({ body, page: page2, images = [] }) {
           " \xB7 \u8868\u683C\u53EF\u5DE6\u53F3\u6ED1\u52D5"
         ] }),
         /* @__PURE__ */ jsx5("thead", { children: /* @__PURE__ */ jsx5("tr", { children: header.map((v, k) => /* @__PURE__ */ jsx5("th", { scope: "col", children: v }, k)) }) }),
-        /* @__PURE__ */ jsx5("tbody", { children: rows.map((row, j) => /* @__PURE__ */ jsx5("tr", { children: row.map((v, k) => k ? /* @__PURE__ */ jsx5("td", { children: v }, k) : /* @__PURE__ */ jsx5("th", { scope: "row", children: v }, k)) }, j)) })
+        /* @__PURE__ */ jsx5("tbody", { children: rows.map((row2, j) => /* @__PURE__ */ jsx5("tr", { children: row2.map((v, k) => k ? /* @__PURE__ */ jsx5("td", { children: v }, k) : /* @__PURE__ */ jsx5("th", { scope: "row", children: v }, k)) }, j)) })
       ] }) }, start));
       continue;
     }
@@ -1489,7 +1707,7 @@ function includesQuery(q, value) {
 
 // server/Search06.tsx
 import { Fragment as Fragment3, jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
-function Search06({ posts, records, q, kind, page: page2 }) {
+function Search06({ posts, records, q, kind, page: page3 }) {
   let groups2 = ["\u6240\u6709\u7D50\u679C", "\u8CFD\u4E8B\u5206\u6790", "\u77E5\u8B58\u5C08\u6B04", "\u516C\u958B\u6230\u7E3E"], choice = groups2.findIndex((_, i) => String(i) === kind), hits = posts.filter((p) => includesQuery(q, [p.title, p.summary, p.body, p.category].join(" "))).map((p) => ({
     group: p.path.startsWith("/articles/p-") ? 1 : 2,
     title: p.title,
@@ -1511,8 +1729,7 @@ function Search06({ posts, records, q, kind, page: page2 }) {
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/reading.css" }),
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/qm11.css?v=22" }),
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/v06.css?v=31" }),
-      /* @__PURE__ */ jsx6("script", { defer: !0, src: "/dock38.js" }),
-      /* @__PURE__ */ jsx6("script", { defer: !0, src: "/stats35.js?v=38" }),
+      /* @__PURE__ */ jsx6("script", { defer: !0, src: "/connect31.js?v=36" }),
       /* @__PURE__ */ jsx6("script", { defer: !0, src: "/read14.js?v=06" })
     ] }),
     /* @__PURE__ */ jsxs6("body", { "data-qm-safe": "", "data-qm-reader": "", children: [
@@ -1533,7 +1750,7 @@ function Search06({ posts, records, q, kind, page: page2 }) {
           !hits.length && /* @__PURE__ */ jsx6("p", { children: "\u6C92\u6709\u7B26\u5408\u7684\u7D50\u679C\uFF0C\u8ACB\u66F4\u63DB\u95DC\u9375\u5B57\u6216\u6E05\u9664\u641C\u5C0B\u3002" }),
           groups2.map((name, i) => {
             if (!i || choice > 0 && choice !== i) return null;
-            let rows = hits.filter((h) => h.group === i), limit = choice > 0 ? 18 : 4, n = Math.min(Math.max(1, Math.ceil(rows.length / limit)), choice > 0 ? page2 : 1);
+            let rows = hits.filter((h) => h.group === i), limit = choice > 0 ? 18 : 4, n = Math.min(Math.max(1, Math.ceil(rows.length / limit)), choice > 0 ? page3 : 1);
             return !rows.length && choice <= 0 ? null : /* @__PURE__ */ jsxs6("section", { children: [
               /* @__PURE__ */ jsxs6("h2", { children: [
                 name,
@@ -1631,7 +1848,7 @@ var stamp2 = (date) => ({ iso: date.toISOString(), label: fmt.format(date) });
 function List({ posts }) {
   return posts.length ? /* @__PURE__ */ jsx7(Cards, { items: viewsFor(posts) }) : null;
 }
-function schema(value) {
+function schema2(value) {
   return /* @__PURE__ */ jsx7(
     "script",
     {
@@ -1646,19 +1863,19 @@ function schema(value) {
   );
 }
 var kinds = { all: "\u5168\u90E8", games: "\u8CFD\u4E8B\u5206\u6790", review: "\u8CFD\u5F8C\u6AA2\u8A0E", learn: "\u77E5\u8B58\u6559\u5B78" }, kindOf = (p) => p.path.startsWith("/articles/p-") ? "games" : p.category === "review" ? "review" : "learn";
-function matches(post, f) {
-  if (f.kind !== "all" && kindOf(post) !== f.kind) return !1;
+function matches(post2, f) {
+  if (f.kind !== "all" && kindOf(post2) !== f.kind) return !1;
   if (!f.q) return !0;
-  let hay = expand([post.title, post.seoTitle, post.summary, sections[post.category], post.category, post.body].join(" "));
+  let hay = expand([post2.title, post2.seoTitle, post2.summary, sections[post2.category], post2.category, post2.body].join(" "));
   return fold(f.q).split(" ").every((word) => /^[a-z]{2,4}$/.test(word) ? hay.split(/[^a-z0-9]+/).includes(word) : hay.includes(word));
 }
-function pairsFor(post, all) {
+function pairsFor(post2, all) {
   let pair = (game, review) => {
     if (!("gameDate" in game) || review.category !== "review") return !1;
     let lines = review.body.slice(0, 512).split(/\r?\n/).slice(0, 2).map((x) => x.trim()), refs = lines.filter((x) => /^賽前原文[：:]/.test(x)), events = lines.filter((x) => /^對應賽事[：:]/.test(x));
     return lines.join("").length < 500 && refs.length === 1 && events.length === 1 && refs[0].replace(/^賽前原文[：:]\s*(?:https:\/\/qmaoball\.com)?/, "") === game.path && events[0].replace(/^對應賽事[：:]\s*/, "") === game.title.replace(/ 賽事分析$/, "");
   };
-  return all.filter((x) => x !== post && (pair(post, x) || pair(x, post)));
+  return all.filter((x) => x !== post2 && (pair(post2, x) || pair(x, post2)));
 }
 var teamPath = (s) => "/articles/team/" + Buffer.from(s).toString("hex");
 function teamsOf(p) {
@@ -1670,18 +1887,18 @@ function teamIndex(all) {
     map.has(n) || map.set(n, []), map.get(n).push(p);
   return Array.from(map).filter(([, posts]) => posts.length >= 2);
 }
-function page(path3, all, p, key, offset, filter, team = "") {
+function page2(path4, all, p, key, offset, filter, team = "") {
   let label = team ? team + "\uFF5C\u8CFD\u4E8B\u5206\u6790" : sections[key] || "\u8CFD\u4E8B\u5206\u6790\u8207\u77E5\u8B58\u5C08\u6B04", custom = !!(filter.q || filter.old || filter.kind !== "all"), items = all.filter((t2) => (!team || teamsOf(t2).includes(team)) && (!key || key === t2.category) && matches(t2, filter));
   filter.old && items.reverse();
   let params = new URLSearchParams();
   filter.q && params.set("q", filter.q), filter.kind !== "all" && params.set("kind", filter.kind), filter.old && params.set("sort", "old");
-  let suffix = custom ? "?" + params.toString() : "", url = base + (custom ? path3.replace(/\/page\/\d+$/, "") : path3), title = p?.seoTitle?.trim() || (p?.title || label + (offset ? " \u7B2C " + (offset / 18 + 1) + " \u9801" : "")) + "\uFF5C" + brand, desc2 = p?.summary || label + (offset ? " \u7B2C " + (offset / 18 + 1) + " \u9801" : "") + "\uFF5C" + (topics[key] || "\u5F9E\u6BD4\u8CFD\u7BC0\u594F\u3001\u653B\u9632\u914D\u7F6E\u8207\u7403\u54E1\u8F2A\u66FF\uFF0C\u8B80\u61C2\u6578\u5B57\u80CC\u5F8C\u7684\u6230\u8853\u9078\u64C7\u3002"), crumbs = [
+  let suffix = custom ? "?" + params.toString() : "", url = base + (custom ? path4.replace(/\/page\/\d+$/, "") : path4), title = p?.seoTitle?.trim() || (p?.title || label + (offset ? " \u7B2C " + (offset / 18 + 1) + " \u9801" : "")) + "\uFF5C" + brand, desc2 = p?.summary || label + (offset ? " \u7B2C " + (offset / 18 + 1) + " \u9801" : "") + "\uFF5C" + (topics[key] || "\u5F9E\u6BD4\u8CFD\u7BC0\u594F\u3001\u653B\u9632\u914D\u7F6E\u8207\u7403\u54E1\u8F2A\u66FF\uFF0C\u8B80\u61C2\u6578\u5B57\u80CC\u5F8C\u7684\u6230\u8853\u9078\u64C7\u3002"), crumbs = [
     ["\u9996\u9801", "/"],
     ["\u6587\u7AE0", "/articles"],
     ...team ? [[label, teamPath(team)]] : [],
     ...key ? [[label, "/articles/" + key]] : [],
-    ...p ? [[p.title, path3]] : []
-  ], pairs = p ? pairsFor(p, all).slice(0, 1) : [], candidates = all.filter((t2) => t2 !== p && !pairs.includes(t2)), group = all.filter((t2) => t2.category === key), idx = p ? group.indexOf(p) : -1, adjacent = p ? [group[idx + 1], group[idx - 1]] : [], chosen = p && "related" in p ? candidates.find((t2) => !adjacent.includes(t2) && t2.path === "/articles/" + p.related) : void 0, pool = candidates.filter((t2) => !adjacent.includes(t2) && t2 !== chosen), related = p ? pool.filter((t2) => teamsOf(p).some((n) => teamsOf(t2).includes(n))).slice(0, 2) : [], same = pool.filter((t2) => t2.category === key && !related.includes(t2)).slice(0, Math.max(0, 4 - related.length - +!!chosen - pairs.length)), raw = p && "text" in p ? p.text : p?.body || "", body = p?.category === "review" ? prose(raw) : raw, heads = body.trim().split(/\r?\n/).map((s, i) => ({ s: s.trim(), i })).filter((x) => /^##\s+/.test(x.s)), cover = p && "cover" in p ? p.cover : "", social = cover ? base + (cover === "court" ? "/court.webp" : "/avatar-576.webp?v=35490c11f19e") : image, teamLinks = teamIndex(all).filter(([n, posts]) => p ? teamsOf(p).includes(n) : !team && (!key || posts.some((t2) => t2.category === key))), link = encodeURIComponent(url), facets = new URLSearchParams(params);
+    ...p ? [[p.title, path4]] : []
+  ], pairs = p ? pairsFor(p, all).slice(0, 1) : [], candidates = all.filter((t2) => t2 !== p && !pairs.includes(t2)), group = all.filter((t2) => t2.category === key), idx = p ? group.indexOf(p) : -1, adjacent = p ? [group[idx + 1], group[idx - 1]] : [], chosen = p && "related" in p ? candidates.find((t2) => !adjacent.includes(t2) && t2.path === "/articles/" + p.related) : void 0, pool2 = candidates.filter((t2) => !adjacent.includes(t2) && t2 !== chosen), related = p ? pool2.filter((t2) => teamsOf(p).some((n) => teamsOf(t2).includes(n))).slice(0, 2) : [], same = pool2.filter((t2) => t2.category === key && !related.includes(t2)).slice(0, Math.max(0, 4 - related.length - +!!chosen - pairs.length)), raw = p && "text" in p ? p.text : p?.body || "", body = p?.category === "review" ? prose(raw) : raw, heads = body.trim().split(/\r?\n/).map((s, i) => ({ s: s.trim(), i })).filter((x) => /^##\s+/.test(x.s)), cover = p && "cover" in p ? p.cover : "", social = cover ? base + (cover === "court" ? "/court.webp" : "/avatar-576.webp?v=35490c11f19e") : image, teamLinks = teamIndex(all).filter(([n, posts]) => p ? teamsOf(p).includes(n) : !team && (!key || posts.some((t2) => t2.category === key))), link = encodeURIComponent(url), facets = new URLSearchParams(params);
   facets.delete("kind");
   let facet = facets.toString() ? "?" + facets : "", archive = team ? teamPath(team) : "/articles" + (key ? "/" + key : "");
   return "<!doctype html>" + renderToStaticMarkup(
@@ -1697,8 +1914,7 @@ function page(path3, all, p, key, offset, filter, team = "") {
         /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/reading.css" }),
         /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/qm11.css?v=22" }),
         /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/v06.css?v=31" }),
-        /* @__PURE__ */ jsx7("script", { defer: !0, src: "/dock38.js" }),
-        /* @__PURE__ */ jsx7("script", { defer: !0, src: "/stats35.js?v=38" }),
+        /* @__PURE__ */ jsx7("script", { defer: !0, src: "/connect31.js?v=36" }),
         p?.path.startsWith("/articles/g-") && /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/sources20.css?v=20" }),
         Object.entries({
           title,
@@ -1710,7 +1926,7 @@ function page(path3, all, p, key, offset, filter, team = "") {
           locale: "zh_TW"
         }).map(([k, v]) => /* @__PURE__ */ jsx7("meta", { property: "og:" + k, content: v }, k)),
         /* @__PURE__ */ jsx7("meta", { name: "twitter:card", content: "summary_large_image" }),
-        schema({
+        schema2({
           "@type": "BreadcrumbList",
           itemListElement: crumbs.map(([name, href], i) => ({
             "@type": "ListItem",
@@ -1729,7 +1945,7 @@ function page(path3, all, p, key, offset, filter, team = "") {
               content: p.updatedAt.toISOString()
             }
           ),
-          schema({
+          schema2({
             "@type": "Article",
             headline: p.headline,
             description: desc2,
@@ -1926,57 +2142,57 @@ function page(path3, all, p, key, offset, filter, team = "") {
     ] })
   );
 }
-function registerArticles(app2, load = articlesData) {
+function registerArticles(app2, load2 = articlesData) {
   app2.get(["/search", "/articles", "/articles/*", "/sitemap.xml"], async (req, res) => {
     res.set("Cache-Control", "private, no-store, must-revalidate");
     try {
-      let path3 = req.path;
-      if (path3 !== path3.toLowerCase()) return res.redirect(301, path3.toLowerCase());
-      if (path3.endsWith("/"))
-        return res.redirect(301, path3.replace(/\/+$/, ""));
-      let detail = /^\/articles\/[pg]-\d+$/.test(path3) || path3 === "/sitemap.xml", q = !detail && typeof req.query.q == "string" ? req.query.q.trim().slice(0, 80) : "", kind = !detail && typeof req.query.kind == "string" && Object.hasOwn(kinds, req.query.kind) ? req.query.kind : "all", filter = { q, kind, old: !detail && req.query.sort === "old" };
-      if (path3 === "/search") {
+      let path4 = req.path;
+      if (path4 !== path4.toLowerCase()) return res.redirect(301, path4.toLowerCase());
+      if (path4.endsWith("/"))
+        return res.redirect(301, path4.replace(/\/+$/, ""));
+      let detail = /^\/articles\/[pg]-\d+$/.test(path4) || path4 === "/sitemap.xml", q = !detail && typeof req.query.q == "string" ? req.query.q.trim().slice(0, 80) : "", kind = !detail && typeof req.query.kind == "string" && Object.hasOwn(kinds, req.query.kind) ? req.query.kind : "all", filter = { q, kind, old: !detail && req.query.sort === "old" };
+      if (path4 === "/search") {
         res.set("X-Robots-Tag", "noindex, follow");
-        let [posts, records] = q ? await Promise.all([load("/search", !0).then((d) => build(d).map((p2) => ({ title: p2.title, path: p2.path, category: sections[p2.category], date: p2.date, body: prose(p2.body), summary: p2.seoDescription ?? "" }))), getAllPublishedRecordPicks()]) : [[], []], pageNum = Number(req.query.page);
+        let [posts, records] = q ? await Promise.all([load2("/search", !0).then((d) => build(d).map((p2) => ({ title: p2.title, path: p2.path, category: sections[p2.category], date: p2.date, body: prose(p2.body), summary: p2.seoDescription ?? "" }))), getAllPublishedRecordPicks()]) : [[], []], pageNum = Number(req.query.page);
         return res.send("<!doctype html>" + renderToStaticMarkup(/* @__PURE__ */ jsx7(Search06, { posts, records, q, kind: String(req.query.kind), page: Number.isSafeInteger(pageNum) && pageNum > 0 ? pageNum : 1 })));
       }
-      let data = await load(path3, !!q), alias = reviewedAlias(data);
-      if (alias && path3 === "/articles/p-" + alias.from) return res.redirect(302, "/articles/p-" + alias.to);
+      let data = await load2(path4, !!q), alias = reviewedAlias(data);
+      if (alias && path4 === "/articles/p-" + alias.from) return res.redirect(302, "/articles/p-" + alias.to);
       let all = build(data, alias);
-      if (path3 === "/sitemap.xml") {
+      if (path4 === "/sitemap.xml") {
         let paths = [
           "/",
           "/record",
           ...teamIndex(all).map(([n]) => teamPath(n)),
           ...all.length ? ["/articles"] : [],
           ...Array.from(new Set(all.map((p2) => "/articles/" + p2.category)))
-        ], entry = (path4, date) => "<url><loc>" + base + path4 + "</loc>" + (date ? "<lastmod>" + date.toISOString() + "</lastmod>" : "") + "</url>";
+        ], entry = (path5, date) => "<url><loc>" + base + path5 + "</loc>" + (date ? "<lastmod>" + date.toISOString() + "</lastmod>" : "") + "</url>";
         return res.type("application/xml").send(
           '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + paths.map((t2) => entry(t2)).join("") + all.map((t2) => entry(t2.path, t2.updatedAt)).join("") + "</urlset>"
         );
       }
-      let p = all.find((t2) => t2.path === path3), team = path3.startsWith("/articles/team/") ? teamIndex(all).find(([n]) => teamPath(n) === path3.replace(/\/page\/\d+$/, ""))?.[0] : void 0, match = team ? /^\/articles\/team\/[a-f0-9]+()(?:\/page\/([1-9]\d*))?$/.exec(path3) : /^\/articles(?:\/([a-z]+))?(?:\/page\/([1-9]\d*))?$/.exec(
-        path3
+      let p = all.find((t2) => t2.path === path4), team = path4.startsWith("/articles/team/") ? teamIndex(all).find(([n]) => teamPath(n) === path4.replace(/\/page\/\d+$/, ""))?.[0] : void 0, match = team ? /^\/articles\/team\/[a-f0-9]+()(?:\/page\/([1-9]\d*))?$/.exec(path4) : /^\/articles(?:\/([a-z]+))?(?:\/page\/([1-9]\d*))?$/.exec(
+        path4
       ), key = p?.category || match?.[1] || "", offset = (Number(match?.[2] || 1) - 1) * 18;
-      return !p && (!match || match[2] === "1" || key && !Object.hasOwn(sections, key) || offset && offset >= all.filter((t2) => (!team || teamsOf(t2).includes(team)) && (!key || t2.category === key) && matches(t2, filter)).length) ? res.status(404).set("X-Robots-Tag", "noindex").type("html").send('<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>\u627E\u4E0D\u5230\u6587\u7AE0\uFF5C\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78</title><link rel="stylesheet" href="/reading.css"><main><h1>\u627E\u4E0D\u5230\u6587\u7AE0</h1><p>\u9019\u500B\u7DB2\u5740\u76EE\u524D\u6C92\u6709\u516C\u958B\u6587\u7AE0\u3002</p><a href="/articles">\u8FD4\u56DE\u6587\u7AE0\u4E2D\u5FC3 \u2192</a></main></html>') : res.type("html").send(page(path3, all, p, key, offset, filter, team));
+      return !p && (!match || match[2] === "1" || key && !Object.hasOwn(sections, key) || offset && offset >= all.filter((t2) => (!team || teamsOf(t2).includes(team)) && (!key || t2.category === key) && matches(t2, filter)).length) ? res.status(404).set("X-Robots-Tag", "noindex").type("html").send('<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>\u627E\u4E0D\u5230\u6587\u7AE0\uFF5C\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78</title><link rel="stylesheet" href="/reading.css"><main><h1>\u627E\u4E0D\u5230\u6587\u7AE0</h1><p>\u9019\u500B\u7DB2\u5740\u76EE\u524D\u6C92\u6709\u516C\u958B\u6587\u7AE0\u3002</p><a href="/articles">\u8FD4\u56DE\u6587\u7AE0\u4E2D\u5FC3 \u2192</a></main></html>') : res.type("html").send(page2(path4, all, p, key, offset, filter, team));
     } catch {
       res.status(503).set("Retry-After", "120").send("\u66AB\u6642\u7121\u6CD5\u8B80\u53D6\uFF0C\u8ACB\u7A0D\u5F8C\u518D\u8A66\u3002");
     }
   });
 }
-function gameState(result, day, time, now) {
+function gameState(result, day2, time, now) {
   if (["win", "lose", "push"].includes(result)) return "\u5DF2\u5B8C\u8CFD";
-  if (result !== "pending" || !/^\d{4}-\d\d-\d\d$/.test(day)) return "\u5F85\u7D50\u7B97";
+  if (result !== "pending" || !/^\d{4}-\d\d-\d\d$/.test(day2)) return "\u5F85\u7D50\u7B97";
   let clock = time?.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
-  return Date.parse(day + "T" + (clock ? clock[1].padStart(2, "0") + ":" + clock[2] : "00:00") + ":00+08:00") > Date.parse(now) ? "\u672A\u958B\u8CFD" : "\u5F85\u7D50\u7B97";
+  return Date.parse(day2 + "T" + (clock ? clock[1].padStart(2, "0") + ":" + clock[2] : "00:00") + ":00+08:00") > Date.parse(now) ? "\u672A\u958B\u8CFD" : "\u5F85\u7D50\u7B97";
 }
 function matchLead(body, away, home) {
   let names2 = [away, home].map((n) => n.trim()).filter((n) => n.length > 1), sentences = body.split(/\r?\n/).filter((s) => !/(https?:\/\/|^#|@|[<>])/.test(s)).flatMap((s) => s.match(/[^。！？!?]+[。！？!?]+[」』”’）】]*/g) ?? []).map((s) => s.trim()).filter((s) => s.length >= 10 && s.length <= 84), mentions = (s, n) => s.includes(n) || /^[一-鿿]+$/.test(n) && s.includes(n.slice(-2));
   return sentences.find((s) => names2.length === 2 && names2.every((n) => mentions(s, n))) || sentences.find((s) => names2.some((n) => mentions(s, n))) || "";
 }
-async function homeShell(shell, load = articlesData) {
+async function homeShell(shell, load2 = articlesData) {
   if (!shell.includes('<div id="root"></div>')) throw Error("missing homepage root");
-  let posts = build(await load()), all = viewsFor(posts.filter((p) => p.path.startsWith("/articles/p-"))), stories = [], reviews = [], reserve = [];
+  let posts = build(await load2()), all = viewsFor(posts.filter((p) => p.path.startsWith("/articles/p-"))), stories = [], reviews = [], reserve = [];
   for (let p of posts) {
     if (!p.path.startsWith("/articles/g-") || !Object.hasOwn(subjects, p.category) || (p.category === "review" ? reviews.length === 2 : stories.length === 3)) continue;
     let v = viewsFor([p])[0];
@@ -2001,7 +2217,7 @@ async function homeShell(shell, load = articlesData) {
   }).sort((a, b) => a.rank === b.rank ? 0 : a.rank - b.rank).slice(0, 3).map(({ rank, ...v }) => v), nowISO, stories, reviews }, html = renderToStaticMarkup(/* @__PURE__ */ jsxs7(Fragment4, { children: [
     /* @__PURE__ */ jsx7(Front, { ...data }),
     /* @__PURE__ */ jsx7("div", { "data-qm-reader": "", className: "qm-wrap", children: /* @__PURE__ */ jsx7(Method, {}) })
-  ] })), seed = JSON.stringify(data).replace(/</g, "\\u003c"), faq = renderToStaticMarkup(schema({ "@type": "FAQPage", mainEntity: copy.questions.map(([name, text2]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text: text2 } })) }));
+  ] })), seed = JSON.stringify(data).replace(/</g, "\\u003c"), faq = renderToStaticMarkup(schema2({ "@type": "FAQPage", mainEntity: copy.questions.map(([name, text2]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text: text2 } })) }));
   return shell.replace('<script type="module"', '<script type="module" fetchpriority="low"').replace('<link rel="stylesheet" href="/qm11.css', () => '<link rel="preload" as="image" imagesrcset="/ball-sm-v06.webp 800w, /ball-v06.webp 941w" imagesizes="(min-width:768px) min(46vw, 610px), 90vw" fetchpriority="high"><link rel="stylesheet" href="/qm11.css').replace("</head>", () => faq + "</head>").replace('<div id="root"></div>', () => '<script id="qm-seed" type="application/json">' + seed + '</script><div id="root"><div data-prerendered-home>' + html + "</div></div>");
 }
 
@@ -2168,7 +2384,7 @@ process.argv[1] && /[\\/]prerender-record\.tsx$/.test(process.argv[1]) && main()
 
 // server/_core/static.ts
 function protect(app2) {
-  app2.use((_req, res, next) => {
+  counter(app2), app2.use((_req, res, next) => {
     res.set({ "X-Content-Type-Options": "nosniff", "Referrer-Policy": "strict-origin-when-cross-origin", "Content-Security-Policy": "frame-ancestors 'self'; base-uri 'self'; object-src 'none'" }), next();
   }), app2.use((req, res, next) => {
     if (process.env.PUBLIC_READS_PAUSED === "1" && (/^\/(?:$|search(?:\/|$)|record(?:\/|$)|articles(?:\/|$)|sitemap\.xml$)/i.test(req.path) || /^\/api\/trpc\//i.test(req.path) && /picks\.(record|published|stats)/i.test(req.path))) {
@@ -2183,21 +2399,21 @@ function protect(app2) {
     }), next();
   });
 }
-function serveStatic(app2, dist2 = path.resolve(process.cwd(), "dist/public"), preview = !1) {
-  let shell = fs.readFileSync(path.join(dist2, "index.html"), "utf8");
+function serveStatic(app2, dist2 = path2.resolve(process.cwd(), "dist/public"), preview = !1) {
+  let shell = fs.readFileSync(path2.join(dist2, "index.html"), "utf8");
   preview && (shell = shell.replace(/<script id="meta-[\s\S]*?<\/script>/g, "").replace(/<noscript>[\s\S]*?<\/noscript>/g, "")), app2.get(/^\/assets\/([\w.-]+\.(?:js|css))$/, (req, res, next) => {
     res.vary("Accept-Encoding");
-    let name = req.params[0], file = path.join(dist2, "assets", name + ".br");
+    let name = req.params[0], file = path2.join(dist2, "assets", name + ".br");
     if (!req.acceptsEncodings("br") || !fs.existsSync(file)) return next();
     res.set({ "Content-Encoding": "br", "Cache-Control": "public, max-age=31536000, immutable" }), res.type(name.endsWith(".js") ? "application/javascript" : "text/css").sendFile(file);
   }), app2.get(["/v06.css", "/qm11.css", "/reading.css", "/read14.js"], (req, res, next) => {
     res.vary("Accept-Encoding");
-    let file = path.join(dist2, req.path + ".br");
+    let file = path2.join(dist2, req.path + ".br");
     if (!req.acceptsEncodings("br") || !fs.existsSync(file)) return next();
     res.set({ "Content-Encoding": "br", "Cache-Control": "public, max-age=0, must-revalidate" }), res.type(req.path.endsWith(".css") ? "text/css" : "application/javascript").sendFile(file);
   }), app2.get("/api/measurement-config", (req, res) => {
     let blocked = req.headers.cookie?.split(";").some((c) => c.trim().startsWith(COOKIE_NAME + "=")) || /bot|crawl|spider|preview|slurp|headless/i.test(req.get("user-agent") || "");
-    res.json({ measurement: blocked ? null : "G-G157V6SZH7" });
+    res.json({ ads: !blocked });
   }), registerArticles(app2), app2.get("/record/", (req, res, next) => req.path === "/record/" ? res.redirect(301, "/record") : next()), app2.get("/index.html", (_, res) => res.redirect(301, "/")), app2.get(
     ["/admin", "/admin/login"],
     (_, res) => res.send(
@@ -2210,16 +2426,16 @@ function serveStatic(app2, dist2 = path.resolve(process.cwd(), "dist/public"), p
     res.set("Cache-Control", "private, no-store, must-revalidate");
     try {
       res.send(
-        (req.path === "/" ? await homeShell(shell) : renderRecordDocument(shell, await getAllPublishedRecordPicks())).replace("</head>", '<script defer src="/stats35.js?v=38"></script></head>')
+        (req.path === "/" ? await homeShell(shell) : renderRecordDocument(shell, await getAllPublishedRecordPicks())).replace("</head>", '<script defer src="/ads40.js"></script></head>')
       );
     } catch {
       req.path === "/" ? res.status(503).send(shell) : res.status(503).send("\u66AB\u6642\u7121\u6CD5\u8B80\u53D6\u7D00\u9304");
     }
   }), app2.use(
-    express.static(dist2, {
+    express2.static(dist2, {
       index: !1,
       setHeaders(res, file) {
-        file.includes(path.sep + "assets" + path.sep) ? res.setHeader("Cache-Control", "public, max-age=31536000, immutable") : (file.endsWith(".webp") || file.endsWith(".css")) && res.setHeader("Cache-Control", "public, max-age=86400");
+        file.includes(path2.sep + "assets" + path2.sep) ? res.setHeader("Cache-Control", "public, max-age=31536000, immutable") : (file.endsWith(".webp") || file.endsWith(".css")) && res.setHeader("Cache-Control", "public, max-age=86400");
       }
     })
   ), app2.use(
@@ -2229,9 +2445,9 @@ function serveStatic(app2, dist2 = path.resolve(process.cwd(), "dist/public"), p
 
 // handover/portable-server.ts
 import "dotenv/config";
-import express2 from "express";
+import express3 from "express";
 import { createServer } from "node:http";
-import path2 from "node:path";
+import path3 from "node:path";
 import { existsSync } from "node:fs";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 
@@ -2254,7 +2470,7 @@ function getSessionCookieOptions(req) {
 }
 
 // server/_core/systemRouter.ts
-import { z } from "zod";
+import { z as z2 } from "zod";
 
 // server/_core/notification.ts
 import { TRPCError as TRPCError2 } from "@trpc/server";
@@ -2371,16 +2587,16 @@ var t = initTRPC.context().create({
 // server/_core/systemRouter.ts
 var systemRouter = router({
   health: publicProcedure.input(
-    z.object({
-      timestamp: z.number().min(0, "timestamp cannot be negative")
+    z2.object({
+      timestamp: z2.number().min(0, "timestamp cannot be negative")
     })
   ).query(() => ({
     ok: !0
   })),
   notifyOwner: adminProcedure.input(
-    z.object({
-      title: z.string().min(1, "title is required"),
-      content: z.string().min(1, "content is required")
+    z2.object({
+      title: z2.string().min(1, "title is required"),
+      content: z2.string().min(1, "content is required")
     })
   ).mutation(async ({ input }) => ({
     success: await notifyOwner(input)
@@ -2389,16 +2605,16 @@ var systemRouter = router({
 
 // server/routers.ts
 init_db();
-import { z as z2 } from "zod";
+import { z as z3 } from "zod";
 var seoFields = {
-  seoTitle: z2.string().trim().max(160).optional(),
-  seoDescription: z2.string().trim().max(320).optional(),
-  isTest: z2.boolean().optional()
-}, pickInputSchema = z2.object({
+  seoTitle: z3.string().trim().max(160).optional(),
+  seoDescription: z3.string().trim().max(320).optional(),
+  isTest: z3.boolean().optional()
+}, pickInputSchema = z3.object({
   ...seoFields,
-  gameDate: z2.string().min(1),
-  gameTime: z2.string().nullable().optional(),
-  league: z2.enum([
+  gameDate: z3.string().min(1),
+  gameTime: z3.string().nullable().optional(),
+  league: z3.enum([
     "NBA",
     "WNBA",
     "KBL",
@@ -2411,16 +2627,18 @@ var seoFields = {
     "WorldCup2026",
     "Other"
   ]),
-  homeTeam: z2.string().min(1),
-  awayTeam: z2.string().min(1),
-  pickType: z2.enum(["spread", "total", "moneyline"]),
-  pickDirection: z2.string().min(1),
-  analysis: z2.string().trim().min(1),
-  confidence: z2.number().min(1).max(10).default(5),
-  isPublished: z2.boolean().default(!0),
-  isPublic: z2.boolean().default(!1)
+  homeTeam: z3.string().min(1),
+  awayTeam: z3.string().min(1),
+  pickType: z3.enum(["spread", "total", "moneyline"]),
+  pickDirection: z3.string().min(1),
+  analysis: z3.string().trim().min(1),
+  confidence: z3.number().min(1).max(10).default(5),
+  isPublished: z3.boolean().default(!0),
+  isPublic: z3.boolean().default(!1)
 }), appRouter = router({
   system: systemRouter,
+  counts: adminProcedure.input(z3.enum(["today", "yesterday", "week", "month"])).query(({ input }) => summary(input)),
+  traffic: adminProcedure.input(z3.enum(["today", "yesterday", "week", "month"])).query(({ input }) => dashboard(input)),
   auth: router({
     me: publicProcedure.query((opts) => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
@@ -2431,22 +2649,22 @@ var seoFields = {
   guides: router({
     list: adminProcedure.query(() => listGuides()),
     save: adminProcedure.input(
-      z2.object({
+      z3.object({
         ...seoFields,
-        id: z2.number().int().positive().optional(),
-        revision: z2.string().length(64).optional(),
-        title: z2.string().trim().min(1).max(200),
-        category: z2.string().refine((c) => Object.hasOwn(columns, c)),
-        body: z2.string().trim().min(1).max(65535).refine(validBody).refine(chartsOK),
-        isTest: z2.boolean(),
-        isPublished: z2.boolean()
+        id: z3.number().int().positive().optional(),
+        revision: z3.string().length(64).optional(),
+        title: z3.string().trim().min(1).max(200),
+        category: z3.string().refine((c) => Object.hasOwn(columns, c)),
+        body: z3.string().trim().min(1).max(65535).refine(validBody).refine(chartsOK),
+        isTest: z3.boolean(),
+        isPublished: z3.boolean()
       })
     ).mutation(({ input }) => saveGuide(input))
   }),
   picks: router({
     /** 公開：取得已發布的推薦（訪客可見） */
     published: publicProcedure.input(
-      z2.object({ limit: z2.number().min(1).max(50).default(10) }).optional()
+      z3.object({ limit: z3.number().min(1).max(50).default(10) }).optional()
     ).query(async ({ input }) => getPublishedPicks(input?.limit ?? 10)),
     /** 公開：三區塊共用 2026-10-01 起的已結算及已發布待結算來源，不分頁。 */
     record: publicProcedure.query(() => getAllPublishedRecordPicks()),
@@ -2454,10 +2672,10 @@ var seoFields = {
     stats: publicProcedure.query(async () => getPickStats()),
     /** 管理員：取得所有推薦（含未發布） */
     all: adminProcedure.input(
-      z2.object({ limit: z2.number().min(1).max(100).default(50) }).optional()
+      z3.object({ limit: z3.number().min(1).max(100).default(50) }).optional()
     ).query(async ({ input }) => getAllPicks(input?.limit ?? 50)),
     /** 管理員：取得單筆推薦 */
-    byId: adminProcedure.input(z2.object({ id: z2.number() })).query(async ({ input }) => getPickById(input.id)),
+    byId: adminProcedure.input(z3.object({ id: z3.number() })).query(async ({ input }) => getPickById(input.id)),
     /** 管理員：新增推薦 */
     create: adminProcedure.input(pickInputSchema).mutation(async ({ input, ctx }) => (await createPick({
       ...input,
@@ -2465,13 +2683,13 @@ var seoFields = {
     }), { success: !0 })),
     /** 管理員：更新推薦 */
     update: adminProcedure.input(
-      z2.object({
-        id: z2.number(),
-        data: z2.object({
+      z3.object({
+        id: z3.number(),
+        data: z3.object({
           ...seoFields,
-          gameDate: z2.string().min(1).optional(),
-          gameTime: z2.string().nullable().optional(),
-          league: z2.enum([
+          gameDate: z3.string().min(1).optional(),
+          gameTime: z3.string().nullable().optional(),
+          league: z3.enum([
             "NBA",
             "WNBA",
             "KBL",
@@ -2484,15 +2702,15 @@ var seoFields = {
             "WorldCup2026",
             "Other"
           ]).optional(),
-          homeTeam: z2.string().min(1).optional(),
-          awayTeam: z2.string().min(1).optional(),
-          pickType: z2.enum(["spread", "total", "moneyline"]).optional(),
-          pickDirection: z2.string().min(1).optional(),
-          analysis: z2.string().trim().min(1).optional(),
-          confidence: z2.number().min(1).max(10).optional(),
-          isPublished: z2.boolean().optional(),
-          isPublic: z2.boolean().optional(),
-          result: z2.enum(["pending", "win", "lose", "push"]).optional()
+          homeTeam: z3.string().min(1).optional(),
+          awayTeam: z3.string().min(1).optional(),
+          pickType: z3.enum(["spread", "total", "moneyline"]).optional(),
+          pickDirection: z3.string().min(1).optional(),
+          analysis: z3.string().trim().min(1).optional(),
+          confidence: z3.number().min(1).max(10).optional(),
+          isPublished: z3.boolean().optional(),
+          isPublic: z3.boolean().optional(),
+          result: z3.enum(["pending", "win", "lose", "push"]).optional()
         })
       })
     ).mutation(async ({ input }) => {
@@ -2502,9 +2720,9 @@ var seoFields = {
       return await updatePick(input.id, updateData), { success: !0 };
     }),
     /** 管理員：刪除推薦 */
-    delete: adminProcedure.input(z2.object({ id: z2.number() })).mutation(async ({ input }) => (await deletePick(input.id), { success: !0 })),
+    delete: adminProcedure.input(z3.object({ id: z3.number() })).mutation(async ({ input }) => (await deletePick(input.id), { success: !0 })),
     /** 管理員：手動觸發結算（指定日期或預設昨天） */
-    settle: adminProcedure.input(z2.object({ date: z2.string().optional() }).optional()).mutation(async ({ input }) => ({ success: !1, message: "\u81EA\u52D5\u7D50\u7B97\u672A\u555F\u7528\uFF0C\u4FDD\u7559\u5F85\u5B9A", results: [] }))
+    settle: adminProcedure.input(z3.object({ date: z3.string().optional() }).optional()).mutation(async ({ input }) => ({ success: !1, message: "\u81EA\u52D5\u7D50\u7B97\u672A\u555F\u7528\uFF0C\u4FDD\u7559\u5F85\u5B9A", results: [] }))
   }),
   videos: router({
     /** 公開：取得啟用中的精選影片 */
@@ -2513,33 +2731,33 @@ var seoFields = {
     all: adminProcedure.query(async () => getAllVideos()),
     /** 管理員：新增影片 */
     create: adminProcedure.input(
-      z2.object({
-        title: z2.string().min(1),
-        description: z2.string().optional(),
-        videoUrl: z2.string().url(),
-        thumbnailUrl: z2.string().url().optional(),
-        videoType: z2.enum(["ig_reel", "youtube", "other"]).default("ig_reel"),
-        sortOrder: z2.number().default(0),
-        isActive: z2.boolean().default(!0)
+      z3.object({
+        title: z3.string().min(1),
+        description: z3.string().optional(),
+        videoUrl: z3.string().url(),
+        thumbnailUrl: z3.string().url().optional(),
+        videoType: z3.enum(["ig_reel", "youtube", "other"]).default("ig_reel"),
+        sortOrder: z3.number().default(0),
+        isActive: z3.boolean().default(!0)
       })
     ).mutation(async ({ input }) => (await createVideo(input), { success: !0 })),
     /** 管理員：更新影片 */
     update: adminProcedure.input(
-      z2.object({
-        id: z2.number(),
-        data: z2.object({
-          title: z2.string().min(1).optional(),
-          description: z2.string().optional(),
-          videoUrl: z2.string().url().optional(),
-          thumbnailUrl: z2.string().url().optional(),
-          videoType: z2.enum(["ig_reel", "youtube", "other"]).optional(),
-          sortOrder: z2.number().optional(),
-          isActive: z2.boolean().optional()
+      z3.object({
+        id: z3.number(),
+        data: z3.object({
+          title: z3.string().min(1).optional(),
+          description: z3.string().optional(),
+          videoUrl: z3.string().url().optional(),
+          thumbnailUrl: z3.string().url().optional(),
+          videoType: z3.enum(["ig_reel", "youtube", "other"]).optional(),
+          sortOrder: z3.number().optional(),
+          isActive: z3.boolean().optional()
         })
       })
     ).mutation(async ({ input }) => (await updateVideo(input.id, input.data), { success: !0 })),
     /** 管理員：刪除影片 */
-    delete: adminProcedure.input(z2.object({ id: z2.number() })).mutation(async ({ input }) => (await deleteVideo(input.id), { success: !0 }))
+    delete: adminProcedure.input(z3.object({ id: z3.number() })).mutation(async ({ input }) => (await deleteVideo(input.id), { success: !0 }))
   })
 });
 
@@ -2556,7 +2774,7 @@ var ForbiddenError = (msg) => new HttpError(403, msg);
 // server/_core/sdk.ts
 init_db();
 import { parse as parseCookieHeader } from "cookie";
-import { SignJWT, jwtVerify } from "jose";
+import { SignJWT as SignJWT2, jwtVerify } from "jose";
 import { createHmac } from "node:crypto";
 var isNonEmptyString2 = (value) => typeof value == "string" && value.length > 0, SDKServer = class {
   parseCookies(cookieHeader) {
@@ -2567,19 +2785,19 @@ var isNonEmptyString2 = (value) => typeof value == "string" && value.length > 0,
       throw new Error("JWT_SECRET must contain at least 32 characters");
     return createHmac("sha256", ENV.cookieSecret).update("qmaoball/seo/admin-session/v1").digest();
   }
-  async createSessionToken(openId, options = {}) {
+  async createSessionToken(openId, options2 = {}) {
     return this.signSession(
       {
         openId,
         appId: ENV.appId,
-        name: options.name || "\u7BA1\u7406\u54E1"
+        name: options2.name || "\u7BA1\u7406\u54E1"
       },
-      options
+      options2
     );
   }
-  async signSession(payload, options = {}) {
-    let issuedAt = Date.now(), expiresInMs = options.expiresInMs ?? 31536e6, expirationSeconds = Math.floor((issuedAt + expiresInMs) / 1e3);
-    return new SignJWT(payload).setAudience("qmaoball-seo").setProtectedHeader({ alg: "HS256", typ: "JWT" }).setIssuedAt(Math.floor(issuedAt / 1e3)).setExpirationTime(expirationSeconds).sign(this.getSessionSecret());
+  async signSession(payload, options2 = {}) {
+    let issuedAt = Date.now(), expiresInMs = options2.expiresInMs ?? 31536e6, expirationSeconds = Math.floor((issuedAt + expiresInMs) / 1e3);
+    return new SignJWT2(payload).setAudience("qmaoball-seo").setProtectedHeader({ alg: "HS256", typ: "JWT" }).setIssuedAt(Math.floor(issuedAt / 1e3)).setExpirationTime(expirationSeconds).sign(this.getSessionSecret());
   }
   async verifySession(cookieValue) {
     if (!cookieValue) return null;
@@ -2719,17 +2937,17 @@ if (process.env.LOCAL_DEV_AUTH === "1")
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
 if ((process.env.JWT_SECRET || "").length < 32)
   throw new Error("Use a fresh JWT_SECRET with at least 32 characters");
-var root = process.cwd(), dist = path2.join(root, "dist/public");
-if (!existsSync(path2.join(dist, "index.html")))
+var root = process.cwd(), dist = path3.join(root, "dist/public");
+if (!existsSync(path3.join(dist, "index.html")))
   throw new Error("Run build:portable first");
 var { preparePublicReads: preparePublicReads2 } = await Promise.resolve().then(() => (init_db(), db_exports));
 await preparePublicReads2();
-var app = express2();
+var app = express3();
 protect(app);
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
-app.use(express2.json({ limit: "50mb" }));
-app.use(express2.urlencoded({ limit: "50mb", extended: !0 }));
+app.use(express3.json({ limit: "50mb" }));
+app.use(express3.urlencoded({ limit: "50mb", extended: !0 }));
 app.get("/healthz", (_req, res) => res.json({ ok: !0 }));
 registerAdminAuthRoutes(app);
 app.use(
