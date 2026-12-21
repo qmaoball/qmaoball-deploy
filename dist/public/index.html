@@ -65,56 +65,12 @@
 
 
 
-    <!-- Meta Pixel Code: shared by the prerendered homepage and every SPA shell -->
-    <script id="meta-pixel-base">
-    !function(f,b,e,v,n,t,s)
-    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-    n.queue=[];t=b.createElement(e);t.async=!0;
-    t.src=v;s=b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t,s)}(window, document,'script',
-    'https://connect.facebook.net/en_US/fbevents.js');
-    fbq('init', '3424131837790631');
-    fbq('track', 'PageView');
-    window.__qmaoMetaLastPage = window.location.pathname + window.location.search;
-    </script>
-    <script id="meta-line-lead">
-    (function () {
-      if (window.__qmaoMetaLeadInstalled) return;
-      window.__qmaoMetaLeadInstalled = true;
-
-      function trackLineLead(event) {
-        if (event.type === 'click' && event.button !== 0) return;
-        if (event.type === 'auxclick' && event.button !== 1) return;
-        var target = event.target;
-        if (target && target.nodeType !== 1) target = target.parentElement;
-        if (!target || typeof target.closest !== 'function') return;
-        var anchor = target.closest('a[href]');
-        if (!anchor) return;
-        try {
-          var destination = new URL(anchor.href, document.baseURI);
-          if (destination.protocol !== 'https:' && destination.protocol !== 'http:') return;
-          if (destination.hostname !== 'line.me' && !destination.hostname.endsWith('.line.me')) return;
-          if (typeof window.fbq === 'function') window.fbq('track', 'Lead');
-        } catch (_) {
-          // Tracking failure must never interfere with the anchor's default navigation.
-        }
-      }
-
-      // Delegation also covers prerendered anchors before React loads, and nested SVG icons.
-      document.addEventListener('click', trackLineLead, { capture: true, passive: true });
-      document.addEventListener('auxclick', trackLineLead, { capture: true, passive: true });
-    })();
-    </script>
-  <link rel="stylesheet" href="/qm11.css?v=22" /><link rel="stylesheet" href="/v06.css" />  <script type="module" crossorigin src="/assets/index-CU6K9Kzz.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-CEmJccEa.css">
+    <link rel="stylesheet" href="/qm11.css?v=22" /><link rel="stylesheet" href="/v06.css?v=31" /><script defer src="/dock38.js"></script>  <script type="module" crossorigin src="/assets/index-LuZ8kq_K.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-B__MIUKM.css">
 </head>
 
   <body>
-    <noscript><img height="1" width="1" style="display:none" alt=""
-      src="https://www.facebook.com/tr?id=3424131837790631&amp;ev=PageView&amp;noscript=1"
-    /></noscript>
+    
     <div id="root"></div>
     
   </body>
