@@ -1,9 +1,29 @@
 (()=>{
- if(location.origin!=='https://qmaoball.com'||!/^\/(?:articles(?:\/[\w-]+)*|search|record)?$/.test(location.pathname)||!document.querySelector('.navLine')||navigator.webdriver||navigator.globalPrivacyControl||navigator.doNotTrack==="1")return
- const panel=document.createElement('details')
- panel.style.cssText='max-width:72rem;margin:auto;padding:12px 20px 30px;color:#ccd5dd;font:15px/1.7 system-ui'
- panel.innerHTML='<summary style="cursor:pointer;min-height:44px">廣告隱私偏好</summary>'
+ if(location.origin!=='https://qmaoball.com'||!/^\/(?:articles(?:\/[\w-]+)*|search|record)?$/.test(location.pathname)||!document.querySelector('.navLine')||document.getElementById('privacy-policy'))return
+ const blocked=navigator.webdriver||navigator.globalPrivacyControl||navigator.doNotTrack==="1"
+ const footer=document.querySelector('footer')||document.body.appendChild(document.createElement('footer'))
+ const link=document.createElement('a')
+ link.href='#privacy-policy'
+ link.textContent='隱私政策'
+ link.setAttribute('aria-haspopup','dialog')
+ link.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 12px;color:#adb9c2;font:14px system-ui;text-decoration:underline;text-underline-offset:4px'
+ if(footer.parentNode===document.body&&!footer.childElementCount)footer.style.cssText='text-align:center;padding-bottom:calc(12px + env(safe-area-inset-bottom))'
+ function attach(){
+  if(link.isConnected)return
+  const target=document.querySelector('footer')
+  if(target)target.append(link)
+  else{footer.append(link);document.body.append(footer)}
+ }
+ attach()
+ if(location.pathname==='/record')new MutationObserver(attach).observe(document.body,{childList:true,subtree:true})
+ const panel=document.createElement('dialog')
+ panel.id='privacy-policy'
+ panel.setAttribute('aria-labelledby','privacy-title')
+ panel.style.cssText='position:fixed;inset:0;margin:auto;width:min(460px,92vw);box-sizing:border-box;max-height:85vh;overflow:auto;overscroll-behavior:contain;background:#101a23;border:1px solid #495863;border-radius:12px;padding:20px;color:#dce4eb;font:16px/1.65 system-ui'
+ panel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between"><strong id="privacy-title" style="font-size:21px">隱私政策</strong><button type="button" style="cursor:pointer;min-width:48px;min-height:44px;color:white;background:transparent;border:0">關閉</button></div><p style="margin:12px 0">本站以匿名方式彙總瀏覽量、流量來源與 LINE 入口曝光及點擊次數，不用追蹤 Cookie 辨識個人。點擊不代表新增好友。</p><strong style="color:#ffac68">廣告衡量設定</strong>'
  document.body.append(panel)
+ link.onclick=e=>{e.preventDefault();panel.showModal()}
+ panel.querySelector('button').onclick=()=>panel.close()
  const contact=document.querySelector('.navLine').href
  function slot(a){
   if(!a||a.href!==contact||a.hostname!=='line.me')return ''
@@ -16,21 +36,24 @@
   if(/^\/articles\/[gp]-\d+$/.test(location.pathname))return 'article_end'
   return 'footer'
  }
- if(!['/','/record'].includes(location.pathname))return
+ const eligible=['/','/record'].includes(location.pathname)&&!blocked
  const ads='qm-meta38'
  const controls=document.createElement('div')
  controls.innerHTML='<p>廣告成效另行選擇。允許後，Meta 像素會使用 Cookie，接收本頁瀏覽與 LINE 聯絡點擊，用於廣告歸因及再行銷。拒絕不影響閱讀，可隨時撤回。</p><button>允許廣告衡量</button> <button>拒絕廣告衡量</button> <span role="status"></span>'
+ controls.style.cssText='display:flex;flex-wrap:wrap;gap:10px;margin-top:8px'
+ controls.querySelector('span').style.width='100%'
  panel.append(controls)
  const state=controls.querySelector('span')
  const allowed=()=>{try{return localStorage.getItem(ads)==='yes'}catch{return false}}
  let active=false
  async function updateAds(){
-  state.textContent=allowed()?'已允許':'未啟用'
+  state.textContent=blocked?'瀏覽器已限制廣告衡量':allowed()?'已允許':'未啟用'
   if(!allowed()){
    for(const name of ['_fbp','_fbc'])for(const domain of ['',';Domain=qmaoball.com'])document.cookie=name+'=;Max-Age=0;Path=/;Secure'+domain
    if(active){active=false;try{window.fbq('consent','revoke')}finally{location.reload()}}
    return
   }
+  if(!eligible)return
   try{
    const r=await fetch('/api/measurement-config',{cache:'no-store',redirect:'error'})
    if(!r.ok||(await r.json()).ads!==true||!allowed()||active||window.fbq)return

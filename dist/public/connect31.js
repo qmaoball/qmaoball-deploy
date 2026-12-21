@@ -4,6 +4,11 @@
  let bar,frame,seen=new Set(),path='',observer
  const current=()=>/^\/(?:articles(?:\/[\w-]+)*|search|record)?$/.test(location.pathname)
  const excluded=document.currentScript?.hasAttribute('data-internal')||navigator.webdriver||/bot|spider|crawl|preview|headless|slurp/i.test(navigator.userAgent)
+ if(current()&&document.querySelector('.navLine')&&!document.querySelector('script[src^="/ads40.js"]')){
+  const policy=document.createElement('script')
+  policy.src='/ads40.js'
+  document.head.append(policy)
+ }
  function source(){
   if(performance.getEntriesByType('navigation')[0]?.type==='reload'||path)return 'internal'
   const ref=document.referrer?new URL(document.referrer).hostname:''
