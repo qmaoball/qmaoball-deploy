@@ -609,6 +609,10 @@ var _db, visible, readable, publicFields, init_db = __esm({
   }
 });
 
+// shared/const.ts
+var COOKIE_NAME = "app_session_id";
+var UNAUTHED_ERR_MSG = "Please login (10001)", NOT_ADMIN_ERR_MSG = "You do not have required permission (10002)";
+
 // server/_core/static.ts
 import express from "express";
 import fs from "node:fs";
@@ -1465,7 +1469,8 @@ function Search06({ posts, records, q, kind, page: page2 }) {
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/reading.css" }),
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/qm11.css?v=22" }),
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/v06.css" }),
-      /* @__PURE__ */ jsx6("script", { defer: !0, src: "/read14.js?v=06" })
+      /* @__PURE__ */ jsx6("script", { defer: !0, src: "/read14.js?v=06" }),
+      /* @__PURE__ */ jsx6("script", { defer: !0, src: "/stats35.js" })
     ] }),
     /* @__PURE__ */ jsxs6("body", { "data-qm-safe": "", "data-qm-reader": "", children: [
       /* @__PURE__ */ jsx6(Mast, {}),
@@ -1697,7 +1702,8 @@ function page(path3, all, p, key, offset, filter, team = "") {
               url: base + "/"
             }
           })
-        ] })
+        ] }),
+        /* @__PURE__ */ jsx7("script", { defer: !0, src: "/stats35.js" })
       ] }),
       /* @__PURE__ */ jsxs7("body", { id: "top", "data-qm-reader": "", "data-qm-safe": "", children: [
         /* @__PURE__ */ jsx7(Mast, {}),
@@ -2142,6 +2148,9 @@ function serveStatic(app2, dist2 = path.resolve(process.cwd(), "dist/public"), p
     let file = path.join(dist2, req.path + ".br");
     if (!req.acceptsEncodings("br") || !fs.existsSync(file)) return next();
     res.set({ "Content-Encoding": "br", "Cache-Control": "public, max-age=0, must-revalidate" }), res.type(req.path.endsWith(".css") ? "text/css" : "application/javascript").sendFile(file);
+  }), app2.get("/api/measurement-config", (req, res) => {
+    let blocked = req.headers.cookie?.split(";").some((c) => c.trim().startsWith(COOKIE_NAME + "=")) || /bot|crawl|spider|preview|slurp|headless/i.test(req.get("user-agent") || "");
+    res.json({ measurement: blocked ? null : "G-G157V6SZH7" });
   }), registerArticles(app2), app2.get("/record/", (req, res, next) => req.path === "/record/" ? res.redirect(301, "/record") : next()), app2.get("/index.html", (_, res) => res.redirect(301, "/")), app2.get(
     ["/admin", "/admin/login"],
     (_, res) => res.send(
@@ -2154,7 +2163,7 @@ function serveStatic(app2, dist2 = path.resolve(process.cwd(), "dist/public"), p
     res.set("Cache-Control", "private, no-store, must-revalidate");
     try {
       res.send(
-        req.path === "/" ? await homeShell(shell) : renderRecordDocument(shell, await getAllPublishedRecordPicks())
+        (req.path === "/" ? await homeShell(shell) : renderRecordDocument(shell, await getAllPublishedRecordPicks())).replace("</head>", '<script defer src="/stats35.js"></script></head>')
       );
     } catch {
       req.path === "/" ? res.status(503).send(shell) : res.status(503).send("\u66AB\u6642\u7121\u6CD5\u8B80\u53D6\u7D00\u9304");
@@ -2181,10 +2190,6 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 
 // server/routers.ts
 init_media20();
-
-// shared/const.ts
-var COOKIE_NAME = "app_session_id";
-var UNAUTHED_ERR_MSG = "Please login (10001)", NOT_ADMIN_ERR_MSG = "You do not have required permission (10002)";
 
 // server/_core/cookies.ts
 function isSecureRequest(req) {
