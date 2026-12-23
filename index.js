@@ -1254,7 +1254,16 @@ function Front({ items, track, stories = [], reviews = [], children }) {
               /* @__PURE__ */ jsx2(Join, { slot: "home_hero", children: "\u52A0 LINE \u597D\u53CB\uFF5C\u8A8D\u8B58\u6372\u6BDB\u53D4" }),
               /* @__PURE__ */ jsx2("a", { href: "#recent", onClick: () => track?.("hero_public_analysis_click"), children: "\u770B\u770B\u53D4\u600E\u9EBC\u5206\u6790" })
             ] }),
-            /* @__PURE__ */ jsx2("small", { children: "\u53EF\u5148\u554F\u7FA4\u5167\u5206\u4EAB\u8207\u5165\u7FA4\u689D\u4EF6\u3002\u52A0\u597D\u53CB\u4E0D\u4EE3\u8868\u5165\u7FA4\uFF0C\u7FA4\u7D44\u50C5\u958B\u653E\u7B26\u5408\u8CC7\u683C\u7684\u5E73\u53F0\u6295\u6CE8\u6703\u54E1\u3002" })
+            /* @__PURE__ */ jsxs2("div", { className: "line-note", children: [
+              "\u770B\u7403\u80FD\u9047\u5230\u804A\u5F97\u4F86\u7684\u670B\u53CB\uFF0C\u4E5F\u662F\u4E00\u7A2E\u7DE3\u5206\u3002",
+              /* @__PURE__ */ jsx2("br", {}),
+              "\u6B61\u8FCE\u52A0\u53D4\u7684 LINE\uFF0C\u6709\u7A7A\u4E00\u8D77\u804A\u804A\u7403\uFF01",
+              /* @__PURE__ */ jsxs2("small", { children: [
+                "\u60F3\u4E86\u89E3\u7FA4\u5167\u5206\u4EAB\u53CA",
+                /* @__PURE__ */ jsx2("span", { children: "\u5E73\u53F0\u6295\u6CE8\u6703\u54E1\u7684\u5165\u7FA4\u689D\u4EF6\uFF0C" }),
+                "\u4E5F\u6B61\u8FCE\u76F4\u63A5\u554F\u53D4\u3002"
+              ] })
+            ] })
           ] })
         ] }),
         /* @__PURE__ */ jsxs2("nav", { className: "quick06", "aria-label": "\u9996\u9801\u5FEB\u901F\u5165\u53E3", children: [

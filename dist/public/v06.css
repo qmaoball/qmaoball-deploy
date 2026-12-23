@@ -151,6 +151,9 @@ body a.ed-pair{text-decoration:underline;text-underline-offset:4px}
 .brand17 .hero06 h1::after{content:"";position:absolute;top:0;right:0;width:1.18em;aspect-ratio:1;border-radius:50%;background:center/cover url("/avatar-192.webp?v=35490c11f19e");border:1px solid #d89565}
 .brand17 .hero06 :is(p,small),.invite31 strong{text-wrap:balance}
 .brand17 .hero06 small{max-width:100%}
+.brand17 .hero06 .line-note{margin-top:10px;color:#fff8ef;font-size:clamp(15px,4.2vw,16px);line-height:1.5;text-shadow:0 1px 4px #040608;text-wrap:balance}
+.brand17 .hero06 .line-note small{margin-top:4px;font-size:14px;line-height:1.45;color:#d8e2e1}
+.brand17 .hero06 .line-note small span{white-space:nowrap}
 .brand17 .hero06 h1 em{display:inline-block;margin-top:.12em}
 
 
