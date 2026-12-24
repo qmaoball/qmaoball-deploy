@@ -24,6 +24,22 @@
  document.body.append(panel)
  link.onclick=e=>{e.preventDefault();panel.showModal()}
  panel.querySelector('button').onclick=()=>panel.close()
+ const stats=document.createElement('div')
+ stats.innerHTML='<strong style="color:#ffac68">流量統計設定</strong><p>允許後才會使用 Google Analytics 的 Cookie，統計瀏覽、互動、來源與 LINE 聯絡意圖。拒絕也會停止本機新增匿名計數，不影響閱讀或廣告選擇。可隨時在此撤回。</p><button>允許統計</button> <button>拒絕統計</button> <span role="status"></span>'
+ panel.insertBefore(stats,panel.lastElementChild)
+ const key='qm-analytics45'
+ function status(){
+  try{stats.querySelector('span').textContent=blocked?'瀏覽器已限制':localStorage.getItem(key)==='yes'?'已允許':localStorage.getItem(key)==='no'?'已拒絕':'GA4 未啟用'}catch{}
+ }
+ stats.querySelectorAll('button').forEach((b,i)=>{
+  b.style.cssText='background:#17232d;color:white;padding:0 14px;min-height:44px;border:1px solid #647282;border-radius:6px;cursor:pointer'
+  b.onclick=()=>{try{
+   localStorage.setItem(key,i?'no':'yes')
+   if(!i)for(const k of ['qm-statistics','qm-ga35'])localStorage.removeItem(k)
+   status();window.dispatchEvent(new Event('qm-consent'))
+  }catch{stats.querySelector('span').textContent='無法儲存'}}
+ })
+ status();window.addEventListener('storage',status)
  const contact=document.querySelector('.navLine').href
  function slot(a){
   if(!a||a.href!==contact||a.hostname!=='line.me')return ''

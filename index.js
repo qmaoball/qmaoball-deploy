@@ -618,11 +618,13 @@ import express from "express";
 
 // server/traffic31.ts
 import { importPKCS8, SignJWT } from "jose";
+import { readFileSync } from "node:fs";
 var slots = ["home_hero", "home_community", "header", "mobile_sticky", "article_end", "public_record", "footer"];
 function day(time) {
   return new Date(time + 288e5).toISOString().slice(0, 10);
 }
 function dates(range, now = Date.now()) {
+  if (typeof range == "object") return range;
   let shift = range === "yesterday" ? 1 : 0;
   return { startDate: day(now - 864e5 * { today: 0, yesterday: 1, week: 6, month: 29 }[range]), endDate: day(now - shift * 864e5) };
 }
@@ -636,11 +638,11 @@ function requests(range, now) {
       metrics,
       dimensionFilter: { andGroup: { expressions: [match("hostName", "qmaoball.com"), match("pagePath", path4, "FULL_REGEXP"), ...event ? [match("eventName", event, "FULL_REGEXP")] : []] } },
       orderBys: [{ metric: { metricName: metrics[0].name }, desc: !0 }],
-      limit: d === "pagePath" ? "10" : "500"
+      limit: "500"
     };
   }
   return [
-    report("", "totalUsers screenPageViews newUsers userEngagementDuration activeUsers"),
+    report("", "totalUsers screenPageViews newUsers userEngagementDuration activeUsers sessions engagedSessions engagementRate bounceRate"),
     report("", "totalUsers eventCount", "line_click"),
     report("newVsReturning", "totalUsers"),
     report("date", "totalUsers"),
@@ -649,18 +651,27 @@ function requests(range, now) {
     report("deviceCategory", "sessions"),
     report("pagePath", "screenPageViews", "page_view", article),
     report("pagePath", "eventCount", "line_click"),
-    report("customEvent:line_slot eventName", "eventCount", "line_click|line_impression"),
+    report("customEvent:line_slot eventName", "eventCount", "line_click|line_impression|line_cta_view"),
     report("deviceCategory", "totalUsers", "line_click"),
     report("sessionDefaultChannelGroup", "totalUsers", "line_click"),
     report("deviceCategory", "totalUsers"),
-    report("sessionDefaultChannelGroup", "totalUsers")
+    report("sessionDefaultChannelGroup", "totalUsers"),
+    report("sessionSourceMedium", "sessions totalUsers userEngagementDuration engagementRate"),
+    report("sessionSourceMedium", "totalUsers", "line_click"),
+    report("pagePath", "screenPageViews userEngagementDuration totalUsers", "", article),
+    report("pagePath", "eventCount totalUsers", "line_click", article),
+    report("customEvent:line_slot", "totalUsers", "line_click"),
+    report("customEvent:line_slot deviceCategory eventName", "eventCount", "line_click|line_cta_view"),
+    report("customEvent:line_slot sessionSourceMedium eventName", "eventCount", "line_click|line_cta_view"),
+    report("customEvent:content_category", "screenPageViews userEngagementDuration", "", article),
+    report("customEvent:content_category", "eventCount", "line_click", article)
   ];
 }
 function readReports(reports) {
-  if (reports.length !== 14 || reports.some((r) => r.metadata?.timeZone !== "Asia/Taipei")) throw Error("zone");
-  let limited = reports.some((r) => r.metadata?.subjectToThresholding || r.metadata?.dataLossFromOtherRow || r.metadata?.samplingMetadatas?.length);
+  if (reports.length !== 14 && reports.length !== 23 || reports.some((r) => r.metadata?.timeZone !== "Asia/Taipei")) throw Error("zone");
+  let limited = reports.some((r) => (r.rowCount || 0) > 500 || r.metadata?.subjectToThresholding || r.metadata?.dataLossFromOtherRow || r.metadata?.samplingMetadatas?.length);
   function rows(i) {
-    return (reports[i].rows || []).map((row2) => {
+    return (reports[i]?.rows || []).map((row2) => {
       let keys = (row2.dimensionValues || []).map((d) => d.value), values = row2.metricValues.map((m) => Number(m.value));
       if (!values.every((n) => Number.isFinite(n) && n >= 0)) throw Error("metric");
       return { keys, values };
@@ -669,16 +680,29 @@ function readReports(reports) {
   function list(i) {
     return rows(i).map(({ keys, values }) => ({ label: keys[0], n: values[0] }));
   }
-  let [users2, views2, fresh, seconds, active] = rows(0)[0]?.values || [];
+  let [users2, views2, fresh, seconds, active, sessions, engaged, engagement, bounce] = rows(0)[0]?.values || [];
   if (!users2) return null;
   let [people, clicks] = rows(1)[0]?.values || [], returning = list(2).find((x) => x.label === "returning")?.n, positions = slots.map((label) => {
-    let value = (e) => rows(9).find((r) => r.keys[0] === label && r.keys[1] === e)?.values[0];
-    return { label, shows: value("line_impression"), clicks: value("line_click") };
+    let value = (e) => rows(9).find((r) => r.keys[0] === label && r.keys[1] === e)?.values[0], shows = value("line_cta_view"), legacy = value("line_impression");
+    return { label, shows: shows == null ? legacy : shows + (legacy ?? 0), clicks: value("line_click"), people: list(18).find((x) => x.label === label)?.n };
   });
   function segment(i) {
     return list(i).map((x) => ({ ...x, people: list(i + 5).find((y) => y.label === x.label)?.n, users: list(i + 7).find((y) => y.label === x.label)?.n }));
   }
+  let channels = rows(14).map(({ keys: [label], values: [sessions2, users3, time, rate] }) => ({ label, sessions: sessions2, users: users3, avg: sessions2 ? time / sessions2 : void 0, rate, people: list(15).find((x) => x.label === label)?.n }));
+  function stories(i) {
+    return rows(i).map(({ keys: [label], values: [views3, time] }) => ({ label, views: views3, avg: views3 ? time / views3 : void 0, clicks: list(i + 1).find((x) => x.label === label)?.n }));
+  }
   return {
+    sessions,
+    engaged,
+    engagement,
+    bounce,
+    channels,
+    stories: stories(16),
+    categories: stories(21),
+    byDevice: rows(19),
+    bySource: rows(20),
     limited,
     users: users2,
     views: views2,
@@ -710,13 +734,21 @@ async function post(url, body, token) {
 }
 async function load(range, now) {
   let { GA4_PROPERTY_ID: id2, GA4_CLIENT_EMAIL: email, GA4_PRIVATE_KEY: key } = process.env;
+  if (process.env.RENDER && !key)
+    try {
+      let secret = JSON.parse(readFileSync("/etc/secrets/qm-ga-reader.json", "utf8"));
+      if (secret.type !== "service_account" || secret.project_id !== "qmaoball-analytics" || !secret.client_email.startsWith("qmaoball-reader@")) throw Error();
+      id2 = "571142158", email = secret.client_email, key = secret.private_key;
+    } catch (e) {
+      return { state: e.code === "ENOENT" ? "missing" : "failed", data: null, updated: null };
+    }
   if (!id2 || !email || !key) return { state: "missing", data: null, updated: null };
   try {
     if (!/^\d+$/.test(id2)) throw Error("id");
     let aud = "https://oauth2.googleapis.com/token", assertion = await new SignJWT({ scope: "https://www.googleapis.com/auth/analytics.readonly" }).setProtectedHeader({ alg: "RS256" }).setIssuer(email).setAudience(aud).setIssuedAt().setExpirationTime("5m").sign(await importPKCS8(key.replace(/\\n/g, `
 `), "RS256")), token = await post(aud, new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }));
     if (!token.access_token) throw Error("oauth");
-    let specs = requests(range, now), reports = [], endpoint = "https://analyticsdata.googleapis.com/v1beta/properties/" + id2 + ":batchRunReports", core = specs.filter((_, i) => i !== 9);
+    let specs = requests(range, now), reports = [], endpoint = "https://analyticsdata.googleapis.com/v1beta/properties/" + id2 + ":batchRunReports", core = specs.slice(0, 18).filter((_, i) => i !== 9);
     for (let i = 0; i < core.length; i += 5) {
       let result = await post(endpoint, JSON.stringify({ requests: core.slice(i, i + 5) }), token.access_token);
       reports.push(...result.reports);
@@ -729,6 +761,14 @@ async function load(range, now) {
       if (!(error instanceof Error) || error.message !== "invalid") throw error;
       state = "partial", reports.splice(9, 0, { metadata: reports[0]?.metadata, rows: [] });
     }
+    for (let group of [specs.slice(18, 21), specs.slice(21)])
+      try {
+        reports.push(...(await post(endpoint, JSON.stringify({ requests: group }), token.access_token)).reports);
+      } catch (e) {
+        if (!(e instanceof Error) || e.message !== "invalid") throw e;
+        state = "partial";
+        for (let _ of group) reports.push({ metadata: reports[0].metadata, rows: [] });
+      }
     return { state, data: readReports(reports), updated: Date.now() };
   } catch (error) {
     return { state: error instanceof Error && error.message === "zone" ? "zone" : "failed", data: null, updated: null };
@@ -736,10 +776,10 @@ async function load(range, now) {
 }
 var cache = /* @__PURE__ */ new Map();
 function dashboard(range) {
-  let now = Date.now(), key = range + day(now);
+  let now = Date.now(), key = JSON.stringify(dates(range, now));
   return cache.forEach((item, k) => {
     item.until <= now && cache.delete(k);
-  }), cache.has(key) || cache.set(key, { until: now + 3e5, value: load(range, now) }), cache.get(key).value;
+  }), cache.size >= 64 && !cache.has(key) && cache.delete(cache.keys().next().value), cache.has(key) || cache.set(key, { until: now + 3e5, value: load(range, now) }), cache.get(key).value;
 }
 
 // server/count36.ts
@@ -749,7 +789,8 @@ import path from "node:path";
 import { createPool } from "mysql2/promise";
 import { z } from "zod";
 var slots2 = ["home_hero", "home_community", "header", "mobile_sticky", "article_end", "public_record", "footer"], page = z.enum(["home", "record", "detail", "list", "search"]), schema = z.union([
-  z.object({ name: z.literal("view"), page, slot: z.enum(["direct", "search", "referral", "social", "internal"]) }).strict(),
+  z.object({ name: z.literal("excluded"), page, slot: z.enum(["internal_test", "automation", "suspicious"]) }).strict(),
+  z.object({ name: z.literal("view"), page, slot: z.string().regex(/^(direct|search|referral|social|internal|unattributed|unclassified|google_search|google_paid|meta_unspecified|(?:instagram|facebook|threads|tiktok|youtube|line)_(?:paid|organic|unspecified))$/) }).strict(),
   z.object({ name: z.enum(["line_click", "line_impression"]), page, slot: z.enum(slots2) }).strict()
 ]), row = z.object({ day: z.string().date(), name: z.string(), page: z.string(), slot: z.string(), n: z.number().int().positive().safe() }).strict().refine(({ day: day2, n, ...event }) => schema.safeParse(event).success);
 function options(raw) {
@@ -788,24 +829,39 @@ async function storage() {
   return db;
 }
 function counter(app2) {
-  let second = 0, count = 0;
+  let second = 0, count = 0, recent = /* @__PURE__ */ new Map();
   app2.post("/api/count", (req, res, next) => {
     res.set("Cache-Control", "private, no-store");
     let now = Math.floor(Date.now() / 1e3);
     second !== now && (second = now, count = 0);
     let origin = req.get("origin");
-    if (req.originalUrl !== "/api/count" || req.get("cookie") || req.get("authorization") || req.get("sec-gpc") === "1" || req.get("dnt") === "1" || process.env.PUBLIC_READS_PAUSED === "1" || req.get("sec-fetch-site") !== "same-origin" || origin !== "https://qmaoball.com" && origin !== "http://127.0.0.1:" + process.env.PORT || !req.is("application/json") || !req.get("user-agent") || /bot|crawl|spider|preview|slurp|headless/i.test(req.get("user-agent"))) return res.status(204).end();
+    if (req.originalUrl !== "/api/count" || req.get("cookie") || req.get("authorization") || req.get("sec-gpc") === "1" || req.get("dnt") === "1" || process.env.PUBLIC_READS_PAUSED === "1" || req.get("sec-fetch-site") !== "same-origin" || origin !== "https://qmaoball.com" && origin !== "http://127.0.0.1:" + process.env.PORT || !req.is("application/json") || !req.get("user-agent")) return res.status(204).end();
     if (++count > 100) return res.status(429).end();
     express.json({ limit: 256, inflate: !1 })(req, res, (err) => err ? res.status(400).end() : next());
   }, async (req, res) => {
     let result = schema.safeParse(req.body);
     if (!result.success) return res.status(400).end();
-    let { name, page: page3, slot } = result.data;
+    let { name, page: page3, slot } = result.data, ua = req.get("user-agent"), eid = req.get("x-qm-event");
+    if (eid && !/^[a-f0-9-]{36}$/.test(eid)) return res.status(400).end();
+    if (eid) {
+      if (recent.has(eid)) return res.status(204).end();
+      for (recent.set(eid, Date.now()); recent.size; ) {
+        let k = recent.keys().next().value;
+        if (Date.now() - recent.get(k) < 6e4 && recent.size < 6e3) break;
+        recent.delete(k);
+      }
+    }
+    if (/bot|crawl|spider|preview|slurp|headless|facebookexternalhit|meta-external|lighthouse|playwright|puppeteer|uptimerobot|codex|chatgpt|monitoring|pingdom|telegrambot|line-poker/i.test(ua) || /prefetch|prerender/i.test(req.get("sec-purpose") || req.get("purpose") || "")) {
+      if (!eid) return res.status(204).end();
+      name = "excluded", slot = "suspicious";
+    }
+    if (process.env.RENDER && (!eid || req.get("origin") !== "https://qmaoball.com")) return res.status(204).end();
+    if (name !== "view" && name !== "excluded" && (slot.startsWith("home_") && page3 !== "home" || slot === "article_end" && page3 !== "detail" || slot === "public_record" && page3 !== "record")) return res.status(400).end();
     try {
       let sql2 = remote();
       sql2 ? await sql2.execute("INSERT INTO totals(day,name,page,slot,n) VALUES (?,?,?,?,1) ON DUPLICATE KEY UPDATE n=n+1", [dates("today").startDate, name, page3, slot]) : (await storage()).prepare("INSERT INTO totals VALUES (?,?,?,?,1) ON CONFLICT(day,name,page,slot) DO UPDATE SET n=n+1").run(dates("today").startDate, name, page3, slot), res.status(204).end();
     } catch {
-      res.status(503).end();
+      eid && recent.delete(eid), res.status(503).end();
     }
   }), app2.use((req, res, next) => {
     if (req.headers.cookie?.split(";").some((c) => c.trim().startsWith(COOKIE_NAME + "="))) {
@@ -824,10 +880,10 @@ async function summary(range) {
         map.set(k, (map.get(k) || 0) + r.n);
       }
       return Array.from(map, ([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n);
-    }, sources = rank("view", "slot", !0), daily = rank("view", "day", !0), lines = rank("line_click", "day"), total = (a) => a.reduce((sum, r) => sum + r.n, 0);
-    return { updated: Date.now(), data: rows.length ? { daily, lines, sources, entries: total(sources), views: total(rank("view", "day")), clicks: total(lines), pages: rank("line_click", "page"), positions: slots2.map((label) => ({ label, shows: rank("line_impression", "slot").find((r) => r.label === label)?.n || 0, clicks: rank("line_click", "slot").find((r) => r.label === label)?.n || 0 })) } : null };
+    }, quality = rank("excluded", "slot"), sources = rank("view", "slot", !0), daily = rank("view", "day", !0), lines = rank("line_click", "day"), total = (a) => a.reduce((sum, r) => sum + r.n, 0);
+    return { updated: Date.now(), quality, data: rows.some((r) => r.name !== "excluded") ? { daily, lines, sources, entries: total(sources), views: total(rank("view", "day")), clicks: total(lines), pages: rank("line_click", "page"), positions: slots2.map((label) => ({ label, shows: rank("line_impression", "slot").find((r) => r.label === label)?.n || 0, clicks: rank("line_click", "slot").find((r) => r.label === label)?.n || 0 })) } : null };
   } catch {
-    return { updated: null, data: null };
+    return { updated: null, data: null, quality: [] };
   }
 }
 
@@ -2021,7 +2077,7 @@ function page2(path4, all, p, key, offset, filter, team = "") {
       ] }),
       /* @__PURE__ */ jsxs7("body", { id: "top", "data-qm-reader": "", "data-qm-safe": "", children: [
         /* @__PURE__ */ jsx7(Mast, {}),
-        /* @__PURE__ */ jsxs7("main", { className: p ? "story22" : filter.kind === "learn" ? "archive22 learn22" : "archive22", children: [
+        /* @__PURE__ */ jsxs7("main", { "data-topic": p?.category, className: p ? "story22" : filter.kind === "learn" ? "archive22 learn22" : "archive22", children: [
           /* @__PURE__ */ jsx7("nav", { "aria-label": "\u9EB5\u5305\u5C51", children: crumbs.slice(0, p ? -1 : void 0).map(([name, href], i) => /* @__PURE__ */ jsxs7(React2.Fragment, { children: [
             i > 0 ? "\u3000/\u3000" : "",
             /* @__PURE__ */ jsx7("a", { href, children: name })
@@ -2689,10 +2745,10 @@ var seoFields = {
   confidence: z3.number().min(1).max(10).default(5),
   isPublished: z3.boolean().default(!0),
   isPublic: z3.boolean().default(!1)
-}), appRouter = router({
+}), trafficPeriod = z3.union([z3.enum(["today", "yesterday", "week", "month"]), z3.object({ startDate: z3.string().date(), endDate: z3.string().date() }).strict().refine((v) => v.startDate <= v.endDate && v.endDate <= dates("today").endDate && Date.parse(v.endDate) - Date.parse(v.startDate) < 93 * 864e5)]), appRouter = router({
   system: systemRouter,
-  counts: adminProcedure.input(z3.enum(["today", "yesterday", "week", "month"])).query(({ input }) => summary(input)),
-  traffic: adminProcedure.input(z3.enum(["today", "yesterday", "week", "month"])).query(({ input }) => dashboard(input)),
+  counts: adminProcedure.input(trafficPeriod).query(({ input }) => summary(input)),
+  traffic: adminProcedure.input(trafficPeriod).query(({ input }) => dashboard(input)),
   auth: router({
     me: publicProcedure.query((opts) => opts.ctx.user),
     logout: publicProcedure.mutation(({ ctx }) => {
