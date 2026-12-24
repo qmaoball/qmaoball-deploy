@@ -2398,7 +2398,7 @@ async function metrics47(rows, today) {
       continue;
     }
     let { action, page: page3, article, position, source, device, placement, account } = v, add = (m) => {
-      action === "entry" ? (m.entries += n, m.views += n) : m[action] += n;
+      action === "entry" ? (m.entries += n, m.views += n) : action === "view" ? m.views += n : m[action] += n;
     };
     if (old) {
       v.hour < hour && (previous = !0, add(prior));
