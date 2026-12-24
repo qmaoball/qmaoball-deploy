@@ -20,7 +20,7 @@
  panel.id='privacy-policy'
  panel.setAttribute('aria-labelledby','privacy-title')
  panel.style.cssText='position:fixed;inset:0;margin:auto;width:min(460px,92vw);box-sizing:border-box;max-height:85vh;overflow:auto;overscroll-behavior:contain;background:#101a23;border:1px solid #495863;border-radius:12px;padding:20px;color:#dce4eb;font:16px/1.65 system-ui'
- panel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between"><strong id="privacy-title" style="font-size:21px">隱私政策</strong><button type="button" style="cursor:pointer;min-width:48px;min-height:44px;color:white;background:transparent;border:0">關閉</button></div><p style="margin:12px 0">本站以匿名方式彙總瀏覽量、流量來源與 LINE 入口曝光及點擊次數，不用追蹤 Cookie 辨識個人。點擊不代表新增好友。</p><strong style="color:#ffac68">廣告衡量設定</strong>'
+ panel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between"><strong id="privacy-title" style="font-size:21px">隱私政策</strong><button type="button" style="cursor:pointer;min-width:48px;min-height:44px;color:white;background:transparent;border:0">關閉</button></div><p style="margin:12px 0">本站以匿名方式彙總瀏覽量、來源、裝置類別、有效閱讀時間、捲動深度、互動與 LINE 入口曝光及點擊次數，不用追蹤 Cookie 辨識個人。點擊不代表新增好友。</p><strong style="color:#ffac68">廣告衡量設定</strong>'
  document.body.append(panel)
  link.onclick=e=>{e.preventDefault();panel.showModal()}
  panel.querySelector('button').onclick=()=>panel.close()

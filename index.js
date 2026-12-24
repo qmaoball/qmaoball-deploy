@@ -609,299 +609,8 @@ var _db, visible, readable, publicFields, init_db = __esm({
   }
 });
 
-// shared/const.ts
-var COOKIE_NAME = "app_session_id";
-var UNAUTHED_ERR_MSG = "Please login (10001)", NOT_ADMIN_ERR_MSG = "You do not have required permission (10002)";
-
-// server/count36.ts
-import express from "express";
-
-// server/traffic31.ts
-import { importPKCS8, SignJWT } from "jose";
-import { readFileSync } from "node:fs";
-var slots = ["home_hero", "home_community", "header", "mobile_sticky", "article_end", "public_record", "footer"];
-function day(time) {
-  return new Date(time + 288e5).toISOString().slice(0, 10);
-}
-function dates(range, now = Date.now()) {
-  if (typeof range == "object") return range;
-  let shift = range === "yesterday" ? 1 : 0;
-  return { startDate: day(now - 864e5 * { today: 0, yesterday: 1, week: 6, month: 29 }[range]), endDate: day(now - shift * 864e5) };
-}
-function requests(range, now) {
-  let match = (fieldName, value, matchType = "EXACT") => ({ filter: { fieldName, stringFilter: { value, matchType } } }), article = "/articles/(g|p)-[0-9]+";
-  function report(d, m, event = "", path4 = "(/|/record|/search|/articles(/[a-zA-Z0-9_-]+)*)") {
-    let metrics = m.split(" ").map((name) => ({ name }));
-    return {
-      dateRanges: [dates(range, now)],
-      dimensions: d ? d.split(" ").map((name) => ({ name })) : [],
-      metrics,
-      dimensionFilter: { andGroup: { expressions: [match("hostName", "qmaoball.com"), { notExpression: match("pageLocation", "qm_ga_test=verify46", "CONTAINS") }, match("pagePath", path4, "FULL_REGEXP"), ...event ? [match("eventName", event, "FULL_REGEXP")] : []] } },
-      orderBys: [{ metric: { metricName: metrics[0].name }, desc: !0 }],
-      limit: "500"
-    };
-  }
-  return [
-    report("", "totalUsers screenPageViews newUsers userEngagementDuration activeUsers sessions engagedSessions engagementRate bounceRate"),
-    report("", "totalUsers eventCount", "line_click"),
-    report("newVsReturning", "totalUsers"),
-    report("date", "totalUsers"),
-    report("date", "eventCount", "line_click"),
-    report("sessionDefaultChannelGroup", "sessions"),
-    report("deviceCategory", "sessions"),
-    report("pagePath", "screenPageViews", "page_view", article),
-    report("pagePath", "eventCount", "line_click"),
-    report("customEvent:line_slot eventName", "eventCount", "line_click|line_impression|line_cta_view"),
-    report("deviceCategory", "totalUsers", "line_click"),
-    report("sessionDefaultChannelGroup", "totalUsers", "line_click"),
-    report("deviceCategory", "totalUsers"),
-    report("sessionDefaultChannelGroup", "totalUsers"),
-    report("sessionSourceMedium", "sessions totalUsers userEngagementDuration engagementRate"),
-    report("sessionSourceMedium", "totalUsers", "line_click"),
-    report("pagePath", "screenPageViews userEngagementDuration totalUsers", "", article),
-    report("pagePath", "eventCount totalUsers", "line_click", article),
-    report("customEvent:line_slot", "totalUsers", "line_click"),
-    report("customEvent:line_slot deviceCategory eventName", "eventCount", "line_click|line_cta_view"),
-    report("customEvent:line_slot sessionSourceMedium eventName", "eventCount", "line_click|line_cta_view"),
-    report("customEvent:content_category", "screenPageViews userEngagementDuration", "", article),
-    report("customEvent:content_category", "eventCount", "line_click", article)
-  ];
-}
-function readReports(reports) {
-  if (reports.length !== 14 && reports.length !== 23 || reports.some((r) => r.metadata?.timeZone !== "Asia/Taipei")) throw Error("zone");
-  let limited = reports.some((r) => (r.rowCount || 0) > 500 || r.metadata?.subjectToThresholding || r.metadata?.dataLossFromOtherRow || r.metadata?.samplingMetadatas?.length);
-  function rows(i) {
-    return (reports[i]?.rows || []).map((row2) => {
-      let keys = (row2.dimensionValues || []).map((d) => d.value), values = row2.metricValues.map((m) => Number(m.value));
-      if (!values.every((n) => Number.isFinite(n) && n >= 0)) throw Error("metric");
-      return { keys, values };
-    });
-  }
-  function list(i) {
-    return rows(i).map(({ keys, values }) => ({ label: keys[0], n: values[0] }));
-  }
-  let [users2, views2, fresh, seconds, active, sessions, engaged, engagement, bounce] = rows(0)[0]?.values || [];
-  if (!users2) return null;
-  let [people, clicks] = rows(1)[0]?.values || [], returning = list(2).find((x) => x.label === "returning")?.n, positions = slots.map((label) => {
-    let value = (e) => rows(9).find((r) => r.keys[0] === label && r.keys[1] === e)?.values[0], shows = value("line_cta_view"), legacy = value("line_impression");
-    return { label, shows: shows == null ? legacy : shows + (legacy ?? 0), clicks: value("line_click"), people: list(18).find((x) => x.label === label)?.n };
-  });
-  function segment(i) {
-    return list(i).map((x) => ({ ...x, people: list(i + 5).find((y) => y.label === x.label)?.n, users: list(i + 7).find((y) => y.label === x.label)?.n }));
-  }
-  let channels = rows(14).map(({ keys: [label], values: [sessions2, users3, time, rate] }) => ({ label, sessions: sessions2, users: users3, avg: sessions2 ? time / sessions2 : void 0, rate, people: list(15).find((x) => x.label === label)?.n }));
-  function stories(i) {
-    return rows(i).map(({ keys: [label], values: [views3, time] }) => ({ label, views: views3, avg: views3 ? time / views3 : void 0, clicks: list(i + 1).find((x) => x.label === label)?.n }));
-  }
-  return {
-    sessions,
-    engaged,
-    engagement,
-    bounce,
-    channels,
-    stories: stories(16),
-    categories: stories(21),
-    byDevice: rows(19),
-    bySource: rows(20),
-    limited,
-    users: users2,
-    views: views2,
-    fresh,
-    returning,
-    people,
-    clicks,
-    rate: people == null ? void 0 : people / users2 * 100,
-    avg: active ? seconds / active : void 0,
-    daily: list(3),
-    lines: list(4),
-    sources: segment(5),
-    devices: segment(6),
-    popular: list(7),
-    pages: list(8),
-    positions
-  };
-}
-async function post(url, body, token) {
-  let res = await fetch(url, {
-    method: "POST",
-    redirect: "error",
-    signal: AbortSignal.timeout(8e3),
-    body,
-    headers: token ? { Authorization: "Bearer " + token, "Content-Type": "application/json" } : {}
-  });
-  if (!res.ok) throw Error(res.status === 400 ? "invalid" : "report");
-  return res.json();
-}
-async function load(range, now) {
-  let { GA4_PROPERTY_ID: id2, GA4_CLIENT_EMAIL: email, GA4_PRIVATE_KEY: key } = process.env;
-  if (process.env.RENDER && !key)
-    try {
-      let secret = JSON.parse(readFileSync("/etc/secrets/qm-ga-reader.json", "utf8"));
-      if (secret.type !== "service_account" || secret.project_id !== "qmaoball-analytics" || !secret.client_email.startsWith("qmaoball-reader@")) throw Error();
-      id2 = "571142158", email = secret.client_email, key = secret.private_key;
-    } catch (e) {
-      return { state: e.code === "ENOENT" ? "missing" : "failed", data: null, updated: null };
-    }
-  if (!id2 || !email || !key) return { state: "missing", data: null, updated: null };
-  try {
-    if (!/^\d+$/.test(id2)) throw Error("id");
-    let aud = "https://oauth2.googleapis.com/token", assertion = await new SignJWT({ scope: "https://www.googleapis.com/auth/analytics.readonly" }).setProtectedHeader({ alg: "RS256" }).setIssuer(email).setAudience(aud).setIssuedAt().setExpirationTime("5m").sign(await importPKCS8(key.replace(/\\n/g, `
-`), "RS256")), token = await post(aud, new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }));
-    if (!token.access_token) throw Error("oauth");
-    let specs = requests(range, now), reports = [], endpoint = "https://analyticsdata.googleapis.com/v1beta/properties/" + id2 + ":batchRunReports", core = specs.slice(0, 18).filter((_, i) => i !== 9);
-    for (let i = 0; i < core.length; i += 5) {
-      let result = await post(endpoint, JSON.stringify({ requests: core.slice(i, i + 5) }), token.access_token);
-      reports.push(...result.reports);
-    }
-    let state = "ok";
-    try {
-      let slotsReport = await post(endpoint, JSON.stringify({ requests: [specs[9]] }), token.access_token);
-      reports.splice(9, 0, slotsReport.reports[0]);
-    } catch (error) {
-      if (!(error instanceof Error) || error.message !== "invalid") throw error;
-      state = "partial", reports.splice(9, 0, { metadata: reports[0]?.metadata, rows: [] });
-    }
-    for (let group of [specs.slice(18, 21), specs.slice(21)])
-      try {
-        reports.push(...(await post(endpoint, JSON.stringify({ requests: group }), token.access_token)).reports);
-      } catch (e) {
-        if (!(e instanceof Error) || e.message !== "invalid") throw e;
-        state = "partial";
-        for (let _ of group) reports.push({ metadata: reports[0].metadata, rows: [] });
-      }
-    return { state, data: readReports(reports), updated: Date.now() };
-  } catch (error) {
-    return { state: error instanceof Error && error.message === "zone" ? "zone" : "failed", data: null, updated: null };
-  }
-}
-var cache = /* @__PURE__ */ new Map();
-function dashboard(range) {
-  let now = Date.now(), key = JSON.stringify(dates(range, now));
-  return cache.forEach((item, k) => {
-    item.until <= now && cache.delete(k);
-  }), cache.size >= 64 && !cache.has(key) && cache.delete(cache.keys().next().value), cache.has(key) || cache.set(key, { until: now + 3e5, value: load(range, now) }), cache.get(key).value;
-}
-
-// server/count36.ts
-import path from "node:path";
-
-// server/countStore37.ts
-import { createPool } from "mysql2/promise";
-import { z } from "zod";
-var slots2 = ["home_hero", "home_community", "header", "mobile_sticky", "article_end", "public_record", "footer"], page = z.enum(["home", "record", "detail", "list", "search"]), schema = z.union([
-  z.object({ name: z.literal("excluded"), page, slot: z.enum(["internal_test", "automation", "suspicious"]) }).strict(),
-  z.object({ name: z.literal("view"), page, slot: z.string().regex(/^(direct|search|referral|social|internal|unattributed|unclassified|google_search|google_paid|meta_unspecified|(?:instagram|facebook|threads|tiktok|youtube|line)_(?:paid|organic|unspecified))$/) }).strict(),
-  z.object({ name: z.enum(["line_click", "line_impression"]), page, slot: z.enum(slots2) }).strict()
-]), row = z.object({ day: z.string().date(), name: z.string(), page: z.string(), slot: z.string(), n: z.number().int().positive().safe() }).strict().refine(({ day: day2, n, ...event }) => schema.safeParse(event).success);
-function options(raw) {
-  let u = new URL(raw), database = u.pathname.slice(1), host = u.hostname, local = host === "127.0.0.1" && u.port === "33427" && /^lab_counts_[a-f0-9]{16}$/.test(database) && !process.env.RENDER;
-  if (u.protocol !== "mysql:" || u.search || u.hash || !u.username || !local && (!host.endsWith(".tidbcloud.com") || u.port !== "4000" || !/^qm_counts(_[a-z0-9]+)?$/.test(database) || !u.password || u.username.endsWith(".root") || u.username === "root")) throw Error("Invalid counter configuration");
-  return {
-    host,
-    port: Number(u.port),
-    database,
-    user: decodeURIComponent(u.username),
-    password: decodeURIComponent(u.password),
-    ssl: local ? void 0 : { rejectUnauthorized: !0, verifyIdentity: !0 },
-    connectionLimit: 3,
-    queueLimit: 30,
-    connectTimeout: 5e3,
-    supportBigNumbers: !0
-  };
-}
-var pool;
-function remote() {
-  if (process.env.QM_COUNT_URL) return pool ??= createPool(options(process.env.QM_COUNT_URL));
-  if (process.env.RENDER) throw Error("Persistent counters required");
-}
-var selectCounts = "SELECT day,name,page,slot,n FROM totals";
-
-// server/count36.ts
-var db;
-async function storage() {
-  let file = process.env.QM_COUNT_FILE;
-  if (!file || !path.isAbsolute(file) || path.resolve(file).startsWith(path.resolve(process.cwd()) + path.sep)) throw Error("private storage required");
-  let { DatabaseSync } = process.getBuiltinModule("node:sqlite");
-  if (!db) {
-    let conn = new DatabaseSync(file);
-    conn.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE IF NOT EXISTS totals(day TEXT, name TEXT, page TEXT, slot TEXT, n INTEGER, PRIMARY KEY(day,name,page,slot)) WITHOUT ROWID"), db = conn;
-  }
-  return db;
-}
-function counter(app2) {
-  let second = 0, count = 0, recent = /* @__PURE__ */ new Map();
-  app2.post("/api/count", (req, res, next) => {
-    res.set("Cache-Control", "private, no-store");
-    let now = Math.floor(Date.now() / 1e3);
-    second !== now && (second = now, count = 0);
-    let origin = req.get("origin");
-    if (req.originalUrl !== "/api/count" || req.get("cookie") || req.get("authorization") || req.get("sec-gpc") === "1" || req.get("dnt") === "1" || process.env.PUBLIC_READS_PAUSED === "1" || req.get("sec-fetch-site") !== "same-origin" || origin !== "https://qmaoball.com" && origin !== "http://127.0.0.1:" + process.env.PORT || !req.is("application/json") || !req.get("user-agent")) return res.status(204).end();
-    if (++count > 100) return res.status(429).end();
-    express.json({ limit: 256, inflate: !1 })(req, res, (err) => err ? res.status(400).end() : next());
-  }, async (req, res) => {
-    let result = schema.safeParse(req.body);
-    if (!result.success) return res.status(400).end();
-    let { name, page: page3, slot } = result.data, ua = req.get("user-agent"), eid = req.get("x-qm-event");
-    if (eid && !/^[a-f0-9-]{36}$/.test(eid)) return res.status(400).end();
-    if (eid) {
-      if (recent.has(eid)) return res.status(204).end();
-      for (recent.set(eid, Date.now()); recent.size; ) {
-        let k = recent.keys().next().value;
-        if (Date.now() - recent.get(k) < 6e4 && recent.size < 6e3) break;
-        recent.delete(k);
-      }
-    }
-    if (/bot|crawl|spider|preview|slurp|headless|facebookexternalhit|meta-external|lighthouse|playwright|puppeteer|uptimerobot|codex|chatgpt|monitoring|pingdom|telegrambot|line-poker/i.test(ua) || /prefetch|prerender/i.test(req.get("sec-purpose") || req.get("purpose") || "")) {
-      if (!eid) return res.status(204).end();
-      name = "excluded", slot = "suspicious";
-    }
-    if (process.env.RENDER && (!eid || req.get("origin") !== "https://qmaoball.com")) return res.status(204).end();
-    if (name !== "view" && name !== "excluded" && (slot.startsWith("home_") && page3 !== "home" || slot === "article_end" && page3 !== "detail" || slot === "public_record" && page3 !== "record")) return res.status(400).end();
-    try {
-      let sql2 = remote();
-      sql2 ? await sql2.execute("INSERT INTO totals(day,name,page,slot,n) VALUES (?,?,?,?,1) ON DUPLICATE KEY UPDATE n=n+1", [dates("today").startDate, name, page3, slot]) : (await storage()).prepare("INSERT INTO totals VALUES (?,?,?,?,1) ON CONFLICT(day,name,page,slot) DO UPDATE SET n=n+1").run(dates("today").startDate, name, page3, slot), res.status(204).end();
-    } catch {
-      eid && recent.delete(eid), res.status(503).end();
-    }
-  }), app2.use((req, res, next) => {
-    if (req.headers.cookie?.split(";").some((c) => c.trim().startsWith(COOKIE_NAME + "="))) {
-      let send = res.send.bind(res);
-      res.send = (body) => send(typeof body == "string" && body.startsWith("<") ? body.replace(/<script\b(?=[^>]*src="\/connect31\.js)/g, "<script data-internal") : body);
-    }
-    next();
-  });
-}
-async function summary(range) {
-  try {
-    let sql2 = remote(), { startDate, endDate } = dates(range), query = selectCounts + " WHERE day BETWEEN ? AND ? ORDER BY day", rows = sql2 ? (await sql2.execute(query, [startDate, endDate]))[0] : (await storage()).prepare(query).all(startDate, endDate), rank = (event, by, entries = !1) => {
-      let map = /* @__PURE__ */ new Map();
-      for (let r of rows) if (r.name === event && (!entries || r.slot !== "internal")) {
-        let k = by === "day" ? r.day.replaceAll("-", "") : r[by];
-        map.set(k, (map.get(k) || 0) + r.n);
-      }
-      return Array.from(map, ([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n);
-    }, quality = rank("excluded", "slot"), sources = rank("view", "slot", !0), daily = rank("view", "day", !0), lines = rank("line_click", "day"), total = (a) => a.reduce((sum, r) => sum + r.n, 0);
-    return { updated: Date.now(), quality, data: rows.some((r) => r.name !== "excluded") ? { daily, lines, sources, entries: total(sources), views: total(rank("view", "day")), clicks: total(lines), pages: rank("line_click", "page"), positions: slots2.map((label) => ({ label, shows: rank("line_impression", "slot").find((r) => r.label === label)?.n || 0, clicks: rank("line_click", "slot").find((r) => r.label === label)?.n || 0 })) } : null };
-  } catch {
-    return { updated: null, data: null, quality: [] };
-  }
-}
-
-// server/_core/static.ts
-import express2 from "express";
-import fs from "node:fs";
-import path2 from "node:path";
-
 // shared/Knowledge.tsx
 import { jsx, jsxs } from "react/jsx-runtime";
-var subjects = {
-  review: "\u8CFD\u5F8C\u6DF1\u5EA6\u6AA2\u8A0E",
-  metrics: "\u7C43\u7403\u9032\u968E\u6578\u64DA",
-  tactics: "\u7403\u968A\u653B\u9632\u5206\u6790",
-  injuries: "NBA \u50B7\u5175\u7814\u7A76\u5BA4",
-  bullpen: "\u6295\u624B\u8207\u725B\u68DA\u5206\u6790",
-  classroom: "\u7D50\u69CB\u5B78\u6559\u5BA4"
-};
 function Directory({ suffix = "" } = {}) {
   return /* @__PURE__ */ jsx("nav", { className: "ks-topics", "aria-label": "\u77E5\u8B58\u5C08\u6B04\u5206\u985E", children: Object.entries(subjects).map(([key, label]) => /* @__PURE__ */ jsxs("a", { href: "/articles/" + key + suffix, children: [
     label,
@@ -955,12 +664,21 @@ function Knowledge({ stories }) {
     ] }, story.path)) })
   ] });
 }
-
-// shared/Reader.tsx
-import React from "react";
+var subjects, init_Knowledge = __esm({
+  "shared/Knowledge.tsx"() {
+    "use strict";
+    subjects = {
+      review: "\u8CFD\u5F8C\u6DF1\u5EA6\u6AA2\u8A0E",
+      metrics: "\u7C43\u7403\u9032\u968E\u6578\u64DA",
+      tactics: "\u7403\u968A\u653B\u9632\u5206\u6790",
+      injuries: "NBA \u50B7\u5175\u7814\u7A76\u5BA4",
+      bullpen: "\u6295\u624B\u8207\u725B\u68DA\u5206\u6790",
+      classroom: "\u7D50\u69CB\u5B78\u6559\u5BA4"
+    };
+  }
+});
 
 // shared/reader/reader.mjs
-var clean = (s) => typeof s == "string" ? s.replace(/\s+/gu, " ").trim() : "", lengthOf = (s) => Array.from(s).length, dayPattern = /^\d{4}-\d{2}-\d{2}$/;
 function validDay(v) {
   if (typeof v != "string" || !dayPattern.test(v)) return !1;
   let t2 = Date.parse(v + "T00:00:00Z");
@@ -969,7 +687,6 @@ function validDay(v) {
 function taipeiDay(instant) {
   return typeof instant != "string" || !validDay(instant.slice(0, 10)) || !/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)$/i.test(instant) || !Number.isFinite(Date.parse(instant)) ? "" : new Date(Date.parse(instant) + 288e5).toISOString().slice(0, 10);
 }
-var publicPath = (path4) => typeof path4 == "string" && /^\/articles\/[pg]-[1-9]\d*$/.test(path4), recordPath = (path4) => publicPath(path4) && path4.startsWith("/articles/p-"), trusted = (r) => !!r && r.allowedByServer === !0 && r.published === !0 && r.isPublic === !0 && r.isTest === !1 && r.withdrawn === !1;
 function titleTokens(value) {
   return clean(value).normalize("NFKC").toLowerCase().replace(/[\s｜|:：·／/—–-]+/gu, "");
 }
@@ -1045,32 +762,39 @@ function feature(views2, nowISO) {
   let tw = taipeiDay(nowISO), v = views2.find((x) => !x.isNote && x.gameDay && x.gameDay === tw) || views2.find((x) => !x.isNote);
   return v ? { v, label: tw && tw === v.gameDay ? "\u4ECA\u65E5\u8CFD\u4E8B\u5206\u6790" : "\u6700\u8FD1\u7684\u516C\u958B\u5206\u6790" } : null;
 }
-var categories = [
-  ["", "\u5168\u90E8"],
-  ["nba", "NBA"],
-  ["mlb", "MLB"],
-  ["npb", "NPB"],
-  ["wnba", "WNBA"],
-  ["football", "\u8DB3\u7403"],
-  ["analysis", "\u7D9C\u5408\u5206\u6790"],
-  ["classroom", "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78\u6559\u5BA4"],
-  ["injuries", "NBA\u50B7\u5175\u7814\u7A76\u5BA4"],
-  ["tactics", "\u7403\u968A\u653B\u9632\u5206\u6790"],
-  ["bullpen", "\u68D2\u7403\u6295\u624B\u8207\u725B\u68DA\u7814\u7A76"],
-  ["review", "\u8CFD\u5F8C\u6AA2\u8A0E"],
-  ["metrics", "\u7C43\u7403\u9032\u968E\u6578\u64DA\u6559\u5B78"]
-];
 function availableTopics(counts = {}, active = "") {
   return categories.filter(([key]) => !key || key === active || counts?.[key] !== 0).map(([key, label]) => ({ key, label, path: key ? "/articles/" + key : "/articles", selected: key === active }));
 }
-var copy = {
-  about: "\u770B\u7C43\u7403\uFF0C\u53D4\u611B\u770B\u6559\u7DF4\u558A\u5B8C\u66AB\u505C\uFF0C\u7B2C\u4E00\u7403\u4EA4\u5230\u8AB0\u624B\u4E0A\u3002\u770B\u68D2\u7403\uFF0C\u6703\u591A\u7784\u4E00\u773C\u63DB\u6295\u7684\u6642\u5019\uFF0C\u58D8\u5305\u4E0A\u9084\u7AD9\u8457\u8AB0\u3002\u9019\u5169\u4EF6\u4E8B\uFF0C\u5149\u770B\u7D42\u5834\u6BD4\u6578\u90FD\u770B\u4E0D\u5230\u3002",
-  questions: [
-    ["\u7B2C\u4E00\u6B21\u4F86\uFF0C\u54EA\u4E9B\u5167\u5BB9\u53EF\u4EE5\u770B\uFF1F", "\u516C\u958B\u5206\u6790\u548C\u6230\u7E3E\u4E0D\u7528\u52A0\u597D\u53CB\u5C31\u80FD\u770B\u3002\u5148\u6311\u4E00\u5834\u4F60\u770B\u904E\u7684\u6BD4\u8CFD\u8B80\u539F\u6587\uFF0C\u518D\u5C0D\u7167\u8CFD\u679C\u3002\u53D4\u6703\u770B\u8CFD\u7A0B\u6C7A\u5B9A\u66F4\u65B0\u54EA\u4E9B\u5834\u6B21\uFF0C\u6703\u54E1\u53E6\u6709\u81E8\u5834\u88DC\u5145\u8207\u8FFD\u8E64\u3002\u52A0 LINE \u53EF\u4EE5\u8A62\u554F\u7D30\u7BC0\uFF0C\u7FA4\u7D44\u53EA\u958B\u653E\u7D66\u7B26\u5408\u8CC7\u683C\u7684\u5E73\u53F0\u6295\u6CE8\u6703\u54E1\u3002"],
-    ["\u516C\u958B\u6230\u7E3E\u600E\u9EBC\u7B97\uFF1F", "\u5F9E 2026 \u5E74 10 \u6708 1 \u65E5\u8D77\uFF0C\u4F9D\u53F0\u7063\u6BD4\u8CFD\u65E5\u5217\u51FA\u516C\u958B\u63A8\u85A6\u3002\u672A\u7D50\u7B97\u6703\u53E6\u5916\u6A19\u793A\uFF0C\u975E\u516C\u958B\u5167\u5BB9\u3001\u6E2C\u8A66\u7A3F\u3001\u77E5\u8B58\u6559\u5B78\u548C\u8CFD\u5F8C\u6AA2\u8A0E\u90FD\u4E0D\u8A08\u5165\u3002\u6709\u4E9B\u5834\u6B21\u53EA\u7559\u6230\u7E3E\uFF0C\u6C92\u6709\u8CFD\u524D\u539F\u6587\u3002\u6B77\u53F2\u7D50\u679C\u4E0D\u4FDD\u8B49\u672A\u4F86\u8868\u73FE\u3002"],
-    ["\u600E\u9EBC\u6838\u5C0D\u65E5\u671F\u3001\u4F86\u6E90\u8207\u66F4\u6B63\uFF1F", "\u6BD4\u8CFD\u65E5\u4EE5\u53F0\u7063\u6642\u9593\u70BA\u6E96\uFF0C\u767C\u8868\u65E5\u662F\u6587\u7AE0\u516C\u958B\u6642\u9593\uFF0C\u820A\u6587\u82E5\u53EA\u67E5\u5F97\u5230\u5EFA\u6A94\u65E5\u5C31\u6A19\u793A\u539F\u59CB\u5EFA\u6A94\u3002\u6BD4\u5206\u8207\u6578\u64DA\u67E5\u806F\u76DF\u7D00\u9304\uFF0C\u50B7\u5175\u8207\u51FA\u8CFD\u72C0\u614B\u67E5\u7403\u968A\u516C\u544A\u3002\u767C\u73FE\u51FA\u5165\uFF0C\u8ACB\u7528 LINE \u50B3\u6587\u7AE0\u7DB2\u5740\u548C\u6BB5\u843D\u7D66\u53D4\u3002\u66F4\u6B63\u6703\u8A3B\u660E\u65E5\u671F\u3001\u539F\u56E0\u8207\u4F86\u6E90\uFF0C\u8CFD\u5F8C\u6AA2\u8A0E\u53E6\u5916\u5BEB\u3002"]
-  ]
-};
+var clean, lengthOf, dayPattern, publicPath, recordPath, trusted, categories, copy, init_reader = __esm({
+  "shared/reader/reader.mjs"() {
+    "use strict";
+    clean = (s) => typeof s == "string" ? s.replace(/\s+/gu, " ").trim() : "", lengthOf = (s) => Array.from(s).length, dayPattern = /^\d{4}-\d{2}-\d{2}$/;
+    publicPath = (path4) => typeof path4 == "string" && /^\/articles\/[pg]-[1-9]\d*$/.test(path4), recordPath = (path4) => publicPath(path4) && path4.startsWith("/articles/p-"), trusted = (r) => !!r && r.allowedByServer === !0 && r.published === !0 && r.isPublic === !0 && r.isTest === !1 && r.withdrawn === !1;
+    categories = [
+      ["", "\u5168\u90E8"],
+      ["nba", "NBA"],
+      ["mlb", "MLB"],
+      ["npb", "NPB"],
+      ["wnba", "WNBA"],
+      ["football", "\u8DB3\u7403"],
+      ["analysis", "\u7D9C\u5408\u5206\u6790"],
+      ["classroom", "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78\u6559\u5BA4"],
+      ["injuries", "NBA\u50B7\u5175\u7814\u7A76\u5BA4"],
+      ["tactics", "\u7403\u968A\u653B\u9632\u5206\u6790"],
+      ["bullpen", "\u68D2\u7403\u6295\u624B\u8207\u725B\u68DA\u7814\u7A76"],
+      ["review", "\u8CFD\u5F8C\u6AA2\u8A0E"],
+      ["metrics", "\u7C43\u7403\u9032\u968E\u6578\u64DA\u6559\u5B78"]
+    ];
+    copy = {
+      about: "\u770B\u7C43\u7403\uFF0C\u53D4\u611B\u770B\u6559\u7DF4\u558A\u5B8C\u66AB\u505C\uFF0C\u7B2C\u4E00\u7403\u4EA4\u5230\u8AB0\u624B\u4E0A\u3002\u770B\u68D2\u7403\uFF0C\u6703\u591A\u7784\u4E00\u773C\u63DB\u6295\u7684\u6642\u5019\uFF0C\u58D8\u5305\u4E0A\u9084\u7AD9\u8457\u8AB0\u3002\u9019\u5169\u4EF6\u4E8B\uFF0C\u5149\u770B\u7D42\u5834\u6BD4\u6578\u90FD\u770B\u4E0D\u5230\u3002",
+      questions: [
+        ["\u7B2C\u4E00\u6B21\u4F86\uFF0C\u54EA\u4E9B\u5167\u5BB9\u53EF\u4EE5\u770B\uFF1F", "\u516C\u958B\u5206\u6790\u548C\u6230\u7E3E\u4E0D\u7528\u52A0\u597D\u53CB\u5C31\u80FD\u770B\u3002\u5148\u6311\u4E00\u5834\u4F60\u770B\u904E\u7684\u6BD4\u8CFD\u8B80\u539F\u6587\uFF0C\u518D\u5C0D\u7167\u8CFD\u679C\u3002\u53D4\u6703\u770B\u8CFD\u7A0B\u6C7A\u5B9A\u66F4\u65B0\u54EA\u4E9B\u5834\u6B21\uFF0C\u6703\u54E1\u53E6\u6709\u81E8\u5834\u88DC\u5145\u8207\u8FFD\u8E64\u3002\u52A0 LINE \u53EF\u4EE5\u8A62\u554F\u7D30\u7BC0\uFF0C\u7FA4\u7D44\u53EA\u958B\u653E\u7D66\u7B26\u5408\u8CC7\u683C\u7684\u5E73\u53F0\u6295\u6CE8\u6703\u54E1\u3002"],
+        ["\u516C\u958B\u6230\u7E3E\u600E\u9EBC\u7B97\uFF1F", "\u5F9E 2026 \u5E74 10 \u6708 1 \u65E5\u8D77\uFF0C\u4F9D\u53F0\u7063\u6BD4\u8CFD\u65E5\u5217\u51FA\u516C\u958B\u63A8\u85A6\u3002\u672A\u7D50\u7B97\u6703\u53E6\u5916\u6A19\u793A\uFF0C\u975E\u516C\u958B\u5167\u5BB9\u3001\u6E2C\u8A66\u7A3F\u3001\u77E5\u8B58\u6559\u5B78\u548C\u8CFD\u5F8C\u6AA2\u8A0E\u90FD\u4E0D\u8A08\u5165\u3002\u6709\u4E9B\u5834\u6B21\u53EA\u7559\u6230\u7E3E\uFF0C\u6C92\u6709\u8CFD\u524D\u539F\u6587\u3002\u6B77\u53F2\u7D50\u679C\u4E0D\u4FDD\u8B49\u672A\u4F86\u8868\u73FE\u3002"],
+        ["\u600E\u9EBC\u6838\u5C0D\u65E5\u671F\u3001\u4F86\u6E90\u8207\u66F4\u6B63\uFF1F", "\u6BD4\u8CFD\u65E5\u4EE5\u53F0\u7063\u6642\u9593\u70BA\u6E96\uFF0C\u767C\u8868\u65E5\u662F\u6587\u7AE0\u516C\u958B\u6642\u9593\uFF0C\u820A\u6587\u82E5\u53EA\u67E5\u5F97\u5230\u5EFA\u6A94\u65E5\u5C31\u6A19\u793A\u539F\u59CB\u5EFA\u6A94\u3002\u6BD4\u5206\u8207\u6578\u64DA\u67E5\u806F\u76DF\u7D00\u9304\uFF0C\u50B7\u5175\u8207\u51FA\u8CFD\u72C0\u614B\u67E5\u7403\u968A\u516C\u544A\u3002\u767C\u73FE\u51FA\u5165\uFF0C\u8ACB\u7528 LINE \u50B3\u6587\u7AE0\u7DB2\u5740\u548C\u6BB5\u843D\u7D66\u53D4\u3002\u66F4\u6B63\u6703\u8A3B\u660E\u65E5\u671F\u3001\u539F\u56E0\u8207\u4F86\u6E90\uFF0C\u8CFD\u5F8C\u6AA2\u8A0E\u53E6\u5916\u5BEB\u3002"]
+      ]
+    };
+  }
+});
 
 // shared/reader/views.mjs
 function views(h) {
@@ -1230,24 +954,35 @@ function views(h) {
   }
   return { Match: Match2, Lead: Lead2, Cards: Cards2, Topics: Topics2, Timeline: Timeline2, StoryHeading: StoryHeading2, Method: Method2, Contact: Contact2, RecordSource: RecordSource2, RecordFilters: RecordFilters2, RecordSummary, ReviewLink };
 }
+var init_views = __esm({
+  "shared/reader/views.mjs"() {
+    "use strict";
+    init_reader();
+  }
+});
 
 // shared/publicRecord.ts
-var RECORD_TITLE = "\u516C\u958B\u7D00\u9304\uFF5C\u6372\u6BDB\u53D4\u7684\u7D50\u69CB\u5B78", RECORD_DESCRIPTION = "\u4F9D\u65E5\u671F\u5B8C\u6574\u5217\u51FA\u516C\u958B\u63A8\u85A6\u7684\u5C0D\u6230\u3001\u65B9\u5411\u8207\u7D50\u679C\uFF0C\u904E\u8207\u6C92\u904E\u90FD\u4FDD\u7559\u3002", RECORD_HEADLINE = "\u6211\u5728\u6BCF\u4E00\u5F35\u63A8\u85A6\u88E1\u90FD\u6703\u5148\u5BEB\u660E\u300E\u9019\u5F35\u6703\u6B7B\u5728\u54EA\u300F\u3002", RECORD_LINE_URL = "https://line.me/ti/p/GAcasRER3a", RECORD_RESULTS = {
-  win: { label: "\u2705 \u904E", className: "border-emerald-400/30 bg-emerald-400/10 text-emerald-400" },
-  lose: { label: "\u274C \u6C92\u904E", className: "border-red-400/30 bg-red-400/10 text-red-400" },
-  push: { label: "\u2796 \u8D70\u6C34", className: "border-yellow-400/30 bg-yellow-400/10 text-yellow-400" },
-  pending: { label: "\u23F3 \u672A\u7D50\u7B97", className: "border-primary/30 bg-primary/10 text-primary" }
-};
 function sortPublicRecords(records) {
   return [...records].sort((a, b) => b.gameDate.localeCompare(a.gameDate));
 }
 function formatPublicRecordDate(gameDate) {
   return gameDate.replace(/-/g, ".");
 }
+var RECORD_TITLE, RECORD_DESCRIPTION, RECORD_HEADLINE, RECORD_LINE_URL, RECORD_RESULTS, init_publicRecord = __esm({
+  "shared/publicRecord.ts"() {
+    "use strict";
+    RECORD_TITLE = "\u516C\u958B\u7D00\u9304\uFF5C\u6372\u6BDB\u53D4\u7684\u7D50\u69CB\u5B78", RECORD_DESCRIPTION = "\u4F9D\u65E5\u671F\u5B8C\u6574\u5217\u51FA\u516C\u958B\u63A8\u85A6\u7684\u5C0D\u6230\u3001\u65B9\u5411\u8207\u7D50\u679C\uFF0C\u904E\u8207\u6C92\u904E\u90FD\u4FDD\u7559\u3002", RECORD_HEADLINE = "\u6211\u5728\u6BCF\u4E00\u5F35\u63A8\u85A6\u88E1\u90FD\u6703\u5148\u5BEB\u660E\u300E\u9019\u5F35\u6703\u6B7B\u5728\u54EA\u300F\u3002", RECORD_LINE_URL = "https://line.me/ti/p/GAcasRER3a", RECORD_RESULTS = {
+      win: { label: "\u2705 \u904E", className: "border-emerald-400/30 bg-emerald-400/10 text-emerald-400" },
+      lose: { label: "\u274C \u6C92\u904E", className: "border-red-400/30 bg-red-400/10 text-red-400" },
+      push: { label: "\u2796 \u8D70\u6C34", className: "border-yellow-400/30 bg-yellow-400/10 text-yellow-400" },
+      pending: { label: "\u23F3 \u672A\u7D50\u7B97", className: "border-primary/30 bg-primary/10 text-primary" }
+    };
+  }
+});
 
 // shared/Reader.tsx
+import React from "react";
 import { Fragment, jsx as jsx2, jsxs as jsxs2 } from "react/jsx-runtime";
-var { Match, Cards, Lead, Topics, StoryHeading, Timeline, Contact, Method, RecordFilters, RecordSource } = views(React.createElement);
 function LineMark() {
   return /* @__PURE__ */ jsx2("img", { width: "30", height: "30", src: "/LINE_Brand_icon.png", alt: "", decoding: "async", fetchPriority: "low" });
 }
@@ -1462,20 +1197,18 @@ function ArticleInvite({ kind }) {
     ] })
   ] });
 }
-
-// server/articles.tsx
-init_media20();
-init_desk();
+var Match, Cards, Lead, Topics, StoryHeading, Timeline, Contact, Method, RecordFilters, RecordSource, init_Reader = __esm({
+  "shared/Reader.tsx"() {
+    "use strict";
+    init_Knowledge();
+    init_views();
+    init_publicRecord();
+    ({ Match, Cards, Lead, Topics, StoryHeading, Timeline, Contact, Method, RecordFilters, RecordSource } = views(React.createElement));
+  }
+});
 
 // shared/Figures20.tsx
 import { jsx as jsx3, jsxs as jsxs3 } from "react/jsx-runtime";
-var boxes = {
-  "20261216_MIAMEM": ["\u71B1\u706B\u4F5C\u5BA2\u7070\u718A\uFF5C\u9010\u7BC0\u5F97\u5206", ["\u7B2C\u4E00\u7BC0", "\u7B2C\u4E8C\u7BC0", "\u7B2C\u4E09\u7BC0", "\u7B2C\u56DB\u7BC0", "\u7D42\u5834"], [["\u71B1\u706B", [36, 23, 16, 31, 106]], ["\u7070\u718A", [29, 28, 23, 33, 113]]], "\u7B2C\u4E09\u7BC0\u7070\u718A\u6DE8\u52DD 7 \u5206\uFF0C\u5F9E\u534A\u5834\u843D\u5F8C 2 \u5206\u8F49\u70BA\u9818\u5148 5 \u5206\u3002"],
-  "20261212_ORLPHI_book": ["\u9B54\u8853\u4F5C\u5BA2\u8CBB\u57CE\uFF5C\u9010\u7BC0\u5F97\u5206", ["\u7B2C\u4E00\u7BC0", "\u7B2C\u4E8C\u7BC0", "\u7B2C\u4E09\u7BC0", "\u7B2C\u56DB\u7BC0", "\u7D42\u5834"], [["\u9B54\u8853", [37, 31, 30, 20, 118]], ["76 \u4EBA", [25, 27, 30, 18, 100]]], "\u9B54\u8853\u534A\u5834\u9818\u5148 16 \u5206\uFF0C\u7B2C\u4E09\u7BC0\u5169\u968A\u5404\u5F97 30 \u5206\u3002"],
-  "20261215_SASCLE": ["\u99AC\u523A\u4F5C\u5BA2\u9A0E\u58EB\uFF5C\u4E8C\u6B21\u9032\u653B", ["\u4E8C\u6B21\u9032\u653B\u5F97\u5206", "\u5FEB\u653B\u5F97\u5206"], [["\u99AC\u523A", [18, 13]], ["\u9A0E\u58EB", [5, 7]]], "\u5169\u968A\u4E8C\u6B21\u9032\u653B\u5F97\u5206\u76F8\u5DEE 13 \u5206\u3002"],
-  "20261211_SASBOS_book": ["\u99AC\u523A\u8207\u585E\u723E\u63D0\u514B\uFF5C\u7403\u6B0A\u6BD4\u8F03", ["\u9032\u653B\u7C43\u677F", "\u51FA\u624B\u6B21\u6578", "\u4E8C\u6B21\u9032\u653B\u5F97\u5206"], [["\u99AC\u523A", [5, 79, 9]], ["\u585E\u723E\u63D0\u514B", [17, 98, 11]]], "\u7DA0\u8ECD\u591A\u6436 12 \u500B\u9032\u653B\u7C43\u677F\uFF0C\u591A\u4E86 19 \u6B21\u6295\u7C43\u51FA\u624B\u3002"],
-  "20261214_GSWMEM_book": ["\u52C7\u58EB\u4F5C\u5BA2\u7070\u718A\uFF5C\u653B\u9632\u5F97\u5206", ["\u7981\u5340\u5F97\u5206", "\u4E8C\u6B21\u9032\u653B\u5F97\u5206", "\u5FEB\u653B\u5F97\u5206"], [["\u52C7\u58EB", [40, 23, 10]], ["\u7070\u718A", [48, 25, 11]]], "\u7981\u5340\u5F97\u5206\u5DEE 8 \u5206\uFF0C\u5FEB\u653B\u5F97\u5206\u5DEE 3 \u5206\u3002"]
-};
 function Bars({ data: [title, labels, teams, note] }) {
   return /* @__PURE__ */ jsxs3("figure", { className: "box20", children: [
     /* @__PURE__ */ jsx3("figcaption", { children: title }),
@@ -1520,9 +1253,20 @@ function Graphic({ page: page3, body }) {
     /* @__PURE__ */ jsx3("small", { children: "\u99AC\u523A\u4EE5 117 \u6BD4 113 \u8D0F\u7403\u3002\u4ED6\u5728\u5834\u7684\u6642\u9593\u88E1\uFF0C\u7403\u968A\u7E3D\u5171\u5C11\u5F97 4 \u5206\u3002\u6578\u64DA\u898B\u4E0B\u65B9\u5B98\u65B9\u8A08\u5206\u8868\u3002" })
   ] }) : /* @__PURE__ */ jsx3(Bars, { data: boxes[key] });
 }
+var boxes, init_Figures20 = __esm({
+  "shared/Figures20.tsx"() {
+    "use strict";
+    boxes = {
+      "20261216_MIAMEM": ["\u71B1\u706B\u4F5C\u5BA2\u7070\u718A\uFF5C\u9010\u7BC0\u5F97\u5206", ["\u7B2C\u4E00\u7BC0", "\u7B2C\u4E8C\u7BC0", "\u7B2C\u4E09\u7BC0", "\u7B2C\u56DB\u7BC0", "\u7D42\u5834"], [["\u71B1\u706B", [36, 23, 16, 31, 106]], ["\u7070\u718A", [29, 28, 23, 33, 113]]], "\u7B2C\u4E09\u7BC0\u7070\u718A\u6DE8\u52DD 7 \u5206\uFF0C\u5F9E\u534A\u5834\u843D\u5F8C 2 \u5206\u8F49\u70BA\u9818\u5148 5 \u5206\u3002"],
+      "20261212_ORLPHI_book": ["\u9B54\u8853\u4F5C\u5BA2\u8CBB\u57CE\uFF5C\u9010\u7BC0\u5F97\u5206", ["\u7B2C\u4E00\u7BC0", "\u7B2C\u4E8C\u7BC0", "\u7B2C\u4E09\u7BC0", "\u7B2C\u56DB\u7BC0", "\u7D42\u5834"], [["\u9B54\u8853", [37, 31, 30, 20, 118]], ["76 \u4EBA", [25, 27, 30, 18, 100]]], "\u9B54\u8853\u534A\u5834\u9818\u5148 16 \u5206\uFF0C\u7B2C\u4E09\u7BC0\u5169\u968A\u5404\u5F97 30 \u5206\u3002"],
+      "20261215_SASCLE": ["\u99AC\u523A\u4F5C\u5BA2\u9A0E\u58EB\uFF5C\u4E8C\u6B21\u9032\u653B", ["\u4E8C\u6B21\u9032\u653B\u5F97\u5206", "\u5FEB\u653B\u5F97\u5206"], [["\u99AC\u523A", [18, 13]], ["\u9A0E\u58EB", [5, 7]]], "\u5169\u968A\u4E8C\u6B21\u9032\u653B\u5F97\u5206\u76F8\u5DEE 13 \u5206\u3002"],
+      "20261211_SASBOS_book": ["\u99AC\u523A\u8207\u585E\u723E\u63D0\u514B\uFF5C\u7403\u6B0A\u6BD4\u8F03", ["\u9032\u653B\u7C43\u677F", "\u51FA\u624B\u6B21\u6578", "\u4E8C\u6B21\u9032\u653B\u5F97\u5206"], [["\u99AC\u523A", [5, 79, 9]], ["\u585E\u723E\u63D0\u514B", [17, 98, 11]]], "\u7DA0\u8ECD\u591A\u6436 12 \u500B\u9032\u653B\u7C43\u677F\uFF0C\u591A\u4E86 19 \u6B21\u6295\u7C43\u51FA\u624B\u3002"],
+      "20261214_GSWMEM_book": ["\u52C7\u58EB\u4F5C\u5BA2\u7070\u718A\uFF5C\u653B\u9632\u5F97\u5206", ["\u7981\u5340\u5F97\u5206", "\u4E8C\u6B21\u9032\u653B\u5F97\u5206", "\u5FEB\u653B\u5F97\u5206"], [["\u52C7\u58EB", [40, 23, 10]], ["\u7070\u718A", [48, 25, 11]]], "\u7981\u5340\u5F97\u5206\u5DEE 8 \u5206\uFF0C\u5FEB\u653B\u5F97\u5206\u5DEE 3 \u5206\u3002"]
+    };
+  }
+});
 
 // shared/Visual20.tsx
-init_media20();
 import { jsx as jsx4, jsxs as jsxs4 } from "react/jsx-runtime";
 function Chart({ v }) {
   let { k, title, note, source, rows } = v;
@@ -1560,13 +1304,15 @@ function Source({ label, url }) {
     ] })
   ] }) }) });
 }
-
-// server/ReadingBody.tsx
-init_media20();
+var init_Visual20 = __esm({
+  "shared/Visual20.tsx"() {
+    "use strict";
+    init_media20();
+    init_Figures20();
+  }
+});
 
 // shared/chart20.ts
-init_media20();
-var types = ["\u50B7\u5175\u6642\u9593\u8EF8", "\u7403\u968A\u653B\u9632", "\u9032\u968E\u6578\u64DA", "\u9010\u7BC0\u6BD4\u5206", "\u6295\u624B\u8207\u725B\u68DA", "\u6559\u5B78\u6B65\u9A5F"];
 function parseChart(s) {
   try {
     let [kind, title, source, note, ...data] = s.trim().split(/\r?\n/), k = types.indexOf(kind.slice(4)), rows = data.map((l) => l.split(/[|｜\t]/).map((x) => x.trim()));
@@ -1585,81 +1331,66 @@ function chartsOK(text2) {
     return i >= 0 && !!parseChart("::: " + b.slice(0, i));
   });
 }
+var types, init_chart20 = __esm({
+  "shared/chart20.ts"() {
+    "use strict";
+    init_media20();
+    types = ["\u50B7\u5175\u6642\u9593\u8EF8", "\u7403\u968A\u653B\u9632", "\u9032\u968E\u6578\u64DA", "\u9010\u7BC0\u6BD4\u5206", "\u6295\u624B\u8207\u725B\u68DA", "\u6559\u5B78\u6B65\u9A5F"];
+  }
+});
 
 // shared/sources/captions.mjs
-var captions = [
-  ["https://qmaoball.com/articles/g-2", "\u540C\u5834\u539F\u6587\uFF5C12 \u6708 17 \u65E5\u71B1\u706B\u4F5C\u5BA2\u7070\u718A", "https://qmaoball.com/articles/p-8880002", "\u71B1\u706B\u4F5C\u5BA2\u7070\u718A\u30FB\u8CFD\u524D\u539F\u6587"],
-  ["https://qmaoball.com/articles/g-2", "NBA \u7D42\u5834\u8A08\u5206\u8868\uFF5C\u9010\u7BC0\u3001\u6295\u7C43\u3001\u72AF\u898F\u3001\u51FA\u8CFD", "https://statsdmz.nba.com/pdfs/20261216/20261216_MIAMEM.pdf#page=1", "NBA \u7D42\u5834\u8A08\u5206\u8868"],
-  ["https://qmaoball.com/articles/g-2", "NBA \u5B98\u7DB2\u8CFD\u5F8C\u6230\u5831\uFF5C\u672B\u7BC0 3:52 \u8207 3:43", "https://www.nba.com/game/0022600376", "NBA \u672B\u7BC0\u6230\u5831"],
-  ["https://qmaoball.com/articles/g-2", "\u71B1\u706B\u5B98\u65B9\u8CFD\u5F8C\u5206\u6790\uFF5C\u5340\u57DF\u9632\u5B88\u8207\u4E2D\u9593\u7A7A\u6A94", "https://www.nba.com/heat/news/coups-takeaways-paint-shutdown-memphis-coward-adebayo-edey", "\u71B1\u706B\u6230\u5831\u30FB\u5340\u57DF\u9632\u5B88"],
-  ["https://qmaoball.com/articles/g-2", "\u71B1\u706B\u5B98\u65B9\u7D42\u5834\u9801", "https://www.nba.com/heat/game/0022600376-heat-vs-grizzlies-memphis-tn-12-16-2026", "\u71B1\u706B\u5B98\u65B9\u7D42\u5834\u9801"],
-  ["https://qmaoball.com/articles/g-3", "\u56DE\u770B 12 \u6708 15 \u65E5\u8CBB\u57CE\u4F5C\u5BA2\u9B54\u8853\u7684\u516C\u958B\u8CFD\u524D\u539F\u6587", "https://qmaoball.com/articles/p-8820003", "\u8CBB\u57CE\u4F5C\u5BA2\u9B54\u8853\u30FB\u8CFD\u524D\u539F\u6587"],
-  ["https://qmaoball.com/articles/g-3", "NBA \u5B98\u65B9\u8A08\u5206\u8868\uFF5C\u9B54\u8853\u4F5C\u5BA2\u8CBB\u57CE\uFF0C\u9010\u7BC0\u5F97\u5206", "https://statsdmz.nba.com/pdfs/20261212/20261212_ORLPHI_book.pdf#page=1", "\u8CBB\u57CE\u5834\u30FBNBA \u9010\u7BC0\u5F97\u5206"],
-  ["https://qmaoball.com/articles/g-3", "76 \u4EBA\u5B98\u65B9\u6230\u5831\uFF5C\u8CBB\u57CE\u5834\u7D42\u5834", "https://www.nba.com/sixers/news/sixers-lose-to-magic-118-100", "\u8CBB\u57CE\u5834\u30FB76 \u4EBA\u6230\u5831"],
-  ["https://qmaoball.com/articles/g-3", "76 \u4EBA\u5B98\u65B9\u6230\u5831\uFF5C\u5967\u862D\u591A\u5834\u534A\u5834\u3001\u7B2C\u4E09\u7BC0\u8207\u7D42\u5834", "https://www.nba.com/sixers/news/sixers-fall-to-magic-drop-season-series-in-orlando", "\u5967\u862D\u591A\u5834\u30FB76 \u4EBA\u6230\u5831"],
-  ["https://qmaoball.com/articles/g-4", "12 \u6708 16 \u65E5\u99AC\u523A\u5C0D\u9A0E\u58EB\u8CFD\u524D\u539F\u6587", "https://qmaoball.com/articles/p-8850002", "\u99AC\u523A\u5C0D\u9A0E\u58EB\u30FB\u8CFD\u524D\u539F\u6587"],
-  ["https://qmaoball.com/articles/g-4", "12 \u6708 12 \u65E5 NBA \u76C3\u6C7A\u8CFD\u8CFD\u524D\u539F\u6587", "https://qmaoball.com/articles/p-8730002", "NBA \u76C3\u6C7A\u8CFD\u30FB\u8CFD\u524D\u539F\u6587"],
-  ["https://qmaoball.com/articles/g-4", "NBA \u5B98\u65B9\u8A08\u5206\u8868\uFF5C\u99AC\u523A\u4F5C\u5BA2\u9A0E\u58EB", "https://statsdmz.nba.com/pdfs/20261215/20261215_SASCLE.pdf#page=1", "\u99AC\u523A\u5C0D\u9A0E\u58EB\u30FB\u5B98\u65B9\u8A08\u5206\u8868"],
-  ["https://qmaoball.com/articles/g-4", "NBA \u76C3\u6C7A\u8CFD\uFF5C\u5168\u5834\u6578\u64DA", "https://statsdmz.nba.com/pdfs/20261211/20261211_SASBOS_book.pdf#page=1", "NBA \u76C3\u6C7A\u8CFD\u30FB\u5168\u5834\u6578\u64DA"],
-  ["https://qmaoball.com/articles/g-4", "NBA \u76C3\u6C7A\u8CFD\uFF5C\u7B2C\u4E09\u7BC0\u9010\u7403", "https://statsdmz.nba.com/pdfs/20261211/20261211_SASBOS_book.pdf#page=15", "NBA \u76C3\u6C7A\u8CFD\u30FB\u7B2C\u4E09\u7BC0\u9010\u7403"],
-  ["https://qmaoball.com/articles/g-4", "NBA \u6578\u64DA\u8FAD\u5178\uFF5CPlus-Minus", "https://www.nba.com/stats/help/glossary", "NBA \u6578\u64DA\u8FAD\u5178\u30FB\u6B63\u8CA0\u503C"],
-  ["https://qmaoball.com/articles/g-5", "\u56DE\u770B\u99AC\u523A\u5C0D\u585E\u723E\u63D0\u514B\u7684\u8CFD\u524D\u539F\u6587", "https://qmaoball.com/articles/p-8730002", "\u99AC\u523A\u5C0D\u585E\u723E\u63D0\u514B\u30FB\u8CFD\u524D\u539F\u6587"],
-  ["https://qmaoball.com/articles/g-5", "NBA \u5B98\u65B9\u8A08\u5206\u8868\uFF5C\u5168\u5834\u51FA\u624B\u3001\u7C43\u677F\u8207\u5718\u968A\u5931\u8AA4", "https://statsdmz.nba.com/pdfs/20261211/20261211_SASBOS_book.pdf#page=1", "NBA \u76C3\u6C7A\u8CFD\u30FB\u5B98\u65B9\u8A08\u5206\u8868"],
-  ["https://qmaoball.com/articles/g-5", "\u7B2C\u4E8C\u7BC0\u9010\u7403\uFF5CTatum \u7684\u5169\u6B21\u51FA\u624B", "https://statsdmz.nba.com/pdfs/20261211/20261211_SASBOS_book.pdf#page=11", "\u7B2C\u4E8C\u7BC0\u9010\u7403\u30FBTatum \u5169\u6B21\u51FA\u624B"],
-  ["https://qmaoball.com/articles/g-5", "\u7B2C\u56DB\u7BC0\u9010\u7403\uFF5C\u7D42\u5834\u524D 56.4 \u79D2", "https://statsdmz.nba.com/pdfs/20261211/20261211_SASBOS_book.pdf#page=18", "\u7B2C\u56DB\u7BC0\u9010\u7403\u30FB\u6700\u5F8C 56.4 \u79D2"],
-  ["https://qmaoball.com/articles/g-5", "\u585E\u723E\u63D0\u514B\u5B98\u65B9\u6C7A\u8CFD\u6230\u5831", "https://www.nba.com/celtics/news/game-recap-keys-20261211-sasbos", "\u585E\u723E\u63D0\u514B\u6C7A\u8CFD\u6230\u5831"],
-  ["https://qmaoball.com/articles/g-5", "NBA \u6578\u64DA\u8FAD\u5178\uFF5CPoss", "https://www.nba.com/stats/help/glossary", "NBA \u6578\u64DA\u8FAD\u5178\u30FB\u56DE\u5408\u6578"],
-  ["https://qmaoball.com/articles/g-6", "\u5EF6\u4F38\u95B1\u8B80\uFF5C\u4E0B\u4E00\u5834\u71B1\u706B\u5C0D\u7070\u718A\u7684\u539F\u6587\u4E5F\u8AC7\u5230 Jerome \u7F3A\u9663", "https://qmaoball.com/articles/p-8880002", "\u5EF6\u4F38\u95B1\u8B80\u30FB\u71B1\u706B\u5C0D\u7070\u718A"],
-  ["https://qmaoball.com/articles/g-6", "NBA \u5B98\u65B9\u8A08\u5206\u8868\uFF5C\u52C7\u58EB\u4F5C\u5BA2\u7070\u718A", "https://statsdmz.nba.com/pdfs/20261214/20261214_GSWMEM_book.pdf#page=1", "\u52C7\u58EB\u5C0D\u7070\u718A\u30FB\u5B98\u65B9\u8A08\u5206\u8868"],
-  ["https://qmaoball.com/articles/g-6", "NBA \u7B2C\u56DB\u7BC0\u9010\u7403\uFF5C\u66AB\u505C\u3001\u63DB\u4EBA\u8207\u6700\u5F8C 12.5 \u79D2", "https://statsdmz.nba.com/pdfs/20261214/20261214_GSWMEM_book.pdf#page=18", "\u7B2C\u56DB\u7BC0\u9010\u7403\u30FB\u6700\u5F8C 12.5 \u79D2"],
-  ["https://qmaoball.com/articles/g-6", "\u7070\u718A\u5B98\u65B9\u8CFD\u5F8C\u5831\u5C0E\uFF5CCoward \u7684\u51FA\u624B\u8207\u5F97\u5206", "https://www.nba.com/grizzlies/news/grizzlies-defeat-warriors-behind-cedric-cowards-career-high-44-points", "\u7070\u718A\u6230\u5831\u30FBCoward \u7684\u51FA\u624B"],
-  ["https://qmaoball.com/articles/g-6", "NBA \u7576\u65E5\u50B7\u5175\u5831\u544A\uFF5C\u7B2C 3 \u9801\uFF0CJerome \u5217 Out", "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-14_12_45PM.pdf#page=3", "NBA \u50B7\u5175\u5831\u544A\u30FBJerome \u7F3A\u9663"],
-  ["https://qmaoball.com/articles/g-7", "\u5EF6\u4F38\u95B1\u8B80\uFF5C\u91C0\u9152\u4EBA\u5C0D\u5149\u8292\uFF0C\u5148\u767C\u8207\u725B\u68DA\u89D2\u8272\u7684\u5207\u63DB", "https://qmaoball.com/articles/p-7560001", "\u5EF6\u4F38\u95B1\u8B80\u30FB\u91C0\u9152\u4EBA\u5C0D\u5149\u8292"],
-  ["https://qmaoball.com/articles/g-7", "MLB \u540D\u8A5E\u8868\uFF5C\u63A5\u624B\u8DD1\u8005 IR", "https://www.mlb.com/glossary/standard-stats/inherited-runner", "MLB \u63A5\u624B\u8DD1\u8005\uFF08IR\uFF09"],
-  ["https://qmaoball.com/articles/g-7", "MLB \u540D\u8A5E\u8868\uFF5C\u81EA\u8CAC\u5206 ER", "https://www.mlb.com/glossary/standard-stats/earned-run", "MLB \u81EA\u8CAC\u5206\uFF08ER\uFF09"],
-  ["https://qmaoball.com/articles/g-7", "MLB \u540D\u8A5E\u8868\uFF5C\u6295\u7403\u5C40\u6578 IP", "https://www.mlb.com/glossary/standard-stats/innings-pitched", "MLB \u6295\u7403\u5C40\u6578\uFF08IP\uFF09"],
-  ["https://qmaoball.com/articles/g-1", "\u5EF6\u4F38\u95B1\u8B80\uFF5C\u99AC\u523A\u5C0D\u585E\u723E\u63D0\u514B\u7684\u516C\u958B\u8CFD\u524D\u539F\u6587", "https://qmaoball.com/articles/p-8730002", "\u5EF6\u4F38\u95B1\u8B80\u30FB\u99AC\u523A\u5C0D\u585E\u723E\u63D0\u514B"],
-  ["https://qmaoball.com/articles/g-1", "NBA \u6578\u64DA\u8FAD\u5178\uFF5CEffective Field Goal Percentage \u7684\u5B9A\u7FA9\u53CA\u516C\u5F0F", "https://www.nba.com/stats/help/glossary", "NBA \u6709\u6548\u547D\u4E2D\u7387\uFF08eFG%\uFF09"],
-  ["https://qmaoball.com/articles/g-8", "\u540C\u5834\u539F\u6587\uFF5C12 \u6708 16 \u65E5\u99AC\u523A\u4F5C\u5BA2\u9A0E\u58EB", "https://qmaoball.com/articles/p-8850002", "\u99AC\u523A\u5C0D\u9A0E\u58EB\u30FB\u8CFD\u524D\u539F\u6587"],
-  ["https://qmaoball.com/articles/g-8", "NBA \u898F\u5247\u7B2C 7 \u689D II\u3001IV \u7BC0", "https://official.nba.com/rule-no-7-24-second-clock/", "NBA \u898F\u5247\u7B2C 7 \u689D\u30FB\u7B2C II\u3001IV \u7BC0"],
-  ["https://qmaoball.com/articles/g-8", "NBA \u806F\u76DF\u898F\u5247\u8B8A\u66F4\u516C\u544A", "https://www.nba.com/news/nba-board-governors-approves-rule-changes", "NBA \u898F\u5247\u8B8A\u66F4\u516C\u544A"],
-  ["https://qmaoball.com/articles/g-8", "NBA \u6578\u64DA\u8FAD\u5178\uFF5CPoss", "https://www.nba.com/stats/help/glossary", "NBA \u6578\u64DA\u8FAD\u5178\u30FB\u56DE\u5408\u6578"],
-  ["https://qmaoball.com/articles/g-8", "\u99AC\u523A\u5C0D\u9A0E\u58EB\u5B98\u65B9\u8A08\u5206\u8868", "https://statsdmz.nba.com/pdfs/20261215/20261215_SASCLE.pdf#page=1", "\u99AC\u523A\u5C0D\u9A0E\u58EB\u30FB\u5B98\u65B9\u8A08\u5206\u8868"]
-], postReports = [
-  ["NBA \u50B7\u5175\u5831\u544A\uFF5C\u53F0\u7063 07:45 \u7B2C 6 \u9801", "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-16_06_45PM.pdf#page=6", "07:45", "\u51FA\u8CFD\u6210\u7591", "Questionable"],
-  ["NBA \u50B7\u5175\u5831\u544A\uFF5C\u53F0\u7063 08:00 \u7B2C 6 \u9801", "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-16_07_00PM.pdf#page=6", "08:00", "\u6539\u5217\u7F3A\u9663", "Out"],
-  ["NBA \u50B7\u5175\u5831\u544A\uFF5C\u53F0\u7063 08:15 \u7B2C 6 \u9801", "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-16_07_15PM.pdf#page=6", "08:15", "\u4ECD\u5217\u7F3A\u9663", "Out"],
-  ["NBA \u50B7\u5175\u5831\u544A\uFF5C\u53F0\u7063 08:45 \u7B2C 6 \u9801", "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-16_07_45PM.pdf#page=6", "08:45", "\u4ECD\u5217\u7F3A\u9663", "Out"]
-];
+var captions, postReports, init_captions = __esm({
+  "shared/sources/captions.mjs"() {
+    "use strict";
+    captions = [
+      ["https://qmaoball.com/articles/g-2", "\u540C\u5834\u539F\u6587\uFF5C12 \u6708 17 \u65E5\u71B1\u706B\u4F5C\u5BA2\u7070\u718A", "https://qmaoball.com/articles/p-8880002", "\u71B1\u706B\u4F5C\u5BA2\u7070\u718A\u30FB\u8CFD\u524D\u539F\u6587"],
+      ["https://qmaoball.com/articles/g-2", "NBA \u7D42\u5834\u8A08\u5206\u8868\uFF5C\u9010\u7BC0\u3001\u6295\u7C43\u3001\u72AF\u898F\u3001\u51FA\u8CFD", "https://statsdmz.nba.com/pdfs/20261216/20261216_MIAMEM.pdf#page=1", "NBA \u7D42\u5834\u8A08\u5206\u8868"],
+      ["https://qmaoball.com/articles/g-2", "NBA \u5B98\u7DB2\u8CFD\u5F8C\u6230\u5831\uFF5C\u672B\u7BC0 3:52 \u8207 3:43", "https://www.nba.com/game/0022600376", "NBA \u672B\u7BC0\u6230\u5831"],
+      ["https://qmaoball.com/articles/g-2", "\u71B1\u706B\u5B98\u65B9\u8CFD\u5F8C\u5206\u6790\uFF5C\u5340\u57DF\u9632\u5B88\u8207\u4E2D\u9593\u7A7A\u6A94", "https://www.nba.com/heat/news/coups-takeaways-paint-shutdown-memphis-coward-adebayo-edey", "\u71B1\u706B\u6230\u5831\u30FB\u5340\u57DF\u9632\u5B88"],
+      ["https://qmaoball.com/articles/g-2", "\u71B1\u706B\u5B98\u65B9\u7D42\u5834\u9801", "https://www.nba.com/heat/game/0022600376-heat-vs-grizzlies-memphis-tn-12-16-2026", "\u71B1\u706B\u5B98\u65B9\u7D42\u5834\u9801"],
+      ["https://qmaoball.com/articles/g-3", "\u56DE\u770B 12 \u6708 15 \u65E5\u8CBB\u57CE\u4F5C\u5BA2\u9B54\u8853\u7684\u516C\u958B\u8CFD\u524D\u539F\u6587", "https://qmaoball.com/articles/p-8820003", "\u8CBB\u57CE\u4F5C\u5BA2\u9B54\u8853\u30FB\u8CFD\u524D\u539F\u6587"],
+      ["https://qmaoball.com/articles/g-3", "NBA \u5B98\u65B9\u8A08\u5206\u8868\uFF5C\u9B54\u8853\u4F5C\u5BA2\u8CBB\u57CE\uFF0C\u9010\u7BC0\u5F97\u5206", "https://statsdmz.nba.com/pdfs/20261212/20261212_ORLPHI_book.pdf#page=1", "\u8CBB\u57CE\u5834\u30FBNBA \u9010\u7BC0\u5F97\u5206"],
+      ["https://qmaoball.com/articles/g-3", "76 \u4EBA\u5B98\u65B9\u6230\u5831\uFF5C\u8CBB\u57CE\u5834\u7D42\u5834", "https://www.nba.com/sixers/news/sixers-lose-to-magic-118-100", "\u8CBB\u57CE\u5834\u30FB76 \u4EBA\u6230\u5831"],
+      ["https://qmaoball.com/articles/g-3", "76 \u4EBA\u5B98\u65B9\u6230\u5831\uFF5C\u5967\u862D\u591A\u5834\u534A\u5834\u3001\u7B2C\u4E09\u7BC0\u8207\u7D42\u5834", "https://www.nba.com/sixers/news/sixers-fall-to-magic-drop-season-series-in-orlando", "\u5967\u862D\u591A\u5834\u30FB76 \u4EBA\u6230\u5831"],
+      ["https://qmaoball.com/articles/g-4", "12 \u6708 16 \u65E5\u99AC\u523A\u5C0D\u9A0E\u58EB\u8CFD\u524D\u539F\u6587", "https://qmaoball.com/articles/p-8850002", "\u99AC\u523A\u5C0D\u9A0E\u58EB\u30FB\u8CFD\u524D\u539F\u6587"],
+      ["https://qmaoball.com/articles/g-4", "12 \u6708 12 \u65E5 NBA \u76C3\u6C7A\u8CFD\u8CFD\u524D\u539F\u6587", "https://qmaoball.com/articles/p-8730002", "NBA \u76C3\u6C7A\u8CFD\u30FB\u8CFD\u524D\u539F\u6587"],
+      ["https://qmaoball.com/articles/g-4", "NBA \u5B98\u65B9\u8A08\u5206\u8868\uFF5C\u99AC\u523A\u4F5C\u5BA2\u9A0E\u58EB", "https://statsdmz.nba.com/pdfs/20261215/20261215_SASCLE.pdf#page=1", "\u99AC\u523A\u5C0D\u9A0E\u58EB\u30FB\u5B98\u65B9\u8A08\u5206\u8868"],
+      ["https://qmaoball.com/articles/g-4", "NBA \u76C3\u6C7A\u8CFD\uFF5C\u5168\u5834\u6578\u64DA", "https://statsdmz.nba.com/pdfs/20261211/20261211_SASBOS_book.pdf#page=1", "NBA \u76C3\u6C7A\u8CFD\u30FB\u5168\u5834\u6578\u64DA"],
+      ["https://qmaoball.com/articles/g-4", "NBA \u76C3\u6C7A\u8CFD\uFF5C\u7B2C\u4E09\u7BC0\u9010\u7403", "https://statsdmz.nba.com/pdfs/20261211/20261211_SASBOS_book.pdf#page=15", "NBA \u76C3\u6C7A\u8CFD\u30FB\u7B2C\u4E09\u7BC0\u9010\u7403"],
+      ["https://qmaoball.com/articles/g-4", "NBA \u6578\u64DA\u8FAD\u5178\uFF5CPlus-Minus", "https://www.nba.com/stats/help/glossary", "NBA \u6578\u64DA\u8FAD\u5178\u30FB\u6B63\u8CA0\u503C"],
+      ["https://qmaoball.com/articles/g-5", "\u56DE\u770B\u99AC\u523A\u5C0D\u585E\u723E\u63D0\u514B\u7684\u8CFD\u524D\u539F\u6587", "https://qmaoball.com/articles/p-8730002", "\u99AC\u523A\u5C0D\u585E\u723E\u63D0\u514B\u30FB\u8CFD\u524D\u539F\u6587"],
+      ["https://qmaoball.com/articles/g-5", "NBA \u5B98\u65B9\u8A08\u5206\u8868\uFF5C\u5168\u5834\u51FA\u624B\u3001\u7C43\u677F\u8207\u5718\u968A\u5931\u8AA4", "https://statsdmz.nba.com/pdfs/20261211/20261211_SASBOS_book.pdf#page=1", "NBA \u76C3\u6C7A\u8CFD\u30FB\u5B98\u65B9\u8A08\u5206\u8868"],
+      ["https://qmaoball.com/articles/g-5", "\u7B2C\u4E8C\u7BC0\u9010\u7403\uFF5CTatum \u7684\u5169\u6B21\u51FA\u624B", "https://statsdmz.nba.com/pdfs/20261211/20261211_SASBOS_book.pdf#page=11", "\u7B2C\u4E8C\u7BC0\u9010\u7403\u30FBTatum \u5169\u6B21\u51FA\u624B"],
+      ["https://qmaoball.com/articles/g-5", "\u7B2C\u56DB\u7BC0\u9010\u7403\uFF5C\u7D42\u5834\u524D 56.4 \u79D2", "https://statsdmz.nba.com/pdfs/20261211/20261211_SASBOS_book.pdf#page=18", "\u7B2C\u56DB\u7BC0\u9010\u7403\u30FB\u6700\u5F8C 56.4 \u79D2"],
+      ["https://qmaoball.com/articles/g-5", "\u585E\u723E\u63D0\u514B\u5B98\u65B9\u6C7A\u8CFD\u6230\u5831", "https://www.nba.com/celtics/news/game-recap-keys-20261211-sasbos", "\u585E\u723E\u63D0\u514B\u6C7A\u8CFD\u6230\u5831"],
+      ["https://qmaoball.com/articles/g-5", "NBA \u6578\u64DA\u8FAD\u5178\uFF5CPoss", "https://www.nba.com/stats/help/glossary", "NBA \u6578\u64DA\u8FAD\u5178\u30FB\u56DE\u5408\u6578"],
+      ["https://qmaoball.com/articles/g-6", "\u5EF6\u4F38\u95B1\u8B80\uFF5C\u4E0B\u4E00\u5834\u71B1\u706B\u5C0D\u7070\u718A\u7684\u539F\u6587\u4E5F\u8AC7\u5230 Jerome \u7F3A\u9663", "https://qmaoball.com/articles/p-8880002", "\u5EF6\u4F38\u95B1\u8B80\u30FB\u71B1\u706B\u5C0D\u7070\u718A"],
+      ["https://qmaoball.com/articles/g-6", "NBA \u5B98\u65B9\u8A08\u5206\u8868\uFF5C\u52C7\u58EB\u4F5C\u5BA2\u7070\u718A", "https://statsdmz.nba.com/pdfs/20261214/20261214_GSWMEM_book.pdf#page=1", "\u52C7\u58EB\u5C0D\u7070\u718A\u30FB\u5B98\u65B9\u8A08\u5206\u8868"],
+      ["https://qmaoball.com/articles/g-6", "NBA \u7B2C\u56DB\u7BC0\u9010\u7403\uFF5C\u66AB\u505C\u3001\u63DB\u4EBA\u8207\u6700\u5F8C 12.5 \u79D2", "https://statsdmz.nba.com/pdfs/20261214/20261214_GSWMEM_book.pdf#page=18", "\u7B2C\u56DB\u7BC0\u9010\u7403\u30FB\u6700\u5F8C 12.5 \u79D2"],
+      ["https://qmaoball.com/articles/g-6", "\u7070\u718A\u5B98\u65B9\u8CFD\u5F8C\u5831\u5C0E\uFF5CCoward \u7684\u51FA\u624B\u8207\u5F97\u5206", "https://www.nba.com/grizzlies/news/grizzlies-defeat-warriors-behind-cedric-cowards-career-high-44-points", "\u7070\u718A\u6230\u5831\u30FBCoward \u7684\u51FA\u624B"],
+      ["https://qmaoball.com/articles/g-6", "NBA \u7576\u65E5\u50B7\u5175\u5831\u544A\uFF5C\u7B2C 3 \u9801\uFF0CJerome \u5217 Out", "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-14_12_45PM.pdf#page=3", "NBA \u50B7\u5175\u5831\u544A\u30FBJerome \u7F3A\u9663"],
+      ["https://qmaoball.com/articles/g-7", "\u5EF6\u4F38\u95B1\u8B80\uFF5C\u91C0\u9152\u4EBA\u5C0D\u5149\u8292\uFF0C\u5148\u767C\u8207\u725B\u68DA\u89D2\u8272\u7684\u5207\u63DB", "https://qmaoball.com/articles/p-7560001", "\u5EF6\u4F38\u95B1\u8B80\u30FB\u91C0\u9152\u4EBA\u5C0D\u5149\u8292"],
+      ["https://qmaoball.com/articles/g-7", "MLB \u540D\u8A5E\u8868\uFF5C\u63A5\u624B\u8DD1\u8005 IR", "https://www.mlb.com/glossary/standard-stats/inherited-runner", "MLB \u63A5\u624B\u8DD1\u8005\uFF08IR\uFF09"],
+      ["https://qmaoball.com/articles/g-7", "MLB \u540D\u8A5E\u8868\uFF5C\u81EA\u8CAC\u5206 ER", "https://www.mlb.com/glossary/standard-stats/earned-run", "MLB \u81EA\u8CAC\u5206\uFF08ER\uFF09"],
+      ["https://qmaoball.com/articles/g-7", "MLB \u540D\u8A5E\u8868\uFF5C\u6295\u7403\u5C40\u6578 IP", "https://www.mlb.com/glossary/standard-stats/innings-pitched", "MLB \u6295\u7403\u5C40\u6578\uFF08IP\uFF09"],
+      ["https://qmaoball.com/articles/g-1", "\u5EF6\u4F38\u95B1\u8B80\uFF5C\u99AC\u523A\u5C0D\u585E\u723E\u63D0\u514B\u7684\u516C\u958B\u8CFD\u524D\u539F\u6587", "https://qmaoball.com/articles/p-8730002", "\u5EF6\u4F38\u95B1\u8B80\u30FB\u99AC\u523A\u5C0D\u585E\u723E\u63D0\u514B"],
+      ["https://qmaoball.com/articles/g-1", "NBA \u6578\u64DA\u8FAD\u5178\uFF5CEffective Field Goal Percentage \u7684\u5B9A\u7FA9\u53CA\u516C\u5F0F", "https://www.nba.com/stats/help/glossary", "NBA \u6709\u6548\u547D\u4E2D\u7387\uFF08eFG%\uFF09"],
+      ["https://qmaoball.com/articles/g-8", "\u540C\u5834\u539F\u6587\uFF5C12 \u6708 16 \u65E5\u99AC\u523A\u4F5C\u5BA2\u9A0E\u58EB", "https://qmaoball.com/articles/p-8850002", "\u99AC\u523A\u5C0D\u9A0E\u58EB\u30FB\u8CFD\u524D\u539F\u6587"],
+      ["https://qmaoball.com/articles/g-8", "NBA \u898F\u5247\u7B2C 7 \u689D II\u3001IV \u7BC0", "https://official.nba.com/rule-no-7-24-second-clock/", "NBA \u898F\u5247\u7B2C 7 \u689D\u30FB\u7B2C II\u3001IV \u7BC0"],
+      ["https://qmaoball.com/articles/g-8", "NBA \u806F\u76DF\u898F\u5247\u8B8A\u66F4\u516C\u544A", "https://www.nba.com/news/nba-board-governors-approves-rule-changes", "NBA \u898F\u5247\u8B8A\u66F4\u516C\u544A"],
+      ["https://qmaoball.com/articles/g-8", "NBA \u6578\u64DA\u8FAD\u5178\uFF5CPoss", "https://www.nba.com/stats/help/glossary", "NBA \u6578\u64DA\u8FAD\u5178\u30FB\u56DE\u5408\u6578"],
+      ["https://qmaoball.com/articles/g-8", "\u99AC\u523A\u5C0D\u9A0E\u58EB\u5B98\u65B9\u8A08\u5206\u8868", "https://statsdmz.nba.com/pdfs/20261215/20261215_SASCLE.pdf#page=1", "\u99AC\u523A\u5C0D\u9A0E\u58EB\u30FB\u5B98\u65B9\u8A08\u5206\u8868"]
+    ], postReports = [
+      ["NBA \u50B7\u5175\u5831\u544A\uFF5C\u53F0\u7063 07:45 \u7B2C 6 \u9801", "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-16_06_45PM.pdf#page=6", "07:45", "\u51FA\u8CFD\u6210\u7591", "Questionable"],
+      ["NBA \u50B7\u5175\u5831\u544A\uFF5C\u53F0\u7063 08:00 \u7B2C 6 \u9801", "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-16_07_00PM.pdf#page=6", "08:00", "\u6539\u5217\u7F3A\u9663", "Out"],
+      ["NBA \u50B7\u5175\u5831\u544A\uFF5C\u53F0\u7063 08:15 \u7B2C 6 \u9801", "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-16_07_15PM.pdf#page=6", "08:15", "\u4ECD\u5217\u7F3A\u9663", "Out"],
+      ["NBA \u50B7\u5175\u5831\u544A\uFF5C\u53F0\u7063 08:45 \u7B2C 6 \u9801", "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-16_07_45PM.pdf#page=6", "08:45", "\u4ECD\u5217\u7F3A\u9663", "Out"]
+    ];
+  }
+});
 
 // shared/sources/sources.mjs
-var articleURL = /^https:\/\/qmaoball\.com\/articles\/g-(?:new|[1-9][0-9]*)$/, stamp = /^資料查核時間｜[^<>\r\n]{1,100}$/u, safeText = (s) => typeof s == "string" && s.trim() === s && s.length > 0 && s.length <= 180 && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069<>]/u.test(s) && !/https?:|www\./i.test(s), escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"), id = (page3, label, url) => JSON.stringify([label, url]), titles = new Map(captions.map(([page3, label, url, short]) => [id(page3, label, url), short])), linkAttrs = 'target="_blank" rel="noopener noreferrer"', isSupported = (value) => {
-  if (typeof value != "string" || value.length > 800 || !/^https:\/\/[a-z0-9.-]+\/[a-zA-Z0-9_./-]+(?:#page=[1-9][0-9]{0,2})?$/.test(value)) return !1;
-  let target;
-  try {
-    target = new URL(value);
-  } catch {
-    return !1;
-  }
-  if (target.href !== value || target.pathname.includes("//")) return !1;
-  let { hostname, pathname: p, hash } = target;
-  switch (hostname) {
-    case "qmaoball.com":
-      return !hash && /^\/articles\/[pg]-[1-9][0-9]*$/.test(p);
-    case "www.nba.com":
-      return !hash && /^\/(?:game|news|stats\/help|[a-z]+\/(?:game|news))\//.test(p);
-    case "official.nba.com":
-      return !hash && /^\/rule-no-[0-9]+-[a-z0-9-]+\/?$/.test(p);
-    case "www.mlb.com":
-      return !hash && p.startsWith("/glossary/");
-    case "ak-static.cms.nba.com":
-      return /^\/referee\/injury\/Injury-Report_\d{4}-\d{2}-\d{2}_\d{2}_\d{2}[AP]M\.pdf$/.test(p);
-    case "statsdmz.nba.com":
-      return /^\/pdfs\/\d{8}\/\d{8}_[A-Z]{4,8}(?:_book)?\.pdf$/.test(p);
-    default:
-      return !1;
-  }
-};
 function normalize(input) {
   if (!input || typeof input.publicPage != "string" || !articleURL.test(input.publicPage) || !safeText(input.checked) || !stamp.test(input.checked) || !Array.isArray(input.source) || !input.source.length || input.source.length > 64) return null;
   let rows = [];
@@ -1690,6 +1421,39 @@ function renderSources(input) {
   let { publicPage, checked, source } = safe, reports = source.filter((v) => v.url.startsWith("https://ak-static.cms.nba.com/")), hasFullSeries = reports.length === 4 && postReports.every(([label, url]) => reports.filter((row2) => row2.url === url && row2.label === label).length === 1), rest = hasFullSeries ? source.filter((v) => !reports.includes(v)) : source, buttons = rest.length ? '<ul class="qs-links">' + rest.map((row2) => sourceButton(publicPage, row2)).join("") + "</ul>" : "";
   return '<section class="qm-sources" aria-label="\u539F\u6587\u8207\u8CC7\u6599\u4F86\u6E90">' + (hasFullSeries ? postTimeline() : "") + buttons + '<small class="qs-stamp">' + escape(checked) + "</small></section>";
 }
+var articleURL, stamp, safeText, escape, id, titles, linkAttrs, isSupported, init_sources = __esm({
+  "shared/sources/sources.mjs"() {
+    "use strict";
+    init_captions();
+    articleURL = /^https:\/\/qmaoball\.com\/articles\/g-(?:new|[1-9][0-9]*)$/, stamp = /^資料查核時間｜[^<>\r\n]{1,100}$/u, safeText = (s) => typeof s == "string" && s.trim() === s && s.length > 0 && s.length <= 180 && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069<>]/u.test(s) && !/https?:|www\./i.test(s), escape = (s) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"), id = (page3, label, url) => JSON.stringify([label, url]), titles = new Map(captions.map(([page3, label, url, short]) => [id(page3, label, url), short])), linkAttrs = 'target="_blank" rel="noopener noreferrer"', isSupported = (value) => {
+      if (typeof value != "string" || value.length > 800 || !/^https:\/\/[a-z0-9.-]+\/[a-zA-Z0-9_./-]+(?:#page=[1-9][0-9]{0,2})?$/.test(value)) return !1;
+      let target;
+      try {
+        target = new URL(value);
+      } catch {
+        return !1;
+      }
+      if (target.href !== value || target.pathname.includes("//")) return !1;
+      let { hostname, pathname: p, hash } = target;
+      switch (hostname) {
+        case "qmaoball.com":
+          return !hash && /^\/articles\/[pg]-[1-9][0-9]*$/.test(p);
+        case "www.nba.com":
+          return !hash && /^\/(?:game|news|stats\/help|[a-z]+\/(?:game|news))\//.test(p);
+        case "official.nba.com":
+          return !hash && /^\/rule-no-[0-9]+-[a-z0-9-]+\/?$/.test(p);
+        case "www.mlb.com":
+          return !hash && p.startsWith("/glossary/");
+        case "ak-static.cms.nba.com":
+          return /^\/referee\/injury\/Injury-Report_\d{4}-\d{2}-\d{2}_\d{2}_\d{2}[AP]M\.pdf$/.test(p);
+        case "statsdmz.nba.com":
+          return /^\/pdfs\/\d{8}\/\d{8}_[A-Z]{4,8}(?:_book)?\.pdf$/.test(p);
+        default:
+          return !1;
+      }
+    };
+  }
+});
 
 // shared/sources/section.mjs
 function renderPublicSourceBody({ publicPage, heading, paragraphs } = {}) {
@@ -1701,6 +1465,12 @@ function renderPublicSourceBody({ publicPage, heading, paragraphs } = {}) {
   }
   return renderSources(parseSourceLines(publicPage, heading, lines));
 }
+var init_section = __esm({
+  "shared/sources/section.mjs"() {
+    "use strict";
+    init_sources();
+  }
+});
 
 // server/ReadingBody.tsx
 import { Fragment as Fragment2, jsx as jsx5, jsxs as jsxs5 } from "react/jsx-runtime";
@@ -1778,42 +1548,57 @@ function ReadingBody({ body, page: page3, images = [] }) {
   }
   return /* @__PURE__ */ jsx5(Fragment2, { children: out });
 }
-
-// server/articles.tsx
-import React2 from "react";
-import { createHash as createHash2 } from "node:crypto";
-import { renderToStaticMarkup } from "react-dom/server";
+var init_ReadingBody = __esm({
+  "server/ReadingBody.tsx"() {
+    "use strict";
+    init_Figures20();
+    init_Visual20();
+    init_media20();
+    init_chart20();
+    init_section();
+  }
+});
 
 // shared/articles.ts
-var columns = {
-  classroom: "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78\u6559\u5BA4",
-  injuries: "NBA\u50B7\u5175\u7814\u7A76\u5BA4",
-  tactics: "\u7403\u968A\u653B\u9632\u5206\u6790",
-  bullpen: "\u68D2\u7403\u6295\u624B\u8207\u725B\u68DA\u7814\u7A76",
-  review: "\u8CFD\u5F8C\u6AA2\u8A0E",
-  metrics: "\u7C43\u7403\u9032\u968E\u6578\u64DA\u6559\u5B78"
-}, sections = {
-  nba: "NBA",
-  mlb: "MLB",
-  npb: "NPB",
-  wnba: "WNBA",
-  football: "\u8DB3\u7403",
-  analysis: "\u7D9C\u5408\u5206\u6790",
-  ...columns
-};
 function section(league) {
   let key = league.toLowerCase();
   return ["soccer", "worldcup2026", "football"].includes(key) ? "football" : ["nba", "mlb", "wnba", "npb"].includes(key) ? key : "analysis";
 }
+var columns, sections, init_articles = __esm({
+  "shared/articles.ts"() {
+    "use strict";
+    columns = {
+      classroom: "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78\u6559\u5BA4",
+      injuries: "NBA\u50B7\u5175\u7814\u7A76\u5BA4",
+      tactics: "\u7403\u968A\u653B\u9632\u5206\u6790",
+      bullpen: "\u68D2\u7403\u6295\u624B\u8207\u725B\u68DA\u7814\u7A76",
+      review: "\u8CFD\u5F8C\u6AA2\u8A0E",
+      metrics: "\u7C43\u7403\u9032\u968E\u6578\u64DA\u6559\u5B78"
+    }, sections = {
+      nba: "NBA",
+      mlb: "MLB",
+      npb: "NPB",
+      wnba: "WNBA",
+      football: "\u8DB3\u7403",
+      analysis: "\u7D9C\u5408\u5206\u6790",
+      ...columns
+    };
+  }
+});
 
 // shared/find06.ts
-init_desk();
-var clean2 = (s) => fold(s).normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").replace(new RegExp("[^\\p{L}\\p{N}]+", "gu"), " ").trim();
 function includesQuery(q, value) {
   if (!q.trim()) return !0;
   let terms = clean2(q).split(" "), text2 = clean2(expand(value));
   return !!terms[0] && terms.every((t2) => /^[a-z]{1,4}$/.test(t2) ? text2.split(" ").includes(t2) : text2.includes(t2));
 }
+var clean2, init_find06 = __esm({
+  "shared/find06.ts"() {
+    "use strict";
+    init_desk();
+    clean2 = (s) => fold(s).normalize("NFD").replace(new RegExp("\\p{M}", "gu"), "").replace(new RegExp("[^\\p{L}\\p{N}]+", "gu"), " ").trim();
+  }
+});
 
 // server/Search06.tsx
 import { Fragment as Fragment3, jsx as jsx6, jsxs as jsxs6 } from "react/jsx-runtime";
@@ -1886,19 +1671,28 @@ function Search06({ posts, records, q, kind, page: page3 }) {
     ] })
   ] });
 }
+var init_Search06 = __esm({
+  "server/Search06.tsx"() {
+    "use strict";
+    init_Reader();
+    init_find06();
+    init_publicRecord();
+  }
+});
 
 // server/articles.tsx
-init_db();
-import { Fragment as Fragment4, jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
-var base = "https://qmaoball.com", brand = "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78", image = base + "/share.webp", fmt = new Intl.DateTimeFormat("zh-TW", {
-  timeZone: "Asia/Taipei",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23"
+var articles_exports = {};
+__export(articles_exports, {
+  build: () => build,
+  gameState: () => gameState,
+  homeShell: () => homeShell,
+  matchLead: () => matchLead,
+  registerArticles: () => registerArticles
 });
+import React2 from "react";
+import { createHash as createHash2 } from "node:crypto";
+import { renderToStaticMarkup } from "react-dom/server";
+import { Fragment as Fragment4, jsx as jsx7, jsxs as jsxs7 } from "react/jsx-runtime";
 function reviewedAlias(data) {
   let pair = data.picks.filter((p) => p.isPublished === !0 && p.isPublic === !0 && p.isTest === !1 && (p.id < 402 || p.id > 1289) && p.analysis.length < 512 && createHash2("sha256").update(p.analysis.replace(/\s/g, "")).digest("hex") === "70d37c67c5247ca1c5020e5fd81b22f3c96508f4d9c7c9b113b5bad8b4e60b3d");
   if (pair.length !== 2) return;
@@ -1954,7 +1748,6 @@ function viewsFor(posts) {
     return { ...v, lead: v.lead || raw.slice(0, 72).join("") + (raw.length > 72 ? "\u2026" : "") };
   });
 }
-var stamp2 = (date) => ({ iso: date.toISOString(), label: fmt.format(date) });
 function List({ posts }) {
   return posts.length ? /* @__PURE__ */ jsx7(Cards, { items: viewsFor(posts) }) : null;
 }
@@ -1972,7 +1765,6 @@ function schema2(value) {
     }
   );
 }
-var kinds = { all: "\u5168\u90E8", games: "\u8CFD\u4E8B\u5206\u6790", review: "\u8CFD\u5F8C\u6AA2\u8A0E", learn: "\u77E5\u8B58\u6559\u5B78" }, kindOf = (p) => p.path.startsWith("/articles/p-") ? "games" : p.category === "review" ? "review" : "learn";
 function matches(post2, f) {
   if (f.kind !== "all" && kindOf(post2) !== f.kind) return !1;
   if (!f.q) return !0;
@@ -1987,7 +1779,6 @@ function pairsFor(post2, all) {
   };
   return all.filter((x) => x !== post2 && (pair(post2, x) || pair(x, post2)));
 }
-var teamPath = (s) => "/articles/team/" + Buffer.from(s).toString("hex");
 function teamsOf(p) {
   return "homeTeam" in p ? [p.homeTeam, p.awayTeam].filter((v) => typeof v == "string" && !!v.trim()) : [];
 }
@@ -2330,9 +2121,397 @@ async function homeShell(shell, load2 = articlesData) {
   ] })), seed = JSON.stringify(data).replace(/</g, "\\u003c"), faq = renderToStaticMarkup(schema2({ "@type": "FAQPage", mainEntity: copy.questions.map(([name, text2]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text: text2 } })) }));
   return shell.replace('<script type="module"', '<script type="module" fetchpriority="low"').replace('<link rel="stylesheet" href="/qm11.css', () => '<link rel="preload" as="image" imagesrcset="/ball-sm-v06.webp 800w, /ball-v06.webp 941w" imagesizes="(min-width:768px) min(46vw, 610px), 90vw" fetchpriority="high"><link rel="stylesheet" href="/qm11.css').replace("</head>", () => faq + "</head>").replace('<div id="root"></div>', () => '<script id="qm-seed" type="application/json">' + seed + '</script><div id="root"><div data-prerendered-home>' + html + "</div></div>");
 }
+var base, brand, image, fmt, stamp2, kinds, kindOf, teamPath, init_articles2 = __esm({
+  "server/articles.tsx"() {
+    "use strict";
+    init_Reader();
+    init_media20();
+    init_desk();
+    init_ReadingBody();
+    init_Knowledge();
+    init_Reader();
+    init_reader();
+    init_articles();
+    init_Search06();
+    init_db();
+    base = "https://qmaoball.com", brand = "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78", image = base + "/share.webp", fmt = new Intl.DateTimeFormat("zh-TW", {
+      timeZone: "Asia/Taipei",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23"
+    });
+    stamp2 = (date) => ({ iso: date.toISOString(), label: fmt.format(date) });
+    kinds = { all: "\u5168\u90E8", games: "\u8CFD\u4E8B\u5206\u6790", review: "\u8CFD\u5F8C\u6AA2\u8A0E", learn: "\u77E5\u8B58\u6559\u5B78" }, kindOf = (p) => p.path.startsWith("/articles/p-") ? "games" : p.category === "review" ? "review" : "learn";
+    teamPath = (s) => "/articles/team/" + Buffer.from(s).toString("hex");
+  }
+});
+
+// shared/const.ts
+var COOKIE_NAME = "app_session_id";
+var UNAUTHED_ERR_MSG = "Please login (10001)", NOT_ADMIN_ERR_MSG = "You do not have required permission (10002)";
+
+// server/count36.ts
+import express from "express";
+
+// server/traffic31.ts
+import { importPKCS8, SignJWT } from "jose";
+import { readFileSync } from "node:fs";
+var slots = ["home_hero", "home_community", "header", "mobile_sticky", "article_end", "public_record", "footer"];
+function day(time) {
+  return new Date(time + 288e5).toISOString().slice(0, 10);
+}
+function dates(range, now = Date.now()) {
+  if (typeof range == "object") return range;
+  let shift = range === "yesterday" ? 1 : 0;
+  return { startDate: day(now - 864e5 * { today: 0, yesterday: 1, week: 6, month: 29 }[range]), endDate: day(now - shift * 864e5) };
+}
+function requests(range, now) {
+  let match = (fieldName, value, matchType = "EXACT") => ({ filter: { fieldName, stringFilter: { value, matchType } } }), article = "/articles/(g|p)-[0-9]+";
+  function report(d, m, event = "", path4 = "(/|/record|/search|/articles(/[a-zA-Z0-9_-]+)*)") {
+    let metrics = m.split(" ").map((name) => ({ name }));
+    return {
+      dateRanges: [dates(range, now)],
+      dimensions: d ? d.split(" ").map((name) => ({ name })) : [],
+      metrics,
+      dimensionFilter: { andGroup: { expressions: [match("hostName", "qmaoball.com"), { notExpression: match("pageLocation", "qm_ga_test=", "CONTAINS") }, match("pagePath", path4, "FULL_REGEXP"), ...event ? [match("eventName", event, "FULL_REGEXP")] : []] } },
+      orderBys: [{ metric: { metricName: metrics[0].name }, desc: !0 }],
+      limit: "500"
+    };
+  }
+  return [
+    report("", "totalUsers screenPageViews newUsers userEngagementDuration activeUsers sessions engagedSessions engagementRate bounceRate"),
+    report("", "totalUsers eventCount", "line_click"),
+    report("newVsReturning", "totalUsers"),
+    report("date", "totalUsers"),
+    report("date", "eventCount", "line_click"),
+    report("sessionDefaultChannelGroup", "sessions"),
+    report("deviceCategory", "sessions"),
+    report("pagePath", "screenPageViews", "page_view", article),
+    report("pagePath", "eventCount", "line_click"),
+    report("customEvent:line_slot eventName", "eventCount", "line_click|line_impression|line_cta_view"),
+    report("deviceCategory", "totalUsers", "line_click"),
+    report("sessionDefaultChannelGroup", "totalUsers", "line_click"),
+    report("deviceCategory", "totalUsers"),
+    report("sessionDefaultChannelGroup", "totalUsers"),
+    report("sessionSourceMedium", "sessions totalUsers userEngagementDuration engagementRate"),
+    report("sessionSourceMedium", "totalUsers", "line_click"),
+    report("pagePath", "screenPageViews userEngagementDuration totalUsers", "", article),
+    report("pagePath", "eventCount totalUsers", "line_click", article),
+    report("customEvent:line_slot", "totalUsers", "line_click"),
+    report("customEvent:line_slot deviceCategory eventName", "eventCount", "line_click|line_cta_view"),
+    report("customEvent:line_slot sessionSourceMedium eventName", "eventCount", "line_click|line_cta_view"),
+    report("customEvent:content_category", "screenPageViews userEngagementDuration", "", article),
+    report("customEvent:content_category", "eventCount", "line_click", article)
+  ];
+}
+function readReports(reports) {
+  if (reports.length !== 14 && reports.length !== 23 || reports.some((r) => r.metadata?.timeZone !== "Asia/Taipei")) throw Error("zone");
+  let limited = reports.some((r) => (r.rowCount || 0) > 500 || r.metadata?.subjectToThresholding || r.metadata?.dataLossFromOtherRow || r.metadata?.samplingMetadatas?.length);
+  function rows(i) {
+    return (reports[i]?.rows || []).map((row2) => {
+      let keys = (row2.dimensionValues || []).map((d) => d.value), values = row2.metricValues.map((m) => Number(m.value));
+      if (!values.every((n) => Number.isFinite(n) && n >= 0)) throw Error("metric");
+      return { keys, values };
+    });
+  }
+  function list(i) {
+    return rows(i).map(({ keys, values }) => ({ label: keys[0], n: values[0] }));
+  }
+  let [users2, views2, fresh, seconds, active, sessions, engaged, engagement, bounce] = rows(0)[0]?.values || [];
+  if (!users2) return null;
+  let [people, clicks] = rows(1)[0]?.values || [], returning = list(2).find((x) => x.label === "returning")?.n, positions2 = slots.map((label) => {
+    let value = (e) => rows(9).find((r) => r.keys[0] === label && r.keys[1] === e)?.values[0], shows = value("line_cta_view"), legacy = value("line_impression");
+    return { label, shows: shows == null ? legacy : shows + (legacy ?? 0), clicks: value("line_click"), people: list(18).find((x) => x.label === label)?.n };
+  });
+  function segment(i) {
+    return list(i).map((x) => ({ ...x, people: list(i + 5).find((y) => y.label === x.label)?.n, users: list(i + 7).find((y) => y.label === x.label)?.n }));
+  }
+  let channels = rows(14).map(({ keys: [label], values: [sessions2, users3, time, rate] }) => ({ label, sessions: sessions2, users: users3, avg: sessions2 ? time / sessions2 : void 0, rate, people: list(15).find((x) => x.label === label)?.n }));
+  function stories(i) {
+    return rows(i).map(({ keys: [label], values: [views3, time] }) => ({ label, views: views3, avg: views3 ? time / views3 : void 0, clicks: list(i + 1).find((x) => x.label === label)?.n }));
+  }
+  return {
+    sessions,
+    engaged,
+    engagement,
+    bounce,
+    channels,
+    stories: stories(16),
+    categories: stories(21),
+    byDevice: rows(19),
+    bySource: rows(20),
+    limited,
+    users: users2,
+    views: views2,
+    fresh,
+    returning,
+    people,
+    clicks,
+    rate: people == null ? void 0 : people / users2 * 100,
+    avg: active ? seconds / active : void 0,
+    daily: list(3),
+    lines: list(4),
+    sources: segment(5),
+    devices: segment(6),
+    popular: list(7),
+    pages: list(8),
+    positions: positions2
+  };
+}
+async function post(url, body, token) {
+  let res = await fetch(url, {
+    method: "POST",
+    redirect: "error",
+    signal: AbortSignal.timeout(8e3),
+    body,
+    headers: token ? { Authorization: "Bearer " + token, "Content-Type": "application/json" } : {}
+  });
+  if (!res.ok) throw Error(res.status === 400 ? "invalid" : "report");
+  return res.json();
+}
+async function load(range, now) {
+  let { GA4_PROPERTY_ID: id2, GA4_CLIENT_EMAIL: email, GA4_PRIVATE_KEY: key } = process.env;
+  if (process.env.RENDER && !key)
+    try {
+      let secret = JSON.parse(readFileSync("/etc/secrets/qm-ga-reader.json", "utf8"));
+      if (secret.type !== "service_account" || secret.project_id !== "qmaoball-analytics" || !secret.client_email.startsWith("qmaoball-reader@")) throw Error();
+      id2 = "571142158", email = secret.client_email, key = secret.private_key;
+    } catch (e) {
+      return { state: e.code === "ENOENT" ? "missing" : "failed", data: null, updated: null };
+    }
+  if (!id2 || !email || !key) return { state: "missing", data: null, updated: null };
+  try {
+    if (!/^\d+$/.test(id2)) throw Error("id");
+    let aud = "https://oauth2.googleapis.com/token", assertion = await new SignJWT({ scope: "https://www.googleapis.com/auth/analytics.readonly" }).setProtectedHeader({ alg: "RS256" }).setIssuer(email).setAudience(aud).setIssuedAt().setExpirationTime("5m").sign(await importPKCS8(key.replace(/\\n/g, `
+`), "RS256")), token = await post(aud, new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }));
+    if (!token.access_token) throw Error("oauth");
+    let specs = requests(range, now), reports = [], endpoint = "https://analyticsdata.googleapis.com/v1beta/properties/" + id2 + ":batchRunReports", core = specs.slice(0, 18).filter((_, i) => i !== 9);
+    for (let i = 0; i < core.length; i += 5) {
+      let result = await post(endpoint, JSON.stringify({ requests: core.slice(i, i + 5) }), token.access_token);
+      reports.push(...result.reports);
+    }
+    let state = "ok";
+    try {
+      let slotsReport = await post(endpoint, JSON.stringify({ requests: [specs[9]] }), token.access_token);
+      reports.splice(9, 0, slotsReport.reports[0]);
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== "invalid") throw error;
+      state = "partial", reports.splice(9, 0, { metadata: reports[0]?.metadata, rows: [] });
+    }
+    for (let group of [specs.slice(18, 21), specs.slice(21)])
+      try {
+        reports.push(...(await post(endpoint, JSON.stringify({ requests: group }), token.access_token)).reports);
+      } catch (e) {
+        if (!(e instanceof Error) || e.message !== "invalid") throw e;
+        state = "partial";
+        for (let _ of group) reports.push({ metadata: reports[0].metadata, rows: [] });
+      }
+    return { state, data: readReports(reports), updated: Date.now() };
+  } catch (error) {
+    return { state: error instanceof Error && error.message === "zone" ? "zone" : "failed", data: null, updated: null };
+  }
+}
+var cache = /* @__PURE__ */ new Map();
+function dashboard(range) {
+  let now = Date.now(), key = JSON.stringify(dates(range, now));
+  return cache.forEach((item, k) => {
+    item.until <= now && cache.delete(k);
+  }), cache.size >= 64 && !cache.has(key) && cache.delete(cache.keys().next().value), cache.has(key) || cache.set(key, { until: now + 3e5, value: load(range, now) }), cache.get(key).value;
+}
+
+// server/count36.ts
+import path from "node:path";
+
+// server/countStore37.ts
+import { createPool } from "mysql2/promise";
+import { z } from "zod";
+var slots2 = ["home_hero", "home_community", "header", "mobile_sticky", "article_end", "public_record", "footer"], page = z.enum(["home", "record", "detail", "list", "search", "knowledge"]), sources47 = ["direct", "unattributed", "unclassified", "referral", "internal", "search", "google_search", "google_paid", "google_organic", "meta_unspecified", ...["instagram", "facebook", "threads", "line", "tiktok", "youtube"].flatMap((p) => ["organic", "paid", "unspecified"].map((m) => p + "_" + m))], placements = ["none", "profile", "story", "ad", "post", "page"], accounts = ["none", "qmaosports", "qmaoballs", "qmaoball"], positions = ["none", ...slots2, "record_sticky"], devices = ["mobile", "tablet", "desktop"], actions = ["entry", "view", "read10", "read30", "read60", "depth25", "depth50", "depth75", "depth90", "seconds", "engage", "line_click", "line_impression"], sample47 = z.object({
+  name: z.enum(["view", "line_click", "line_impression", "read10", "read30", "read60", "depth25", "depth50", "depth75", "depth90", "seconds", "engage"]),
+  page,
+  slot: z.string(),
+  source: z.string(),
+  device: z.string(),
+  article: z.string(),
+  account: z.string(),
+  placement: z.string(),
+  seconds: z.number().int().min(1).max(60).optional()
+}).strict().refine((v) => {
+  let line = v.name.startsWith("line_");
+  return sources47.includes(v.source) && devices.includes(v.device) && placements.includes(v.placement) && accounts.includes(v.account) && (v.page === "detail" ? /^[gp]-[1-9]\d{0,9}$/.test(v.article) : v.article === "") && (v.name === "seconds" ? !!v.seconds : v.seconds === void 0) && (!v.name.startsWith("depth") || v.page === "detail") && (line ? positions.slice(1).includes(v.slot) : v.name === "view" ? v.slot === "internal" || v.slot === v.source : v.slot === "none") && (v.slot !== "record_sticky" || v.page === "record");
+});
+function encode47(v, hour) {
+  let action = v.name === "view" && v.slot !== "internal" ? "entry" : v.name;
+  return {
+    name: "v" + String(hour).padStart(2, "0") + action,
+    page: v.article || v.page,
+    slot: [sources47.indexOf(v.source), devices.indexOf(v.device), positions.indexOf(v.slot) + 1, accounts.indexOf(v.account), placements.indexOf(v.placement)].join("."),
+    n: v.seconds || 1
+  };
+}
+function decode47(r) {
+  let [s, d, l, a, p] = r.slot.split(".").map(Number), hour = Number(r.name.slice(1, 3)), action = r.name.slice(3);
+  if (!/^v([01]\d|2[0-3])/.test(r.name) || !actions.includes(action) || !/^\d+([.]\d+){4}$/.test(r.slot) || !sources47[s] || !devices[d] || !accounts[a] || !placements[p] || l > positions.length || !/^(home|record|list|knowledge|search|[gp]-[1-9]\d{0,9})$/.test(r.page)) return;
+  let article = r.page.includes("-") ? r.page : "";
+  return { hour, action, article, page: article ? "detail" : r.page, source: sources47[s], device: devices[d], position: positions[l - 1] || "none", account: accounts[a], placement: placements[p] };
+}
+var schema = z.union([
+  z.object({ name: z.literal("excluded"), page, slot: z.enum(["internal_test", "automation", "suspicious", "robot", "duplicate", "burst"]) }).strict(),
+  z.object({ name: z.literal("view"), page, slot: z.string().regex(/^(direct|search|referral|social|internal|unattributed|unclassified|google_search|google_paid|meta_unspecified|(?:instagram|facebook|threads|tiktok|youtube|line)_(?:paid|organic|unspecified))$/) }).strict(),
+  z.object({ name: z.enum(["line_click", "line_impression"]), page, slot: z.enum(slots2) }).strict()
+]), row = z.object({ day: z.string().date(), name: z.string(), page: z.string(), slot: z.string(), n: z.number().int().positive().safe() }).strict().refine(({ day: day2, n, ...event }) => schema.safeParse(event).success || !!decode47(event));
+function options(raw) {
+  let u = new URL(raw), database = u.pathname.slice(1), host = u.hostname, local = host === "127.0.0.1" && u.port === "33427" && /^lab_counts_[a-f0-9]{16}$/.test(database) && !process.env.RENDER;
+  if (u.protocol !== "mysql:" || u.search || u.hash || !u.username || !local && (!host.endsWith(".tidbcloud.com") || u.port !== "4000" || !/^qm_counts(_[a-z0-9]+)?$/.test(database) || !u.password || u.username.endsWith(".root") || u.username === "root")) throw Error("Invalid counter configuration");
+  return {
+    host,
+    port: Number(u.port),
+    database,
+    user: decodeURIComponent(u.username),
+    password: decodeURIComponent(u.password),
+    ssl: local ? void 0 : { rejectUnauthorized: !0, verifyIdentity: !0 },
+    connectionLimit: 3,
+    queueLimit: 30,
+    connectTimeout: 5e3,
+    supportBigNumbers: !0
+  };
+}
+var pool;
+function remote() {
+  if (process.env.QM_COUNT_URL) return pool ??= createPool(options(process.env.QM_COUNT_URL));
+  if (process.env.RENDER) throw Error("Persistent counters required");
+}
+var selectCounts = "SELECT day,name,page,slot,n FROM totals";
+
+// server/metrics47.ts
+function metric(label) {
+  return { label, title: "", date: "", entries: 0, views: 0, engage: 0, read10: 0, read30: 0, read60: 0, depth25: 0, depth50: 0, depth75: 0, depth90: 0, seconds: 0, line_click: 0, line_impression: 0 };
+}
+async function metrics47(rows, today) {
+  let group = () => /* @__PURE__ */ new Map(), pages = group(), hours = group(), days = group(), sources = group(), devices2 = group(), stories = group(), positions2 = group(), breakdown = group(), campaigns = group(), all = metric("all"), current = metric("today"), prior = metric("yesterday"), hour = new Date(Date.now() + 288e5).getUTCHours(), yesterday = dates("yesterday").startDate, get = (g, k) => (g.has(k) || g.set(k, metric(k)), g.get(k)), previous = !1, raw = 0, covered = !1, legacy = 0, partial = !1, base2 = [];
+  for (let row2 of rows) {
+    let v = decode47(row2), n = Number(row2.n), old = today && row2.day === yesterday;
+    if (!v) {
+      old ? row2.name !== "excluded" && (partial = !0) : (base2.push(row2), raw += n, row2.name !== "excluded" && (legacy += n));
+      continue;
+    }
+    let { action, page: page3, article, position, source, device, placement, account } = v, add = (m) => {
+      action === "entry" ? (m.entries += n, m.views += n) : m[action] += n;
+    };
+    if (old) {
+      v.hour < hour && (previous = !0, add(prior));
+      continue;
+    }
+    covered = !0, raw += action === "seconds" ? 0 : n, today && v.hour < hour && add(current), add(all), add(get(pages, page3)), add(get(days, row2.day)), add(get(hours, row2.day + " " + String(v.hour).padStart(2, "0") + ":00")), add(get(sources, source)), add(get(devices2, device)), (account !== "none" || placement !== "none") && add(get(campaigns, [account, source, placement].join(" \xB7 "))), article && add(get(stories, article)), action.startsWith("line_") && (add(get(positions2, position)), add(get(breakdown, [position, source, device, article || page3].join(" \xB7 ")))), ["entry", "view", "line_click", "line_impression"].includes(action) && base2.push({ day: row2.day, page: page3, n, name: action === "entry" ? "view" : action, slot: action === "entry" ? source : action === "view" ? "internal" : position === "record_sticky" ? "public_record" : position });
+  }
+  if (stories.size)
+    try {
+      let { articlesData: articlesData2 } = await Promise.resolve().then(() => (init_db(), db_exports)), { build: build2 } = await Promise.resolve().then(() => (init_articles2(), articles_exports));
+      for (let p of build2(await articlesData2("/articles"))) {
+        let m = stories.get(p.path.slice(10));
+        m && (m.title = p.title, m.date = (/* @__PURE__ */ new Date(+p.date + 288e5)).toISOString().slice(0, 10));
+      }
+    } catch {
+    }
+  let list = (g) => Array.from(g.values()).sort((a, b) => b.views - a.views || b.line_click - a.line_click);
+  return { base: base2, ops: { all, raw, covered, legacy, comparison: today && previous && !partial && !legacy && hour ? { prior, current, hour } : null, pages: list(pages), days: list(days), hours: list(hours).sort((a, b) => b.label.localeCompare(a.label)), sources: list(sources), devices: list(devices2), stories: list(stories), positions: list(positions2), breakdown: list(breakdown), campaigns: list(campaigns) } };
+}
+
+// server/count36.ts
+var db;
+async function storage() {
+  let file = process.env.QM_COUNT_FILE;
+  if (!file || !path.isAbsolute(file) || path.resolve(file).startsWith(path.resolve(process.cwd()) + path.sep)) throw Error("private storage required");
+  let { DatabaseSync } = process.getBuiltinModule("node:sqlite");
+  if (!db) {
+    let conn = new DatabaseSync(file);
+    conn.exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; CREATE TABLE IF NOT EXISTS totals(day TEXT, name TEXT, page TEXT, slot TEXT, n INTEGER, PRIMARY KEY(day,name,page,slot)) WITHOUT ROWID"), db = conn;
+  }
+  return db;
+}
+function counter(app2) {
+  let second = 0, count = 0, recent = /* @__PURE__ */ new Map();
+  app2.post("/api/count", (req, res, next) => {
+    res.set("Cache-Control", "private, no-store");
+    let now = Math.floor(Date.now() / 1e3);
+    second !== now && (second = now, count = 0);
+    let origin = req.get("origin");
+    if (req.originalUrl !== "/api/count" || req.get("cookie") || req.get("authorization") || req.get("sec-gpc") === "1" || req.get("dnt") === "1" || process.env.PUBLIC_READS_PAUSED === "1" || req.get("sec-fetch-site") !== "same-origin" || origin !== "https://qmaoball.com" && origin !== "http://127.0.0.1:" + process.env.PORT || !req.is("application/json") || !req.get("user-agent")) return res.status(204).end();
+    if (++count > 100) {
+      if (count === 101) try {
+        remote()?.execute("INSERT INTO totals VALUES (?,'excluded','home','burst',1) ON DUPLICATE KEY UPDATE n=n+1", [dates("today").startDate]).catch(() => {
+        });
+      } catch {
+      }
+      return res.status(429).end();
+    }
+    express.json({ limit: 256, inflate: !1 })(req, res, (err) => err ? res.status(400).end() : next());
+  }, async (req, res) => {
+    let sample = sample47.safeParse(req.body), result = sample.success ? sample : schema.safeParse(req.body);
+    if (!result.success) return res.status(400).end();
+    let { name, page: page3, slot } = result.data, ua = req.get("user-agent"), eid = req.get("x-qm-event");
+    if (eid && !/^[a-f0-9-]{36}$/.test(eid)) return res.status(400).end();
+    if (eid) {
+      if (Date.now() - (recent.get(eid) || 0) < 6e4) {
+        if (!sample.success) return res.status(204).end();
+        name = "excluded", slot = "duplicate";
+      } else
+        recent.set(eid, Date.now());
+      for (; recent.size; ) {
+        let k = recent.keys().next().value;
+        if (Date.now() - recent.get(k) < 6e4 && recent.size < 6e3) break;
+        recent.delete(k);
+      }
+    }
+    if (/bot|crawl|spider|preview|slurp|headless|facebookexternalhit|meta-external|lighthouse|playwright|puppeteer|uptimerobot|codex|chatgpt|monitoring|pingdom|telegrambot|line-poker/i.test(ua) || /prefetch|prerender/i.test(req.get("sec-purpose") || req.get("purpose") || "")) {
+      if (!eid) return res.status(204).end();
+      name = "excluded", slot = sample.success || result.data.name === "excluded" ? /bot|crawl|spider|slurp|facebookexternalhit|meta-external|line-poker/i.test(ua) ? "robot" : /headless|lighthouse|playwright|puppeteer|codex|chatgpt/i.test(ua) ? "automation" : "suspicious" : "suspicious";
+    }
+    if (process.env.RENDER && (!eid || req.get("origin") !== "https://qmaoball.com")) return res.status(204).end();
+    if (name !== "view" && name !== "excluded" && (slot.startsWith("home_") && page3 !== "home" || slot === "article_end" && page3 !== "detail" || slot === "public_record" && page3 !== "record")) return res.status(400).end();
+    try {
+      let amount = 1;
+      if (sample.success && name !== "excluded") {
+        let packed = encode47(sample.data, new Date(Date.now() + 288e5).getUTCHours());
+        name = packed.name, page3 = packed.page, slot = packed.slot, amount = packed.n;
+      }
+      let sql2 = remote();
+      sql2 ? await sql2.execute("INSERT INTO totals(day,name,page,slot,n) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE n=n+VALUES(n)", [dates("today").startDate, name, page3, slot, amount]) : (await storage()).prepare("INSERT INTO totals VALUES (?,?,?,?,?) ON CONFLICT(day,name,page,slot) DO UPDATE SET n=n+excluded.n").run(dates("today").startDate, name, page3, slot, amount), res.status(204).end();
+    } catch {
+      eid && slot !== "duplicate" && recent.delete(eid), res.status(503).end();
+    }
+  }), app2.use((req, res, next) => {
+    if (req.headers.cookie?.split(";").some((c) => c.trim().startsWith(COOKIE_NAME + "="))) {
+      let send = res.send.bind(res);
+      res.send = (body) => send(typeof body == "string" && body.startsWith("<") ? body.replace(/<script\b(?=[^>]*src="\/connect31\.js)/g, "<script data-internal") : body);
+    }
+    next();
+  });
+}
+async function summary(range) {
+  try {
+    let sql2 = remote(), { startDate, endDate } = dates(range), query = selectCounts + " WHERE day BETWEEN ? AND ? ORDER BY day", from = range === "today" ? dates("yesterday").startDate : startDate, raw = sql2 ? (await sql2.execute(query, [from, endDate]))[0] : (await storage()).prepare(query).all(from, endDate), { base: rows, ops } = await metrics47(raw, range === "today"), rank = (event, by, entries = !1) => {
+      let map = /* @__PURE__ */ new Map();
+      for (let r of rows) if (r.name === event && (!entries || r.slot !== "internal")) {
+        let k = by === "day" ? r.day.replaceAll("-", "") : r[by];
+        map.set(k, (map.get(k) || 0) + r.n);
+      }
+      return Array.from(map, ([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n);
+    }, quality = rank("excluded", "slot"), sources = rank("view", "slot", !0), daily = rank("view", "day", !0), lines = rank("line_click", "day"), total = (a) => a.reduce((sum, r) => sum + r.n, 0);
+    return { updated: Date.now(), ops, quality, data: rows.some((r) => r.name !== "excluded") ? { daily, lines, sources, entries: total(sources), views: total(rank("view", "day")), clicks: total(lines), pages: rank("line_click", "page"), positions: slots2.map((label) => ({ label, shows: rank("line_impression", "slot").find((r) => r.label === label)?.n || 0, clicks: rank("line_click", "slot").find((r) => r.label === label)?.n || 0 })) } : null };
+  } catch {
+    return { updated: null, data: null, quality: [] };
+  }
+}
 
 // server/_core/static.ts
+init_articles2();
 init_db();
+import express2 from "express";
+import fs from "node:fs";
+import path2 from "node:path";
 
 // scripts/prerender-record.tsx
 import { readFile, writeFile } from "node:fs/promises";
@@ -2340,6 +2519,9 @@ import { resolve } from "node:path";
 import { renderToStaticMarkup as renderToStaticMarkup2 } from "react-dom/server";
 
 // client/src/components/PublicRecordContent.tsx
+init_find06();
+init_Reader();
+init_publicRecord();
 import React3 from "react";
 import { ArrowUpRight, MessageCircle } from "lucide-react";
 import { Fragment as Fragment5, jsx as jsx8, jsxs as jsxs8 } from "react/jsx-runtime";
@@ -2474,6 +2656,7 @@ function PublicRecordContent({ records, isLoading = !1, error = !1 }) {
 }
 
 // scripts/prerender-record.tsx
+init_publicRecord();
 import { jsx as jsx9 } from "react/jsx-runtime";
 function renderRecordDocument(template, records) {
   let marker = '<div id="root"></div>';
@@ -2562,7 +2745,9 @@ import { existsSync } from "node:fs";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 
 // server/routers.ts
+init_chart20();
 init_media20();
+init_articles();
 
 // server/_core/cookies.ts
 function isSecureRequest(req) {
