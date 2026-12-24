@@ -636,7 +636,7 @@ function requests(range, now) {
       dateRanges: [dates(range, now)],
       dimensions: d ? d.split(" ").map((name) => ({ name })) : [],
       metrics,
-      dimensionFilter: { andGroup: { expressions: [match("hostName", "qmaoball.com"), match("pagePath", path4, "FULL_REGEXP"), ...event ? [match("eventName", event, "FULL_REGEXP")] : []] } },
+      dimensionFilter: { andGroup: { expressions: [match("hostName", "qmaoball.com"), { notExpression: match("pageLocation", "qm_ga_test=verify46", "CONTAINS") }, match("pagePath", path4, "FULL_REGEXP"), ...event ? [match("eventName", event, "FULL_REGEXP")] : []] } },
       orderBys: [{ metric: { metricName: metrics[0].name }, desc: !0 }],
       limit: "500"
     };

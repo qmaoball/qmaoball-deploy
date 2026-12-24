@@ -9,6 +9,7 @@
  const internal=document.currentScript?.hasAttribute('data-internal')||new URLSearchParams(location.search).get('qm_internal')==='1'
  const reason=internal?'internal_test':navigator.webdriver?'automation':/bot|spider|crawl|preview|headless|slurp|meta-external|facebookexternalhit|lighthouse|playwright|puppeteer|codex|chatgpt|pingdom|line-poker|monitoring/i.test(navigator.userAgent)?'suspicious':''
  const pref='qm-analytics45',id='G-G157V6SZH7'
+ const audit=prod&&location.pathname==='/'&&location.hash==='#qm-ga-verify46'
  let live=false,last='',gaSeen=new Set()
  const read=k=>{try{return localStorage.getItem(k)}catch{return 'no'}}
  const blocked=()=>navigator.globalPrivacyControl||navigator.doNotTrack==='1'||read('qm-ga35')==='no'||read('qm-statistics')==='no'||read(pref)==='no'
@@ -38,20 +39,21 @@
  function ga(name,slot,page){
   if(!allowed()||document.hidden)return
   const p=location.pathname
+  const diagnostic=audit?{page_location:'https://qmaoball.com/?qm_ga_test=verify46',page_title:'QM_VERIFY46',debug_mode:1,traffic_type:'qm_validation'}:{}
   if(!live){
    if(window.gtag||window.google_tag_manager)return
    window.dataLayer=window.dataLayer||[];live=true
    g('consent','default',{analytics_storage:'granted',ad_storage:'denied',ad_personalization:'denied',ad_user_data:'denied'})
-   g('set',{send_page_view:false,page_location:location.origin+p,page_referrer:same?'':ref?.origin||'',page_title:page,allow_google_signals:false,allow_ad_personalization_signals:false})
+   g('set',{send_page_view:false,page_location:location.origin+p,page_referrer:same?'':ref?.origin||'',page_title:page,...diagnostic,allow_google_signals:false,allow_ad_personalization_signals:false})
    g('js',new Date())
-   g('config',id,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+p,page_referrer:same?'':ref?.origin||'',page_title:page})
+   g('config',id,{send_page_view:false,allow_google_signals:false,allow_ad_personalization_signals:false,page_location:location.origin+p,page_referrer:same?'':ref?.origin||'',page_title:page,...diagnostic})
    const script=document.createElement('script')
    script.async=true;script.referrerPolicy='no-referrer'
    script.src='https://www.googletagmanager.com/gtag/js?id='+id
    document.head.append(script)
   }
   const item=p.match(/^\/articles\/([gp]-\d+)$/)?.[1]||'none'
-  const data={send_to:id,transport_type:'beacon',page_path:p,page_location:location.origin+p,page_title:page,page_type:page,article_id:item,content_category:document.querySelector('main[data-topic]')?.dataset.topic||page}
+  const data={send_to:id,transport_type:'beacon',page_path:p,page_location:location.origin+p,page_title:page,...diagnostic,page_type:page,article_id:item,content_category:document.querySelector('main[data-topic]')?.dataset.topic||page}
   if(last!==p){
    gaSeen.clear()
    const prev=last?location.origin+last:same&&/^\/(record|articles(\/[\w-]+)*)?$/.test(ref.pathname)?ref.origin+ref.pathname:!same&&ref?.protocol.startsWith('http')?ref.origin:''
@@ -71,7 +73,7 @@
    if(!prod||!current()||blocked()||document.prerendering)return
    const page=location.pathname==='/'?'home':location.pathname==='/record'?'record':location.pathname==='/search'?'search':/^\/articles\/[pg]-\d+$/.test(location.pathname)?'detail':'list'
    if(reason&&name!=='view')return true
-   if(!onlyGA){
+   if(!onlyGA&&!audit){
     const payload=JSON.stringify(reason?{name:'excluded',page,slot:reason}:{name,page,slot})
     const headers={'Content-Type':'application/json','X-QM-Event':crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(18)),n=>n.toString(16).padStart(2,'0')).join('')}
     const send=()=>fetch('/api/count',{method:'POST',credentials:'omit',referrerPolicy:'strict-origin',redirect:'error',keepalive:true,headers,body:payload})
