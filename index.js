@@ -22,7 +22,7 @@ function check48(row2) {
     line.trim() && (i = original.indexOf(line, i), i < 0 && reject48("\u516C\u958B\u5167\u5BB9\u9650\u4F9D\u5E8F\u9078\u53D6\u539F\u6587\u6574\u6BB5"), i++);
   let shown = normalize48(row2.title48 + `
 ` + preview48);
-  ([row2.pickDirection, row2.market48, row2.odds48].some((s) => shown.includes(normalize48(s))) || /(?:本場推薦|推薦方向|最終結論|下注方向|叔選|主推|看好|賠率[:：]|推薦[:：]|[+-]\d|[大小]分?\d{2,})/.test(shown)) && reject48("\u6A19\u984C\u6216\u516C\u958B\u6BB5\u843D\u53EF\u80FD\u900F\u9732\u63A8\u85A6\uFF0C\u8ACB\u91CD\u65B0\u6838\u5C0D");
+  ([row2.pickDirection, row2.market48, row2.odds48].some((s) => shown.includes(normalize48(s))) || /(?:本場推薦|推薦方向|最終結論|下注方向|叔選|主推|(?:我|叔)(?:最後|決定|會)?(?:押|選擇|下注|推薦|買進)|過盤條件|賠率[:：]|推薦[:：])/.test(shown)) && reject48("\u6A19\u984C\u6216\u516C\u958B\u6BB5\u843D\u53EF\u80FD\u900F\u9732\u63A8\u85A6\uFF0C\u8ACB\u91CD\u65B0\u6838\u5C0D");
 }
 function transition48(old, patch, now = /* @__PURE__ */ new Date()) {
   let row2 = { ...old, ...patch }, active = !!(row2.isPublished && row2.isPublic && !row2.isTest), locked = !!old.publishedAt || old.isPublic && old.isPublished && !old.isTest, fixed = ["analysis", "gameDate", "gameTime", "homeTeam", "awayTeam", "league", "pickDirection", "pickType", "confidence", "title48", "edition48", "market48", "odds48", "risk48", "preview48"];
@@ -1264,6 +1264,20 @@ function Join({ slot, children }) {
   return /* @__PURE__ */ jsx2("a", { className: "join31", style: slot === "home_latest" ? { display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 14px", minHeight: 48, fontSize: 16, fontWeight: 750, borderRadius: 5, background: "#06c755", color: "#041e12", textDecoration: "none", textAlign: "center", boxSizing: "border-box" } : void 0, "data-line-slot": slot, href: RECORD_LINE_URL, target: "_blank", rel: "noopener noreferrer", children });
 }
 function ArticleInvite({ kind, pregame = !1 }) {
+  if (pregame) return /* @__PURE__ */ jsxs2("aside", { className: "invite31 invitation51", children: [
+    /* @__PURE__ */ jsxs2("div", { className: "author42", children: [
+      /* @__PURE__ */ jsx2(Portrait, {}),
+      /* @__PURE__ */ jsx2("span", { children: "\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78" })
+    ] }),
+    /* @__PURE__ */ jsxs2("p", { children: [
+      "\u770B\u7403\u3001\u770B\u76E4 25 \u5E74\uFF0C\u53D4\u5728\u610F\u7684\u4E0D\u53EA\u662F\u8AB0\u6703\u8D0F\uFF0C",
+      /* @__PURE__ */ jsx2("br", {}),
+      "\u800C\u662F\u5E02\u5834\u70BA\u4EC0\u9EBC\u6703\u958B\u51FA\u9019\u6A23\u7684\u76E4\u3002"
+    ] }),
+    /* @__PURE__ */ jsx2("p", { children: "\u60F3\u77E5\u9053\u53D4\u6700\u5F8C\u600E\u9EBC\u5224\u65B7\u9019\u5834\u6BD4\u8CFD\uFF1F" }),
+    /* @__PURE__ */ jsx2("p", { children: "\u6B61\u8FCE\u52A0\u53D4\u7684 LINE\uFF0C\u6709\u7A7A\u4E00\u8D77\u804A\u804A\u7403\u3002" }),
+    /* @__PURE__ */ jsx2("div", { className: "inviteRow", children: /* @__PURE__ */ jsx2(Join, { slot: "article_end", children: "\u52A0\u53D4 LINE\uFF5C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8" }) })
+  ] });
   let title = { review: "\u60F3\u804A\u804A\u9019\u5834\u7684\u8F49\u6298\uFF1F", game: "\u60F3\u77E5\u9053\u53D4\u600E\u9EBC\u505A\u8CFD\u524D\u5224\u65B7\uFF1F", knowledge: "\u60F3\u628A\u9019\u7BC7\u7684\u89C0\u5FF5\u7528\u5728\u4E0B\u4E00\u5834\u7403\uFF1F" }[kind];
   return /* @__PURE__ */ jsxs2("aside", { className: "invite31", children: [
     /* @__PURE__ */ jsxs2("div", { className: "author42", children: [
@@ -1273,11 +1287,7 @@ function ArticleInvite({ kind, pregame = !1 }) {
         /* @__PURE__ */ jsx2("strong", { children: title })
       ] })
     ] }),
-    pregame ? /* @__PURE__ */ jsxs2(Fragment, { children: [
-      /* @__PURE__ */ jsx2("p", { children: "\u770B\u5230\u9019\u88E1\uFF0C\u4F60\u61C9\u8A72\u591A\u5C11\u80FD\u7406\u89E3\u53D4\u70BA\u4EC0\u9EBC\u7279\u5225\u6CE8\u610F\u9019\u5834\u6BD4\u8CFD\u3002" }),
-      /* @__PURE__ */ jsx2("p", { children: "\u81F3\u65BC\u6700\u5F8C\u600E\u9EBC\u5224\u65B7\u3001\u6709\u54EA\u4E9B\u6210\u7ACB\u689D\u4EF6\uFF0C\u53D4\u5DF2\u7D93\u6574\u7406\u597D\u4E86\u3002" }),
-      /* @__PURE__ */ jsx2("p", { children: "\u60F3\u770B\u4ECA\u5929\u7684\u5B8C\u6574\u516C\u63A8\u5206\u6790\uFF0C\u6B61\u8FCE\u52A0\u53D4\u7684 LINE\u3002\u5148\u8A8D\u8B58\u53D4\uFF0C\u6709\u7A7A\u4E00\u8D77\u804A\u804A\u7403\u3002" })
-    ] }) : /* @__PURE__ */ jsx2("p", { children: kind === "game" ? "\u770B\u7403\u3001\u770B\u76E425\u5E74\uFF0C\u53D4\u4E0D\u53EA\u770B\u7403\u968A\u5F37\u5F31\uFF0C\u66F4\u91CD\u8996\u76E4\u53E3\u70BA\u4EC0\u9EBC\u9019\u6A23\u958B\u3002\u60F3\u770B\u4ECA\u5929\u7684\u516C\u63A8\u65B9\u5411\u8207\u8A73\u7D30\u5206\u6790\uFF0C\u6B61\u8FCE\u52A0\u53D4\u7684 LINE\u3002" : "\u54EA\u4E00\u6BB5\u8DDF\u4F60\u60F3\u7684\u4E0D\u4E00\u6A23\uFF1F\u52A0 LINE \u8DDF\u53D4\u8AAA\u8AAA\u3002\u60F3\u554F\u7FA4\u88E1\u9084\u5206\u4EAB\u4E9B\u4EC0\u9EBC\u3001\u600E\u9EBC\u52A0\u5165\uFF0C\u4E5F\u53EF\u4EE5\u76F4\u63A5\u554F\u53D4\u3002" }),
+    /* @__PURE__ */ jsx2("p", { children: kind === "game" ? "\u770B\u7403\u3001\u770B\u76E425\u5E74\uFF0C\u53D4\u4E0D\u53EA\u770B\u7403\u968A\u5F37\u5F31\uFF0C\u66F4\u91CD\u8996\u76E4\u53E3\u70BA\u4EC0\u9EBC\u9019\u6A23\u958B\u3002\u60F3\u770B\u4ECA\u5929\u7684\u516C\u63A8\u65B9\u5411\u8207\u8A73\u7D30\u5206\u6790\uFF0C\u6B61\u8FCE\u52A0\u53D4\u7684 LINE\u3002" : "\u54EA\u4E00\u6BB5\u8DDF\u4F60\u60F3\u7684\u4E0D\u4E00\u6A23\uFF1F\u52A0 LINE \u8DDF\u53D4\u8AAA\u8AAA\u3002\u60F3\u554F\u7FA4\u88E1\u9084\u5206\u4EAB\u4E9B\u4EC0\u9EBC\u3001\u600E\u9EBC\u52A0\u5165\uFF0C\u4E5F\u53EF\u4EE5\u76F4\u63A5\u554F\u53D4\u3002" }),
     /* @__PURE__ */ jsxs2("div", { className: "inviteRow", children: [
       /* @__PURE__ */ jsx2(Join, { slot: "article_end", children: "\u52A0\u53D4 LINE\uFF0C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8" }),
       /* @__PURE__ */ jsx2("small", { children: "\u52A0\u597D\u53CB\u4E0D\u4EE3\u8868\u5165\u7FA4\u3002\u7FA4\u7D44\u50C5\u958B\u653E\u7B26\u5408\u8CC7\u683C\u7684\u5E73\u53F0\u6295\u6CE8\u6703\u54E1\u3002" })
@@ -1710,8 +1720,8 @@ function Search06({ posts, records, q, kind, page: page3 }) {
       /* @__PURE__ */ jsx6("link", { rel: "canonical", href: "https://qmaoball.com/search" }),
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/reading.css" }),
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/qm11.css?v=22" }),
-      /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/v06.css?v=50" }),
-      /* @__PURE__ */ jsx6("script", { defer: !0, src: "/connect31.js?v=50" }),
+      /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/v06.css?v=51" }),
+      /* @__PURE__ */ jsx6("script", { defer: !0, src: "/connect31.js?v=51" }),
       /* @__PURE__ */ jsx6("script", { defer: !0, src: "/read14.js?v=06" })
     ] }),
     /* @__PURE__ */ jsxs6("body", { "data-qm-safe": "", "data-qm-reader": "", children: [
@@ -1906,8 +1916,8 @@ function page2(path4, all, p, key, offset, filter, team = "") {
         (custom || !items.length) && /* @__PURE__ */ jsx7("meta", { name: "robots", content: "noindex, follow" }),
         /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/reading.css" }),
         /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/qm11.css?v=22" }),
-        /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/v06.css?v=50" }),
-        /* @__PURE__ */ jsx7("script", { defer: !0, src: "/connect31.js?v=50" }),
+        /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/v06.css?v=51" }),
+        /* @__PURE__ */ jsx7("script", { defer: !0, src: "/connect31.js?v=51" }),
         p?.path.startsWith("/articles/g-") && /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/sources20.css?v=20" }),
         Object.entries({
           title,
@@ -2012,17 +2022,19 @@ function page2(path4, all, p, key, offset, filter, team = "") {
                 "\u672C\u5834\u89C0\u9EDE\u3000",
                 /* @__PURE__ */ jsx7("strong", { children: p.note })
               ] }),
-              !p.body.trimStart().startsWith("## ") && /* @__PURE__ */ jsx7("h2", { children: p.note ? "\u8CFD\u4E8B\u62C6\u89E3" : "\u89C0\u5BDF\u91CD\u9EDE" }),
-              body.length > 600 && heads.length > 1 && /* @__PURE__ */ jsxs7("details", { className: "contents14", children: [
-                /* @__PURE__ */ jsxs7("summary", { children: [
-                  "\u672C\u7BC7\u76EE\u9304 \xB7 ",
-                  heads.length,
-                  " \u7BC0"
+              "edition48" in p && p.edition48 && !p.note ? /* @__PURE__ */ jsx7("div", { className: "prose51", children: body.split(/\r?\n/).filter((line) => line.trim()).map((line, i) => i === 0 && line.trim() === p.title.trim() ? null : /* @__PURE__ */ jsx7("p", { children: line }, i)) }) : /* @__PURE__ */ jsxs7(Fragment4, { children: [
+                !p.body.trimStart().startsWith("## ") && /* @__PURE__ */ jsx7("h2", { children: p.note ? "\u8CFD\u4E8B\u62C6\u89E3" : "\u89C0\u5BDF\u91CD\u9EDE" }),
+                body.length > 600 && heads.length > 1 && /* @__PURE__ */ jsxs7("details", { className: "contents14", children: [
+                  /* @__PURE__ */ jsxs7("summary", { children: [
+                    "\u672C\u7BC7\u76EE\u9304 \xB7 ",
+                    heads.length,
+                    " \u7BC0"
+                  ] }),
+                  heads.map((x) => /* @__PURE__ */ jsx7("a", { href: "#part-" + x.i, children: x.s.slice(3) }, x.i))
                 ] }),
-                heads.map((x) => /* @__PURE__ */ jsx7("a", { href: "#part-" + x.i, children: x.s.slice(3) }, x.i))
+                /* @__PURE__ */ jsx7(ReadingBody, { body, page: p.path.startsWith("/articles/g-") ? url : void 0, images: "images" in p ? p.images : [] })
               ] }),
-              /* @__PURE__ */ jsx7(ReadingBody, { body, page: p.path.startsWith("/articles/g-") ? url : void 0, images: "images" in p ? p.images : [] }),
-              /* @__PURE__ */ jsx7(ArticleInvite, { pregame: "edition48" in p && p.edition48 === "daily" && status48(p) === "\u672A\u958B\u8CFD", kind: p.category === "review" ? "review" : p.path.startsWith("/articles/g-") ? "knowledge" : "game" }),
+              /* @__PURE__ */ jsx7(ArticleInvite, { pregame: "edition48" in p && !!p.edition48 && status48(p) === "\u672A\u958B\u8CFD", kind: p.category === "review" ? "review" : p.path.startsWith("/articles/g-") ? "knowledge" : "game" }),
               pairs.map((t2) => /* @__PURE__ */ jsxs7("a", { className: "ed-pair", href: t2.path, children: [
                 /* @__PURE__ */ jsxs7("b", { children: [
                   kindOf(t2) === "games" ? "\u56DE\u770B\u8CFD\u524D\u5206\u6790" : "\u63A5\u8457\u770B\u8CFD\u5F8C\u6AA2\u8A0E",

@@ -166,7 +166,10 @@
   const inline=[...document.querySelectorAll('a[data-line-slot]')]
   for(const a of inline)observer?.observe(a)
   const active=document.activeElement
-  bar.hidden=!mobile.matches||!!document.querySelector('.mast17 details[open],dialog[open]')||
+  const reading=document.querySelector('.prose51')?.closest('article')
+  const protectedArea=reading?.getBoundingClientRect()
+  bar.hidden=!mobile.matches||(protectedArea&&protectedArea.top<innerHeight+16&&protectedArea.bottom>0)||
+    [...document.querySelectorAll('.invite31,.share')].some(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight+16&&r.bottom>0})||!!document.querySelector('.mast17 details[open],dialog[open]')||
     active.matches('input,select,textarea,[contenteditable=true]')||
     (active!==bar&&active.matches(':focus-visible')&&active.getBoundingClientRect().bottom>innerHeight-90)||
     inline.some(a=>{if(a===head||a===bar)return false;const r=a.getBoundingClientRect();return r.height&&r.bottom>0&&r.top<innerHeight})

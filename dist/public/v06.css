@@ -183,6 +183,13 @@ header.mast17 [data-qm-brand]{white-space:nowrap;flex:none}
  header.mast17 [data-qm-bar]{padding-inline:14px;gap:10px}
  header.mast17 [data-qm-bar]>nav{gap:10px}
 }
+article:not(.large06) .prose51 p{font-size:clamp(17px,4.55vw,18px)!important;line-height:1.8!important}
+article .prose51 p{margin:0 0 20px!important;white-space:pre-wrap;overflow-wrap:anywhere}
+article .prose51{margin-top:24px}
+article .invitation51 p{text-wrap:pretty}
+article .invitation51 .join31{white-space:nowrap;max-width:100%;box-sizing:border-box;padding-inline:8px;font-size:clamp(15px,4.3vw,17px)}
+@media(max-width:480px){article .invitation51{padding:16px 12px}article .invitation51 .join31{width:100%}}
+.prose51 + .invite31{scroll-margin-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 
 
 
