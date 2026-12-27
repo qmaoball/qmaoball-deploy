@@ -160,7 +160,7 @@
   if(!bar){
    bar=document.createElement('a');bar.className='dock31';bar.dataset.lineSlot='mobile_sticky'
    bar.target='_blank';bar.rel='noopener noreferrer';bar.href=head.href;bar.hidden=true
-   bar.textContent='加叔 LINE，查看今日公推';document.body.append(bar)
+   bar.textContent='加叔 LINE｜查看今日公推';document.body.append(bar)
   }
   document.documentElement.classList.toggle('hasDock31',mobile.matches)
   const inline=[...document.querySelectorAll('a[data-line-slot]')]

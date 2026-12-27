@@ -155,12 +155,35 @@ body a.ed-pair{text-decoration:underline;text-underline-offset:4px}
 .brand17 .hero06 .line-note small{margin-top:4px;font-size:14px;line-height:1.45;color:#d8e2e1}
 .brand17 .hero06 .line-note small span{white-space:nowrap}
 .brand17 .hero06 h1 em{display:inline-block;margin-top:.12em}
-@media(max-width:540px),(min-width:1024px) and (max-width:1150px){
- header.mast17 [data-qm-bar]{gap:2px;padding-inline:8px}
- header.mast17 a.navLine{flex:none;white-space:normal;text-wrap:balance;text-align:center;justify-content:center;line-height:1.25;width:100px;padding:2px;font-size:14px;word-break:keep-all;overflow-wrap:anywhere}
- header.mast17 [data-qm-brand]{min-width:0;text-wrap:balance}
+header.mast17 [data-qm-bar]{min-height:64px;box-sizing:border-box}
+header.mast17 a.navLine{white-space:nowrap;flex:none;gap:0;line-height:1.2;min-height:38px;height:38px;box-sizing:border-box;justify-content:center}
+header.mast17 [data-qm-brand]{white-space:nowrap;flex:none}
+@media(max-width:1023px){
+ header.mast17 [data-qm-bar]{height:64px;box-sizing:border-box;gap:4px;padding:0 12px}
+ header.mast17 [data-qm-brand]{font-size:clamp(15px,4.1vw,16px);gap:6px;letter-spacing:0}
+ header.mast17 [data-qm-brand] img{width:32px;height:32px}
+ header.mast17 a.navLine{font-size:14px;padding:0 10px}
+ header.mast17 a.navLine span{display:none}
+ .mast17 details summary svg{width:24px}
 }
-@media(max-width:365px){header.mast17 [data-qm-brand]{font-size:14px;gap:3px}header.mast17 [data-qm-brand] img{width:26px;height:26px}}
+@media(max-width:359px){
+ header.mast17 [data-qm-bar]{gap:1px;padding-inline:10px}
+ header.mast17 a.find06,.mast17 details summary{width:38px}
+ header.mast17 a.navLine{padding-inline:7px}
+}
+@media(max-width:600px){
+ .brand17 .hero06{padding-block:15px}
+ .brand17 .hero06 p{margin:7px 0;line-height:1.55}
+ .brand17 .hero06 .clubActions{margin-top:12px;gap:6px}
+ .brand17 .hero06 .clubActions a{padding-inline:7px;min-height:46px}
+ .brand17 .hero06 .line-note{margin-top:8px}
+ .brand17 .hero06 h1::after{top:0;right:0}
+}
+@media(min-width:1024px) and (max-width:1150px){
+ header.mast17 [data-qm-bar]{padding-inline:14px;gap:10px}
+ header.mast17 [data-qm-bar]>nav{gap:10px}
+}
+
 
 
 
