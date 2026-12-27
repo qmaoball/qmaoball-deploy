@@ -1249,7 +1249,7 @@ function Portrait() {
   return /* @__PURE__ */ jsx2("img", { className: "portrait42", src: "/avatar-192.webp?v=35490c11f19e", width: "76", height: "76", alt: "\u6372\u6BDB\u53D4\u672C\u4EBA", decoding: "async" });
 }
 function Join({ slot, children }) {
-  return /* @__PURE__ */ jsx2("a", { className: "join31", "data-line-slot": slot, href: RECORD_LINE_URL, target: "_blank", rel: "noopener noreferrer", children });
+  return /* @__PURE__ */ jsx2("a", { className: "join31", style: slot === "home_latest" ? { display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 14px", minHeight: 48, fontSize: 16, fontWeight: 750, borderRadius: 5, background: "#06c755", color: "#041e12", textDecoration: "none", textAlign: "center", boxSizing: "border-box" } : void 0, "data-line-slot": slot, href: RECORD_LINE_URL, target: "_blank", rel: "noopener noreferrer", children });
 }
 function ArticleInvite({ kind }) {
   let title = { review: "\u60F3\u804A\u804A\u9019\u5834\u7684\u8F49\u6298\uFF1F", game: "\u60F3\u77E5\u9053\u53D4\u600E\u9EBC\u505A\u8CFD\u524D\u5224\u65B7\uFF1F", knowledge: "\u60F3\u628A\u9019\u7BC7\u7684\u89C0\u5FF5\u7528\u5728\u4E0B\u4E00\u5834\u7403\uFF1F" }[kind];
@@ -1963,6 +1963,14 @@ function page2(path4, all, p, key, offset, filter, team = "") {
                 /* @__PURE__ */ jsx7("input", { hidden: !0, readOnly: !0, "aria-label": "\u624B\u52D5\u8907\u88FD\u539F\u6587\u7DB2\u5740", value: url })
               ] }),
               /* @__PURE__ */ jsx7(Timeline, { author: "\u6372\u6BDB\u53D4", created: stamp2(p.createdAt), published: p.publishedAt ? stamp2(p.publishedAt) : void 0, updated: fmt.format(p.updatedAt) !== fmt.format(p.date) ? stamp2(p.updatedAt) : void 0 }),
+              "edition48" in p && p.edition48 && /* @__PURE__ */ jsxs7("p", { children: [
+                p.league,
+                " \xB7 ",
+                p.awayTeam,
+                "\uFF08\u5BA2\uFF09\u5C0D ",
+                p.homeTeam,
+                "\uFF08\u4E3B\uFF09"
+              ] }),
               p.eventTime && /* @__PURE__ */ jsxs7("p", { children: [
                 "\u53F0\u7063\u958B\u8CFD\u6642\u9593 ",
                 p.eventTime
