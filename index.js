@@ -676,6 +676,24 @@ var _db, visible, legacy48, done48, open48, safe48, readable, publicFields, init
   }
 });
 
+// server/lead53.ts
+function publicLead(body, title, league = "", away = "", home = "") {
+  let key = (s) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+  for (let raw of body.split(/\r?\n/)) {
+    let line = raw.trim(), s = key(line);
+    if (!s || s === key(title) || s === key(league) || s.replace(/^標題:/, "") === key(title) || /^(?:#|\||資料來源|對應賽事|賽前原文|聯盟:|賽事:|對戰:|時間:|比賽時間|開賽時間|\[插圖)|https?:\/\/|[<>@]/i.test(s) || /^(?:nba|wnba|mlb|npb|cpbl|nhl|nfl|中職|日職|英超)(?:例行賽|季後賽|賽前分析)?$/i.test(s) || /^(?:台灣時間|台北時間|台灣|明天|今天|明日|今日)?(?:\d{4}[年/.-])?\d{1,2}[月/.-]\d{1,2}(?!\d)/.test(s) && !/[，。！？]/.test(s) || /^(?:台灣時間|台北時間)?(?:明天|今天|明日|今日)?(?:早上|凌晨|上午|下午|晚上|中午)?\d{1,2}(?:點|時|:)/.test(s) && !/[，。！？]/.test(s) || !/[，。！？]/.test(s) && (/(?:vs\.?|對戰|迎戰)/i.test(s) || away && home && s.includes(key(away)) && s.includes(key(home))) || /推薦方向|最終推薦|我押|叔選|過盤條件|賠率|獨贏|受讓|讓分|大小分|[+-]\d|讓\d|盤口[:：]|@\d/.test(s) || s.length < 8 || /^(?:資料來源|查核時間|製表|圖說|圖片來源|圖卡|##|\[|【資料|文章來源|原文連結)/.test(s)) continue;
+    if (Array.from(line).length <= 130) return line;
+    let sentence = line.match(/^.{1,129}?[。！？]/);
+    if (sentence) return sentence[0];
+  }
+  return "";
+}
+var init_lead53 = __esm({
+  "server/lead53.ts"() {
+    "use strict";
+  }
+});
+
 // shared/Knowledge.tsx
 import { jsx, jsxs } from "react/jsx-runtime";
 function Directory({ suffix = "" } = {}) {
@@ -1087,8 +1105,8 @@ function Mast({ track }) {
       /* @__PURE__ */ jsx2("path", { d: "m15 15 6 6" })
     ] }) }),
     /* @__PURE__ */ jsxs2("a", { className: "navLine", href: RECORD_LINE_URL, "data-line-slot": "header", target: "_blank", rel: "noopener noreferrer", onClick: () => track?.("hero_line_click"), children: [
-      "\u52A0 LINE",
-      /* @__PURE__ */ jsx2("span", { children: "\uFF5C\u4ECA\u65E5\u516C\u63A8" })
+      /* @__PURE__ */ jsx2("i", { className: "uncle53", children: "\u52A0\u53D4 LINE" }),
+      /* @__PURE__ */ jsx2("span", { children: "\u52A0 LINE\uFF5C\u4ECA\u65E5\u516C\u63A8" })
     ] }),
     /* @__PURE__ */ jsxs2("details", { onKeyDown: (e) => {
       e.key === "Escape" && (e.currentTarget.open = !1, e.currentTarget.querySelector("summary")?.focus());
@@ -1720,9 +1738,9 @@ function Search06({ posts, records, q, kind, page: page3 }) {
       /* @__PURE__ */ jsx6("link", { rel: "canonical", href: "https://qmaoball.com/search" }),
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/reading.css" }),
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/qm11.css?v=22" }),
-      /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/v06.css?v=51" }),
+      /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/v06.css?v=53" }),
       /* @__PURE__ */ jsx6("script", { defer: !0, src: "/connect31.js?v=51" }),
-      /* @__PURE__ */ jsx6("script", { defer: !0, src: "/read14.js?v=06" })
+      /* @__PURE__ */ jsx6("script", { defer: !0, src: "/read14.js?v=53" })
     ] }),
     /* @__PURE__ */ jsxs6("body", { "data-qm-safe": "", "data-qm-reader": "", children: [
       /* @__PURE__ */ jsx6(Mast, {}),
@@ -1819,7 +1837,7 @@ function build(data, alias = reviewedAlias(data)) {
     date: p.publishedAt ?? p.createdAt,
     updatedAt: new Date(Math.max(+(p.publishedAt ?? p.createdAt), +p.modified)),
     headline: p.title,
-    summary: p.seoDescription?.trim() || p.title + "\uFF5C" + Array.from(
+    summary: "edition48" in p && p.edition48 ? publicLead(p.body, p.title, p.league, p.awayTeam, p.homeTeam) : p.seoDescription?.trim() || publicLead(p.category === "review" ? prose(p.body) : p.body, p.title) || p.title + "\uFF5C" + Array.from(
       (p.category === "review" ? prose(p.body) : p.body).replace(/^##\s+/gm, "").replace(/\s+/g, " ").trim()
     ).slice(0, 130).join("")
   })).sort((a, b) => +b.date - +a.date || b.id - a.id);
@@ -1843,11 +1861,11 @@ function viewsFor(posts) {
   }))).map((v) => {
     let p = byPath.get(v.path);
     if ("edition48" in p && p.edition48 && !p.note) {
-      let lead = p.body.split(/\r?\n/).find((t2) => t2.trim() && t2.trim() !== p.title.trim() && !t2.includes(p.homeTeam) && !t2.includes(p.awayTeam)) || p.body.split(/\r?\n/)[0];
+      let lead = p.summary;
       return { ...v, title: p.title, league: p.league, gameDay: p.gameDate, lead, fixture50: `${p.awayTeam}\uFF08\u5BA2\uFF09\u5C0D ${p.homeTeam}\uFF08\u4E3B\uFF09`, kick50: p.eventTime, state50: status48(p) };
     }
     let line = [p.seoDescription, ...p.body.split(/\r?\n/)].map((t2) => t2?.trim()).find((t2) => t2 && t2 !== v.title && !/^(#|\||賽前原文|對應賽事)|https?:\/\/|[<>]/i.test(t2)), raw = Array.from(line || "");
-    return { ...v, lead: v.lead || raw.slice(0, 72).join("") + (raw.length > 72 ? "\u2026" : "") };
+    return "edition48" in p && p.edition48 ? { ...v, lead: p.summary } : { ...v, lead: v.lead || raw.slice(0, 72).join("") + (raw.length > 72 ? "\u2026" : "") };
   });
 }
 function List({ posts }) {
@@ -1909,14 +1927,14 @@ function page2(path4, all, p, key, offset, filter, team = "") {
       /* @__PURE__ */ jsxs7("head", { children: [
         /* @__PURE__ */ jsx7("meta", { charSet: "utf-8" }),
         /* @__PURE__ */ jsx7("meta", { name: "viewport", content: "width=device-width,initial-scale=1, viewport-fit=cover" }),
-        /* @__PURE__ */ jsx7("script", { defer: !0, src: "/read14.js?v=06" }),
+        /* @__PURE__ */ jsx7("script", { defer: !0, src: "/read14.js?v=53" }),
         /* @__PURE__ */ jsx7("title", { children: title }),
         /* @__PURE__ */ jsx7("meta", { name: "description", content: desc2 }),
         /* @__PURE__ */ jsx7("link", { rel: "canonical", href: url }),
         (custom || !items.length) && /* @__PURE__ */ jsx7("meta", { name: "robots", content: "noindex, follow" }),
         /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/reading.css" }),
         /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/qm11.css?v=22" }),
-        /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/v06.css?v=51" }),
+        /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/v06.css?v=53" }),
         /* @__PURE__ */ jsx7("script", { defer: !0, src: "/connect31.js?v=51" }),
         p?.path.startsWith("/articles/g-") && /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/sources20.css?v=20" }),
         Object.entries({
@@ -1928,6 +1946,7 @@ function page2(path4, all, p, key, offset, filter, team = "") {
           site_name: brand,
           locale: "zh_TW"
         }).map(([k, v]) => /* @__PURE__ */ jsx7("meta", { property: "og:" + k, content: v }, k)),
+        /* @__PURE__ */ jsx7("meta", { name: "twitter:description", content: desc2 }),
         /* @__PURE__ */ jsx7("meta", { name: "twitter:card", content: "summary_large_image" }),
         schema2({
           "@type": "BreadcrumbList",
@@ -2178,7 +2197,7 @@ function registerArticles(app2, load2 = articlesData) {
       let detail = /^\/articles\/[pg]-\d+$/.test(path4) || path4 === "/sitemap.xml", q = !detail && typeof req.query.q == "string" ? req.query.q.trim().slice(0, 80) : "", kind = !detail && typeof req.query.kind == "string" && Object.hasOwn(kinds, req.query.kind) ? req.query.kind : "all", filter = { q, kind, old: !detail && req.query.sort === "old" };
       if (path4 === "/search") {
         res.set("X-Robots-Tag", "noindex, follow");
-        let [posts, records] = q ? await Promise.all([load2("/search", !0).then((d) => build(d).map((p2) => ({ title: p2.title, path: p2.path, category: sections[p2.category], date: p2.date, body: prose(p2.body), summary: p2.seoDescription ?? "" }))), getAllPublishedRecordPicks()]) : [[], []], pageNum = Number(req.query.page);
+        let [posts, records] = q ? await Promise.all([load2("/search", !0).then((d) => build(d).map((p2) => ({ title: p2.title, path: p2.path, category: sections[p2.category], date: p2.date, body: prose(p2.body), summary: p2.summary }))), getAllPublishedRecordPicks()]) : [[], []], pageNum = Number(req.query.page);
         return res.send("<!doctype html>" + renderToStaticMarkup(/* @__PURE__ */ jsx7(Search06, { posts, records, q, kind: String(req.query.kind), page: Number.isSafeInteger(pageNum) && pageNum > 0 ? pageNum : 1 })));
       }
       let data = await load2(path4, !!q), alias = reviewedAlias(data);
@@ -2241,7 +2260,7 @@ async function homeShell(shell, load2 = articlesData) {
     let p = games.get(v.path);
     if (!p || !("gameTime" in p)) return { ...v, state: "\u5F85\u7D50\u7B97", clock: "", rank: 1 / 0 };
     let state = p.edition48 ? status48(p) : gameState(p.result, p.gameDate, p.gameTime, nowISO), clock = p.gameTime?.match(/^([01]?\d|2[0-3]):([0-5]\d)$/)?.[0].padStart(5, "0") ?? "", rank = state === "\u672A\u958B\u8CFD" ? Date.parse(p.gameDate + "T" + (clock || "23:59") + ":00+08:00") : 1 / 0;
-    return { ...v, locked: !!p.edition48 && !p.note, lead: "fixture50" in v ? v.lead : matchLead(p.body, p.awayTeam, p.homeTeam), state, clock, rank };
+    return { ...v, locked: !!p.edition48 && !p.note, lead: p.edition48 ? v.lead : publicLead(p.body, p.title, p.league, p.awayTeam, p.homeTeam) || matchLead(p.body, p.awayTeam, p.homeTeam), state, clock, rank };
   }).sort((a, b) => a.rank === b.rank ? 0 : a.rank - b.rank).slice(0, 3).map(({ rank, ...v }) => v), nowISO, stories, reviews }, html = renderToStaticMarkup(/* @__PURE__ */ jsxs7(Fragment4, { children: [
     /* @__PURE__ */ jsx7(Front, { ...data }),
     /* @__PURE__ */ jsx7("div", { "data-qm-reader": "", className: "qm-wrap", children: /* @__PURE__ */ jsx7(Method, {}) })
@@ -2251,6 +2270,7 @@ async function homeShell(shell, load2 = articlesData) {
 var base, brand, image, fmt, stamp2, kinds, kindOf, teamPath, init_articles2 = __esm({
   "server/articles.tsx"() {
     "use strict";
+    init_lead53();
     init_Reader();
     init_media20();
     init_desk();

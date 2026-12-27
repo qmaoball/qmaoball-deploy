@@ -183,13 +183,35 @@ header.mast17 [data-qm-brand]{white-space:nowrap;flex:none}
  header.mast17 [data-qm-bar]{padding-inline:14px;gap:10px}
  header.mast17 [data-qm-bar]>nav{gap:10px}
 }
-article:not(.large06) .prose51 p{font-size:clamp(17px,4.55vw,18px)!important;line-height:1.8!important}
+article:not(.large06) .prose51 p{font-size:18px!important;line-height:1.8!important}
 article .prose51 p{margin:0 0 20px!important;white-space:pre-wrap;overflow-wrap:anywhere}
 article .prose51{margin-top:24px}
 article .invitation51 p{text-wrap:pretty}
 article .invitation51 .join31{white-space:nowrap;max-width:100%;box-sizing:border-box;padding-inline:8px;font-size:clamp(15px,4.3vw,17px)}
 @media(max-width:480px){article .invitation51{padding:16px 12px}article .invitation51 .join31{width:100%}}
 .prose51 + .invite31{scroll-margin-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+.uncle53{display:none;font-style:normal}
+@media(max-width:1023px){
+ header.mast17 a.navLine{height:44px;min-height:44px;position:relative;border:0;background:none;padding-inline:9px}
+ header.mast17 a.navLine::before{content:"";position:absolute;inset:5px 0;border:1px solid #508469;border-radius:6px;pointer-events:none}
+ header.mast17 .uncle53{display:block}
+}
+@media(max-width:359px){
+ header.mast17 [data-qm-bar]{padding-inline:6px;gap:0}
+ header.mast17 a.navLine{font-size:13px;padding-inline:5px}
+}
+@media(max-width:767px){
+ main>article:not(.large06)>p:not([class]){font-size:18px;line-height:1.8;overflow-wrap:anywhere}
+}
+.illustration20 img[role=button]{cursor:zoom-in}
+.zoom53{background:#081017;color:white;border:0;padding:0;width:100vw;max-width:100%;height:100%;max-height:100%;margin:auto;overflow:hidden}
+.zoom53::backdrop{background:#04090e}
+.zoom53[open]{display:flex;flex-direction:column}
+.zoom53 nav{display:flex;justify-content:center;gap:12px;padding:calc(8px + env(safe-area-inset-top,0px)) 0 8px}
+.zoom53 button{font:inherit;min-height:44px;padding:0 16px;color:white;border:1px solid #64737c;background:#15232c;border-radius:6px}
+.zoom53 div{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;touch-action:pan-x pan-y pinch-zoom}
+.zoom53 img{margin:auto;max-width:none;height:auto;flex:none;align-self:flex-start;cursor:zoom-in}
+html:has(.zoom53[open]){overflow:hidden}
 
 
 

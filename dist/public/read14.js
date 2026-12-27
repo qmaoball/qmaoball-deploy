@@ -24,6 +24,24 @@
    back.onclick=e=>{if(!e.ctrlKey&&!e.metaKey&&document.referrer===last.list&&history.length>1){e.preventDefault();history.back()}}
   }
  }catch{}
+ if(typeof HTMLDialogElement!=='undefined')for(const photo of article.querySelectorAll('.illustration20 img')){
+  photo.tabIndex=0;photo.setAttribute('role','button');photo.setAttribute('aria-label','放大圖片：'+photo.alt)
+  photo.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();photo.click()}}
+  photo.onclick=()=>{
+   const d=document.createElement('dialog');d.className='zoom53';d.setAttribute('aria-label','圖片檢視')
+   const nav=document.createElement('nav'),area=document.createElement('div'),img=new Image()
+   img.alt=photo.alt;img.src=photo.currentSrc||photo.src;area.append(img);d.append(nav,area)
+   let zoom=1
+   const fit=()=>{if(!img.naturalWidth)return;img.style.width=Math.min(area.clientWidth,area.clientHeight*img.naturalWidth/img.naturalHeight)*zoom+'px'}
+   const scale=z=>{zoom=Math.min(5,Math.max(1,z));fit();area.scrollTo((area.scrollWidth-area.clientWidth)/2,(area.scrollHeight-area.clientHeight)/2)}
+   for(const [label,fn] of [['縮小',()=>scale(zoom/1.5)],['放大',()=>scale(zoom*1.5)],['關閉',()=>d.close()]]){
+    const b=document.createElement('button');b.textContent=label;b.onclick=fn;nav.append(b)
+   }
+   img.onclick=()=>scale(zoom===1?2:1);area.onclick=e=>{if(e.target===area)d.close()}
+   d.onclose=()=>{removeEventListener('resize',fit);d.remove();photo.focus({preventScroll:true})}
+   document.body.append(d);d.showModal();img.onload=fit;fit();addEventListener('resize',fit)
+  }
+ }
  const url=$('[rel=canonical]').href,copy=$('[data-copy]'),share=$('[data-share]'),msg=$('.share [role=status]');
  const tools=$('.tools06');
  if(tools){
