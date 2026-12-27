@@ -610,18 +610,18 @@ async function saveGuide(input) {
   let same = (a) => a.title === data.title && a.body === data.body && a.category === data.category && a.isTest === !!data.isTest && a.isPublished === !!data.isPublished && (a.seoTitle ?? "") === (data.seoTitle ?? "") && (a.seoDescription ?? "") === (data.seoDescription ?? "");
   return db2.transaction(async (tx) => {
     await tx.execute(sql`INSERT INTO editorial_gate(gate_id,revision) VALUES(1,1) ON DUPLICATE KEY UPDATE revision=revision+1`);
-    let rows = await tx.select().from(guides).for("update"), prior = rows.find((r) => r.id === id2), found = rows.filter((r) => r.id !== id2 && (norm(r.title) === norm(data.title) || norm(plain20(unpack(r.body).text)) === norm(plain20(unpack(data.body).text)))), key = id2;
+    let rows = await tx.select().from(guides).for("update"), prior = rows.find((r) => r.id === id2), found = rows.filter((r) => r.id !== id2 && (norm(r.title) === norm(data.title) || norm(plain20(unpack(r.body).text)) === norm(plain20(unpack(data.body).text)))), key2 = id2;
     if (id2)
       (!prior || expected !== revision(prior) || found.length) && conflict(), await tx.update(guides).set({ ...data, publishedAt: publish ? prior.publishedAt ?? /* @__PURE__ */ new Date() : void 0 }).where(eq(guides.id, id2));
     else if (found.length)
-      (found.length !== 1 || !same(found[0]) || found[0].publishedAt) && conflict(), key = found[0].id;
+      (found.length !== 1 || !same(found[0]) || found[0].publishedAt) && conflict(), key2 = found[0].id;
     else {
       let [inserted] = await tx.insert(guides).values({ ...data, publishedAt: publish ? /* @__PURE__ */ new Date() : null });
-      key = inserted.insertId;
+      key2 = inserted.insertId;
     }
-    key || conflict();
-    let [row2] = await tx.select().from(guides).where(eq(guides.id, key)).for("update");
-    return (!row2 || !same(row2) || !prior && !publish && row2.publishedAt || publish && !row2.publishedAt) && conflict(), { success: !0, id: key, revision: revision(row2), status: publish ? "public" : row2.publishedAt ? "withdrawn" : "private" };
+    key2 || conflict();
+    let [row2] = await tx.select().from(guides).where(eq(guides.id, key2)).for("update");
+    return (!row2 || !same(row2) || !prior && !publish && row2.publishedAt || publish && !row2.publishedAt) && conflict(), { success: !0, id: key2, revision: revision(row2), status: publish ? "public" : row2.publishedAt ? "withdrawn" : "private" };
   });
 }
 var _db, visible, legacy48, done48, open48, safe48, readable, publicFields, init_db = __esm({
@@ -676,12 +676,39 @@ var _db, visible, legacy48, done48, open48, safe48, readable, publicFields, init
   }
 });
 
+// server/opening54.ts
+function duplicate(text2, p) {
+  let s = key(text2), a = key(p.awayTeam), h = key(p.homeTeam);
+  if (a && h && ["@", "\u5C0D", "\u5C0D\u4E0A", "vs", "vs.", "\u4F5C\u5BA2"].some((j) => s.toLowerCase() === (a + j + h).toLowerCase())) return !0;
+  if (!p.gameTime) return !1;
+  let [year, month, day2] = p.gameDate.split("-").map(Number), [hour, minute] = p.gameTime.split(":").map(Number), t2 = key(text2.normalize("NFKC").trim().replace(/(\d)\s+(?=\d{1,2}:)/, "$1\u53F0\u7063\u6642\u9593")).replace(/^(?:台灣開賽時間|台灣時間|開賽時間|台北時間):?/, ""), d = t2.match(/^(?:(\d{4})[年/.-])?(\d{1,2})[月/.-](\d{1,2})日?(?=$|[^\d])/);
+  if (d && (d[1] && +d[1] !== year || +d[2] !== month || +d[3] !== day2)) return !1;
+  let clock = t2.slice(d?.[0].length || 0).replace(/^台灣時間/, "");
+  if (d && !clock) return !0;
+  let m = clock.match(/^(早上|上午|凌晨|下午|晚上|中午)?(\d{1,2})(?::(\d{2})|[點時](?:(半)|(\d{1,2})分?|整)?)$/);
+  if (!m) return !1;
+  let n = +m[2];
+  return m[1] && (n < 1 || n > 12) ? !1 : (m[1] ? n % 12 + (/下午|晚上|中午/.test(m[1]) ? 12 : 0) : n) === hour && (m[4] ? 30 : Number(m[3] || m[5] || 0)) === minute;
+}
+function displayBody(raw, p) {
+  let lines = raw.split(/\r?\n/), i = 0;
+  for (; i < lines.length && (!lines[i].trim() || lines[i].trim() === p.title.trim() || duplicate(lines[i], p)); ) i++;
+  return i > 0 && i < lines.length ? lines.slice(i).join(`
+`) : raw;
+}
+var key, init_opening54 = __esm({
+  "server/opening54.ts"() {
+    "use strict";
+    key = (s) => s.normalize("NFKC").replace(/\s/g, "");
+  }
+});
+
 // server/lead53.ts
 function publicLead(body, title, league = "", away = "", home = "") {
-  let key = (s) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
+  let key2 = (s) => s.normalize("NFKC").replace(/\s+/g, "").toLowerCase();
   for (let raw of body.split(/\r?\n/)) {
-    let line = raw.trim(), s = key(line);
-    if (!s || s === key(title) || s === key(league) || s.replace(/^標題:/, "") === key(title) || /^(?:#|\||資料來源|對應賽事|賽前原文|聯盟:|賽事:|對戰:|時間:|比賽時間|開賽時間|\[插圖)|https?:\/\/|[<>@]/i.test(s) || /^(?:nba|wnba|mlb|npb|cpbl|nhl|nfl|中職|日職|英超)(?:例行賽|季後賽|賽前分析)?$/i.test(s) || /^(?:台灣時間|台北時間|台灣|明天|今天|明日|今日)?(?:\d{4}[年/.-])?\d{1,2}[月/.-]\d{1,2}(?!\d)/.test(s) && !/[，。！？]/.test(s) || /^(?:台灣時間|台北時間)?(?:明天|今天|明日|今日)?(?:早上|凌晨|上午|下午|晚上|中午)?\d{1,2}(?:點|時|:)/.test(s) && !/[，。！？]/.test(s) || !/[，。！？]/.test(s) && (/(?:vs\.?|對戰|迎戰)/i.test(s) || away && home && s.includes(key(away)) && s.includes(key(home))) || /推薦方向|最終推薦|我押|叔選|過盤條件|賠率|獨贏|受讓|讓分|大小分|[+-]\d|讓\d|盤口[:：]|@\d/.test(s) || s.length < 8 || /^(?:資料來源|查核時間|製表|圖說|圖片來源|圖卡|##|\[|【資料|文章來源|原文連結)/.test(s)) continue;
+    let line = raw.trim(), s = key2(line);
+    if (!s || s === key2(title) || s === key2(league) || s.replace(/^標題:/, "") === key2(title) || /^(?:#|\||資料來源|對應賽事|賽前原文|聯盟:|賽事:|對戰:|時間:|比賽時間|開賽時間|\[插圖)|https?:\/\/|[<>@]/i.test(s) || /^(?:nba|wnba|mlb|npb|cpbl|nhl|nfl|中職|日職|英超)(?:例行賽|季後賽|賽前分析)?$/i.test(s) || /^(?:台灣時間|台北時間|台灣|明天|今天|明日|今日)?(?:\d{4}[年/.-])?\d{1,2}[月/.-]\d{1,2}(?!\d)/.test(s) && !/[，。！？]/.test(s) || /^(?:台灣時間|台北時間)?(?:明天|今天|明日|今日)?(?:早上|凌晨|上午|下午|晚上|中午)?\d{1,2}(?:點|時|:)/.test(s) && !/[，。！？]/.test(s) || !/[，。！？]/.test(s) && (/(?:vs\.?|對戰|迎戰)/i.test(s) || away && home && s.includes(key2(away)) && s.includes(key2(home))) || /推薦方向|最終推薦|我押|叔選|過盤條件|賠率|獨贏|受讓|讓分|大小分|[+-]\d|讓\d|盤口[:：]|@\d/.test(s) || s.length < 8 || /^(?:資料來源|查核時間|製表|圖說|圖片來源|圖卡|##|\[|【資料|文章來源|原文連結)/.test(s)) continue;
     if (Array.from(line).length <= 130) return line;
     let sentence = line.match(/^.{1,129}?[。！？]/);
     if (sentence) return sentence[0];
@@ -697,10 +724,10 @@ var init_lead53 = __esm({
 // shared/Knowledge.tsx
 import { jsx, jsxs } from "react/jsx-runtime";
 function Directory({ suffix = "" } = {}) {
-  return /* @__PURE__ */ jsx("nav", { className: "ks-topics", "aria-label": "\u77E5\u8B58\u5C08\u6B04\u5206\u985E", children: Object.entries(subjects).map(([key, label]) => /* @__PURE__ */ jsxs("a", { href: "/articles/" + key + suffix, children: [
+  return /* @__PURE__ */ jsx("nav", { className: "ks-topics", "aria-label": "\u77E5\u8B58\u5C08\u6B04\u5206\u985E", children: Object.entries(subjects).map(([key2, label]) => /* @__PURE__ */ jsxs("a", { href: "/articles/" + key2 + suffix, children: [
     label,
     /* @__PURE__ */ jsx("span", { "aria-hidden": "true", children: "\u2197" })
-  ] }, key)) });
+  ] }, key2)) });
 }
 function Play() {
   return /* @__PURE__ */ jsxs("svg", { className: "ks-play", "aria-hidden": "true", viewBox: "0 0 210 112", fill: "none", stroke: "currentColor", strokeWidth: "1.5", children: [
@@ -777,8 +804,8 @@ function titleTokens(value) {
 }
 function dropPrefix(s, title) {
   if (!title) return s;
-  let key = titleTokens(title);
-  if (!key) return s;
+  let key2 = titleTokens(title);
+  if (!key2) return s;
   let strip = /^[\s｜|:：·／/—–-]+/u;
   for (let i = 0; i < 3; i++) {
     if (s.startsWith(title)) {
@@ -789,8 +816,8 @@ function dropPrefix(s, title) {
     }
     let joined = "", end = 0;
     for (let c of s)
-      if (joined += titleTokens(c), end += c.length, joined.length >= key.length || !key.startsWith(joined)) break;
-    if (joined !== key) break;
+      if (joined += titleTokens(c), end += c.length, joined.length >= key2.length || !key2.startsWith(joined)) break;
+    if (joined !== key2) break;
     let after = s.slice(end);
     if (after && !strip.test(after)) break;
     s = after.replace(strip, "");
@@ -848,7 +875,7 @@ function feature(views2, nowISO) {
   return v ? { v, label: tw && tw === v.gameDay ? "\u4ECA\u65E5\u8CFD\u4E8B\u5206\u6790" : "\u6700\u8FD1\u7684\u516C\u958B\u5206\u6790" } : null;
 }
 function availableTopics(counts = {}, active = "") {
-  return categories.filter(([key]) => !key || key === active || counts?.[key] !== 0).map(([key, label]) => ({ key, label, path: key ? "/articles/" + key : "/articles", selected: key === active }));
+  return categories.filter(([key2]) => !key2 || key2 === active || counts?.[key2] !== 0).map(([key2, label]) => ({ key: key2, label, path: key2 ? "/articles/" + key2 : "/articles", selected: key2 === active }));
 }
 var clean, lengthOf, dayPattern, publicPath, recordPath, trusted, categories, copy, init_reader = __esm({
   "shared/reader/reader.mjs"() {
@@ -1155,7 +1182,7 @@ function Front({ items, track, stories = [], reviews = [], children }) {
         ] }),
         /* @__PURE__ */ jsxs2("nav", { className: "quick06", "aria-label": "\u9996\u9801\u5FEB\u901F\u5165\u53E3", children: [
           /* @__PURE__ */ jsx2("a", { href: "#recent", children: "\u6700\u65B0\u5206\u6790" }),
-          /* @__PURE__ */ jsx2("a", { href: "#stats", children: "\u516C\u958B\u6230\u7E3E" }),
+          /* @__PURE__ */ jsx2("a", { href: "#stats", children: "\u8FD1\u671F\u6230\u7E3E" }),
           /* @__PURE__ */ jsx2("a", { href: "#knowledge", children: "\u77E5\u8B58\u5C08\u6B04" })
         ] }),
         /* @__PURE__ */ jsxs2("section", { id: "recent", children: [
@@ -1361,12 +1388,12 @@ function Graphic({ page: page3, body }) {
     /* @__PURE__ */ jsx3("strong", { children: "\u4E00\u51FA\u5C40\uFF0C\u4E8C\u3001\u4E09\u58D8\u6709\u4EBA" }),
     /* @__PURE__ */ jsx3("small", { children: "\u6A58\u8272\u6A19\u51FA\u524D\u4EFB\u6295\u624B\u7559\u4E0B\u7684\u8DD1\u8005\u3002\u9019\u5C40\u7528\u4F86\u8AAA\u660E\u5931\u5206\u6B78\u5C6C\uFF0C\u6C92\u6709\u5BE6\u6230\u7528\u7403\u6578\u7D00\u9304\u3002" })
   ] });
-  let key = Object.keys(boxes).find((k) => has("https://statsdmz.nba.com/pdfs/" + k.slice(0, 8) + "/" + k + ".pdf#page=1"));
-  return !key || !has("https://statsdmz.nba.com/pdfs/" + key.slice(0, 8) + "/" + key + ".pdf#page=1") ? null : key === "20261215_SASCLE" && body.includes("Plus-Minus") && body.includes("39") ? /* @__PURE__ */ jsxs3("figure", { className: "box20", children: [
+  let key2 = Object.keys(boxes).find((k) => has("https://statsdmz.nba.com/pdfs/" + k.slice(0, 8) + "/" + k + ".pdf#page=1"));
+  return !key2 || !has("https://statsdmz.nba.com/pdfs/" + key2.slice(0, 8) + "/" + key2 + ".pdf#page=1") ? null : key2 === "20261215_SASCLE" && body.includes("Plus-Minus") && body.includes("39") ? /* @__PURE__ */ jsxs3("figure", { className: "box20", children: [
     /* @__PURE__ */ jsx3("figcaption", { children: "Wembanyama\uFF5C\u99AC\u523A\u4F5C\u5BA2\u9A0E\u58EB" }),
     /* @__PURE__ */ jsx3("div", { className: "numbers20", children: ["39 \u5F97\u5206", "12 \u7C43\u677F", "\u22124 \u6B63\u8CA0\u503C"].map((x) => /* @__PURE__ */ jsx3("strong", { children: x }, x)) }),
     /* @__PURE__ */ jsx3("small", { children: "\u99AC\u523A\u4EE5 117 \u6BD4 113 \u8D0F\u7403\u3002\u4ED6\u5728\u5834\u7684\u6642\u9593\u88E1\uFF0C\u7403\u968A\u7E3D\u5171\u5C11\u5F97 4 \u5206\u3002\u6578\u64DA\u898B\u4E0B\u65B9\u5B98\u65B9\u8A08\u5206\u8868\u3002" })
-  ] }) : /* @__PURE__ */ jsx3(Bars, { data: boxes[key] });
+  ] }) : /* @__PURE__ */ jsx3(Bars, { data: boxes[key2] });
 }
 var boxes, init_Figures20 = __esm({
   "shared/Figures20.tsx"() {
@@ -1676,8 +1703,8 @@ var init_ReadingBody = __esm({
 
 // shared/articles.ts
 function section(league) {
-  let key = league.toLowerCase();
-  return ["soccer", "worldcup2026", "football"].includes(key) ? "football" : ["nba", "mlb", "wnba", "npb"].includes(key) ? key : "analysis";
+  let key2 = league.toLowerCase();
+  return ["soccer", "worldcup2026", "football"].includes(key2) ? "football" : ["nba", "mlb", "wnba", "npb"].includes(key2) ? key2 : "analysis";
 }
 var columns, sections, init_articles = __esm({
   "shared/articles.ts"() {
@@ -1738,7 +1765,7 @@ function Search06({ posts, records, q, kind, page: page3 }) {
       /* @__PURE__ */ jsx6("link", { rel: "canonical", href: "https://qmaoball.com/search" }),
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/reading.css" }),
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/qm11.css?v=22" }),
-      /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/v06.css?v=53" }),
+      /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/v06.css?v=54" }),
       /* @__PURE__ */ jsx6("script", { defer: !0, src: "/connect31.js?v=51" }),
       /* @__PURE__ */ jsx6("script", { defer: !0, src: "/read14.js?v=53" })
     ] }),
@@ -1908,20 +1935,20 @@ function teamIndex(all) {
     map.has(n) || map.set(n, []), map.get(n).push(p);
   return Array.from(map).filter(([, posts]) => posts.length >= 2);
 }
-function page2(path4, all, p, key, offset, filter, team = "") {
-  let label = team ? team + "\uFF5C\u8CFD\u4E8B\u5206\u6790" : sections[key] || "\u8CFD\u4E8B\u5206\u6790\u8207\u77E5\u8B58\u5C08\u6B04", custom = !!(filter.q || filter.old || filter.kind !== "all"), items = all.filter((t2) => (!team || teamsOf(t2).includes(team)) && (!key || key === t2.category) && matches(t2, filter));
+function page2(path4, all, p, key2, offset, filter, team = "") {
+  let label = team ? team + "\uFF5C\u8CFD\u4E8B\u5206\u6790" : sections[key2] || "\u8CFD\u4E8B\u5206\u6790\u8207\u77E5\u8B58\u5C08\u6B04", custom = !!(filter.q || filter.old || filter.kind !== "all"), items = all.filter((t2) => (!team || teamsOf(t2).includes(team)) && (!key2 || key2 === t2.category) && matches(t2, filter));
   filter.old && items.reverse();
   let params = new URLSearchParams();
   filter.q && params.set("q", filter.q), filter.kind !== "all" && params.set("kind", filter.kind), filter.old && params.set("sort", "old");
-  let suffix = custom ? "?" + params.toString() : "", url = base + (custom ? path4.replace(/\/page\/\d+$/, "") : path4), title = p?.seoTitle?.trim() || (p?.title || label + (offset ? " \u7B2C " + (offset / 18 + 1) + " \u9801" : "")) + "\uFF5C" + brand, desc2 = p?.summary || label + (offset ? " \u7B2C " + (offset / 18 + 1) + " \u9801" : "") + "\uFF5C" + (topics[key] || "\u5F9E\u6BD4\u8CFD\u7BC0\u594F\u3001\u653B\u9632\u914D\u7F6E\u8207\u7403\u54E1\u8F2A\u66FF\uFF0C\u8B80\u61C2\u6578\u5B57\u80CC\u5F8C\u7684\u6230\u8853\u9078\u64C7\u3002"), crumbs = [
+  let suffix = custom ? "?" + params.toString() : "", url = base + (custom ? path4.replace(/\/page\/\d+$/, "") : path4), title = p?.seoTitle?.trim() || (p?.title || label + (offset ? " \u7B2C " + (offset / 18 + 1) + " \u9801" : "")) + "\uFF5C" + brand, desc2 = p?.summary || label + (offset ? " \u7B2C " + (offset / 18 + 1) + " \u9801" : "") + "\uFF5C" + (topics[key2] || "\u5F9E\u6BD4\u8CFD\u7BC0\u594F\u3001\u653B\u9632\u914D\u7F6E\u8207\u7403\u54E1\u8F2A\u66FF\uFF0C\u8B80\u61C2\u6578\u5B57\u80CC\u5F8C\u7684\u6230\u8853\u9078\u64C7\u3002"), crumbs = [
     ["\u9996\u9801", "/"],
     ["\u6587\u7AE0", "/articles"],
     ...team ? [[label, teamPath(team)]] : [],
-    ...key ? [[label, "/articles/" + key]] : [],
+    ...key2 ? [[label, "/articles/" + key2]] : [],
     ...p ? [[p.title, path4]] : []
-  ], pairs = p ? pairsFor(p, all).slice(0, 1) : [], candidates = all.filter((t2) => t2 !== p && !pairs.includes(t2)), group = all.filter((t2) => t2.category === key), idx = p ? group.indexOf(p) : -1, adjacent = p ? [group[idx + 1], group[idx - 1]] : [], chosen = p && "related" in p ? candidates.find((t2) => !adjacent.includes(t2) && t2.path === "/articles/" + p.related) : void 0, pool2 = candidates.filter((t2) => !adjacent.includes(t2) && t2 !== chosen), related = p ? pool2.filter((t2) => teamsOf(p).some((n) => teamsOf(t2).includes(n))).slice(0, 2) : [], same = pool2.filter((t2) => t2.category === key && !related.includes(t2)).slice(0, Math.max(0, 4 - related.length - +!!chosen - pairs.length)), raw = p && "text" in p ? p.text : p?.body || "", body = p?.category === "review" ? prose(raw) : raw, heads = body.trim().split(/\r?\n/).map((s, i) => ({ s: s.trim(), i })).filter((x) => /^##\s+/.test(x.s)), cover = p && "cover" in p ? p.cover : "", social = cover ? base + (cover === "court" ? "/court.webp" : "/avatar-576.webp?v=35490c11f19e") : image, teamLinks = teamIndex(all).filter(([n, posts]) => p ? teamsOf(p).includes(n) : !team && (!key || posts.some((t2) => t2.category === key))), link = encodeURIComponent(url), facets = new URLSearchParams(params);
+  ], pairs = p ? pairsFor(p, all).slice(0, 1) : [], candidates = all.filter((t2) => t2 !== p && !pairs.includes(t2)), group = all.filter((t2) => t2.category === key2), idx = p ? group.indexOf(p) : -1, adjacent = p ? [group[idx + 1], group[idx - 1]] : [], chosen = p && "related" in p ? candidates.find((t2) => !adjacent.includes(t2) && t2.path === "/articles/" + p.related) : void 0, pool2 = candidates.filter((t2) => !adjacent.includes(t2) && t2 !== chosen), related = p ? pool2.filter((t2) => teamsOf(p).some((n) => teamsOf(t2).includes(n))).slice(0, 2) : [], same = pool2.filter((t2) => t2.category === key2 && !related.includes(t2)).slice(0, Math.max(0, 4 - related.length - +!!chosen - pairs.length)), raw = p && "text" in p ? p.text : p?.body || "", body = p && "edition48" in p && p.edition48 ? displayBody(raw, p) : p?.category === "review" ? prose(raw) : raw, heads = body.trim().split(/\r?\n/).map((s, i) => ({ s: s.trim(), i })).filter((x) => /^##\s+/.test(x.s)), cover = p && "cover" in p ? p.cover : "", social = cover ? base + (cover === "court" ? "/court.webp" : "/avatar-576.webp?v=35490c11f19e") : image, teamLinks = teamIndex(all).filter(([n, posts]) => p ? teamsOf(p).includes(n) : !team && (!key2 || posts.some((t2) => t2.category === key2))), link = encodeURIComponent(url), facets = new URLSearchParams(params);
   facets.delete("kind");
-  let facet = facets.toString() ? "?" + facets : "", archive = team ? teamPath(team) : "/articles" + (key ? "/" + key : "");
+  let facet = facets.toString() ? "?" + facets : "", archive = team ? teamPath(team) : "/articles" + (key2 ? "/" + key2 : "");
   return "<!doctype html>" + renderToStaticMarkup(
     /* @__PURE__ */ jsxs7("html", { lang: "zh-Hant-TW", children: [
       /* @__PURE__ */ jsxs7("head", { children: [
@@ -1934,7 +1961,7 @@ function page2(path4, all, p, key, offset, filter, team = "") {
         (custom || !items.length) && /* @__PURE__ */ jsx7("meta", { name: "robots", content: "noindex, follow" }),
         /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/reading.css" }),
         /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/qm11.css?v=22" }),
-        /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/v06.css?v=53" }),
+        /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/v06.css?v=54" }),
         /* @__PURE__ */ jsx7("script", { defer: !0, src: "/connect31.js?v=51" }),
         p?.path.startsWith("/articles/g-") && /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/sources20.css?v=20" }),
         Object.entries({
@@ -1995,7 +2022,7 @@ function page2(path4, all, p, key, offset, filter, team = "") {
             /* @__PURE__ */ jsx7("a", { href, children: name })
           ] }, href)) }),
           p ? /* @__PURE__ */ jsxs7(Fragment4, { children: [
-            /* @__PURE__ */ jsxs7("article", { children: [
+            /* @__PURE__ */ jsxs7("article", { className: "edition48" in p && p.edition48 ? "game54" : void 0, children: [
               /* @__PURE__ */ jsxs7("small", { children: [
                 /* @__PURE__ */ jsx7("b", { children: label }),
                 "\u3000\uFF0F\u3000\u7D04",
@@ -2003,7 +2030,7 @@ function page2(path4, all, p, key, offset, filter, team = "") {
                 Math.max(1, Math.ceil(body.replace(/\s/g, "").length / 400)),
                 " \u5206\u9418\u95B1\u8B80"
               ] }),
-              /* @__PURE__ */ jsx7(StoryHeading, { v: viewsFor([p])[0] ?? { title: p.title } }),
+              "edition48" in p && p.edition48 ? /* @__PURE__ */ jsx7("h1", { className: "qm-headline", children: p.title.split(/([｜|].{1,2})/g).map((t2, i) => i % 2 ? /* @__PURE__ */ jsx7("span", { style: { whiteSpace: "nowrap" }, children: t2 }, i) : t2) }) : /* @__PURE__ */ jsx7(StoryHeading, { v: viewsFor([p])[0] ?? { title: p.title } }),
               !p.note && p.seoDescription?.trim() && p.seoDescription.trim() !== p.title && !body.trimStart().startsWith(p.seoDescription.trim()) && !/https?:\/\//i.test(p.seoDescription) && /* @__PURE__ */ jsx7("p", { className: "deck22", children: p.seoDescription }),
               /* @__PURE__ */ jsxs7("div", { className: "tools06", children: [
                 /* @__PURE__ */ jsx7("button", { "aria-pressed": "true", "data-size": "normal", children: "\u6A19\u6E96" }),
@@ -2013,29 +2040,38 @@ function page2(path4, all, p, key, offset, filter, team = "") {
                 /* @__PURE__ */ jsx7("input", { hidden: !0, readOnly: !0, "aria-label": "\u624B\u52D5\u8907\u88FD\u539F\u6587\u7DB2\u5740", value: url })
               ] }),
               /* @__PURE__ */ jsx7(Timeline, { author: "\u6372\u6BDB\u53D4", created: stamp2(p.createdAt), published: p.publishedAt ? stamp2(p.publishedAt) : void 0, updated: fmt.format(p.updatedAt) !== fmt.format(p.date) ? stamp2(p.updatedAt) : void 0 }),
-              "edition48" in p && p.edition48 && /* @__PURE__ */ jsxs7("p", { children: [
-                p.league,
-                " \xB7 ",
-                p.awayTeam,
-                "\uFF08\u5BA2\uFF09\u5C0D ",
-                p.homeTeam,
-                "\uFF08\u4E3B\uFF09"
-              ] }),
-              p.eventTime && /* @__PURE__ */ jsxs7("p", { children: [
+              "edition48" in p && p.edition48 ? /* @__PURE__ */ jsxs7("div", { className: "info54", children: [
+                /* @__PURE__ */ jsxs7("div", { children: [
+                  /* @__PURE__ */ jsxs7("span", { children: [
+                    p.awayTeam,
+                    "\uFF08\u5BA2\uFF09"
+                  ] }),
+                  "\u5C0D ",
+                  /* @__PURE__ */ jsxs7("span", { children: [
+                    p.homeTeam,
+                    "\uFF08\u4E3B\uFF09"
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxs7("div", { children: [
+                  /* @__PURE__ */ jsxs7("span", { children: [
+                    p.league,
+                    " \xB7 ",
+                    p.edition48 === "member" ? "\u6703\u54E1\u5C08\u5C6C\u63A8\u85A6" : "\u6BCF\u65E5\u516C\u63A8"
+                  ] }),
+                  /* @__PURE__ */ jsx7("b", { children: status48(p) }),
+                  p.eventTime && /* @__PURE__ */ jsxs7("span", { children: [
+                    "\u53F0\u7063\u6642\u9593 ",
+                    p.eventTime
+                  ] }),
+                  p.score48 && /* @__PURE__ */ jsxs7("span", { children: [
+                    p.score48,
+                    " \xB7 ",
+                    { win: "\u904E\u76E4", lose: "\u672A\u904E", push: "\u8D70\u6C34", pending: "\u672A\u7D50\u7B97" }[p.result]
+                  ] })
+                ] })
+              ] }) : p.eventTime && /* @__PURE__ */ jsxs7("p", { children: [
                 "\u53F0\u7063\u958B\u8CFD\u6642\u9593 ",
                 p.eventTime
-              ] }),
-              "edition48" in p && p.edition48 && /* @__PURE__ */ jsxs7("p", { children: [
-                /* @__PURE__ */ jsx7("b", { children: p.edition48 === "member" ? "\u6703\u54E1\u5C08\u5C6C\u63A8\u85A6" : "\u6BCF\u65E5\u516C\u63A8" }),
-                "\u3000",
-                status48(p),
-                " ",
-                p.score48 && /* @__PURE__ */ jsxs7(Fragment4, { children: [
-                  "\xB7 ",
-                  p.score48,
-                  " \xB7 ",
-                  { win: "\u904E\u76E4", lose: "\u672A\u904E", push: "\u8D70\u6C34", pending: "\u672A\u7D50\u7B97" }[p.result]
-                ] })
               ] }),
               p.note && /* @__PURE__ */ jsxs7("aside", { children: [
                 "\u672C\u5834\u89C0\u9EDE\u3000",
@@ -2115,8 +2151,8 @@ function page2(path4, all, p, key, offset, filter, team = "") {
               /* @__PURE__ */ jsx7(List, { posts: related })
             ] })
           ] }) : /* @__PURE__ */ jsxs7(Fragment4, { children: [
-            /* @__PURE__ */ jsx7("h1", { children: key ? label : filter.kind === "learn" ? "\u77E5\u8B58\u5C08\u6B04" : "\u6587\u7AE0\u4E2D\u5FC3" }),
-            key && topics[key] && /* @__PURE__ */ jsx7("p", { children: topics[key] }),
+            /* @__PURE__ */ jsx7("h1", { children: key2 ? label : filter.kind === "learn" ? "\u77E5\u8B58\u5C08\u6B04" : "\u6587\u7AE0\u4E2D\u5FC3" }),
+            key2 && topics[key2] && /* @__PURE__ */ jsx7("p", { children: topics[key2] }),
             team && /* @__PURE__ */ jsxs7("p", { children: [
               "\u4F9D\u53F0\u7063\u6BD4\u8CFD\u65E5\u671F\u67E5\u627E\u5C0D\u624B\u8207\u8CFD\u524D\u539F\u6587\uFF0C\u5171 ",
               items.length,
@@ -2128,17 +2164,17 @@ function page2(path4, all, p, key, offset, filter, team = "") {
                 /* @__PURE__ */ jsx7("option", { value: "new", children: "\u6700\u65B0\u512A\u5148" }),
                 /* @__PURE__ */ jsx7("option", { value: "old", children: "\u6700\u65E9\u512A\u5148" })
               ] }),
-              !key && /* @__PURE__ */ jsx7("input", { type: "hidden", name: "kind", value: filter.kind }),
+              !key2 && /* @__PURE__ */ jsx7("input", { type: "hidden", name: "kind", value: filter.kind }),
               /* @__PURE__ */ jsx7("button", { children: "\u641C\u5C0B" })
             ] }),
             /* @__PURE__ */ jsx7("nav", { className: "ed-types", "aria-label": "\u6587\u7AE0\u985E\u578B", children: Object.entries(kinds).map(([k, name]) => {
               let qp = new URLSearchParams(params);
-              return qp.delete("kind"), k !== "all" && qp.set("kind", k), /* @__PURE__ */ jsx7("a", { "aria-current": (key ? k === (key === "review" ? "review" : Object.hasOwn(columns, key) ? "learn" : "games") : filter.kind === k) ? "page" : void 0, href: "/articles" + (qp.toString() ? "?" + qp : ""), children: name }, k);
+              return qp.delete("kind"), k !== "all" && qp.set("kind", k), /* @__PURE__ */ jsx7("a", { "aria-current": (key2 ? k === (key2 === "review" ? "review" : Object.hasOwn(columns, key2) ? "learn" : "games") : filter.kind === k) ? "page" : void 0, href: "/articles" + (qp.toString() ? "?" + qp : ""), children: name }, k);
             }) }),
             filter.kind === "learn" ? /* @__PURE__ */ jsxs7("details", { className: "league22", children: [
               /* @__PURE__ */ jsx7("summary", { children: "\u4F9D\u806F\u76DF\u700F\u89BD" }),
-              /* @__PURE__ */ jsx7("div", { className: "ed-sports", children: Object.entries(sections).filter(([k]) => !Object.hasOwn(columns, k) && (k === key || all.some((t2) => t2.category === k))).map(([k, v]) => /* @__PURE__ */ jsx7("a", { href: "/articles/" + k + facet, "aria-current": k === key ? "page" : void 0, children: v }, k)) })
-            ] }) : /* @__PURE__ */ jsx7("div", { className: "ed-sports", children: Object.entries(sections).filter(([k]) => !Object.hasOwn(columns, k) && (k === key || all.some((t2) => t2.category === k))).map(([k, v]) => /* @__PURE__ */ jsx7("a", { href: "/articles/" + k + facet, "aria-current": k === key ? "page" : void 0, children: v }, k)) }),
+              /* @__PURE__ */ jsx7("div", { className: "ed-sports", children: Object.entries(sections).filter(([k]) => !Object.hasOwn(columns, k) && (k === key2 || all.some((t2) => t2.category === k))).map(([k, v]) => /* @__PURE__ */ jsx7("a", { href: "/articles/" + k + facet, "aria-current": k === key2 ? "page" : void 0, children: v }, k)) })
+            ] }) : /* @__PURE__ */ jsx7("div", { className: "ed-sports", children: Object.entries(sections).filter(([k]) => !Object.hasOwn(columns, k) && (k === key2 || all.some((t2) => t2.category === k))).map(([k, v]) => /* @__PURE__ */ jsx7("a", { href: "/articles/" + k + facet, "aria-current": k === key2 ? "page" : void 0, children: v }, k)) }),
             /* @__PURE__ */ jsxs7("section", { id: "columns", children: [
               /* @__PURE__ */ jsx7("h2", { children: "\u516D\u5927\u5C08\u6B04" }),
               /* @__PURE__ */ jsx7(Directory, { suffix: facet })
@@ -2150,7 +2186,7 @@ function page2(path4, all, p, key, offset, filter, team = "") {
                 items.length,
                 " \u7BC7\u6587\u7AE0"
               ] }),
-              (custom || key || team) && /* @__PURE__ */ jsx7("a", { href: "/articles", children: "\u6E05\u9664\u7BE9\u9078" })
+              (custom || key2 || team) && /* @__PURE__ */ jsx7("a", { href: "/articles", children: "\u6E05\u9664\u7BE9\u9078" })
             ] }),
             !items.length && /* @__PURE__ */ jsx7("p", { children: filter.kind === "learn" && !filter.q ? "\u76EE\u524D\u9084\u6C92\u6709\u516C\u958B\u7684\u77E5\u8B58\u6559\u5B78\uFF0C\u6B61\u8FCE\u5148\u700F\u89BD\u4E0A\u65B9\u516D\u5927\u5206\u985E\u3002" : custom ? "\u6C92\u6709\u7B26\u5408\u7684\u6587\u7AE0\uFF0C\u8ACB\u8A66\u8A66\u8F03\u77ED\u7684\u95DC\u9375\u5B57\u6216\u5176\u4ED6\u5206\u985E\u3002" : "\u9019\u500B\u5206\u985E\u5C1A\u7121\u516C\u958B\u6587\u7AE0\u3002" }),
             /* @__PURE__ */ jsx7(List, { posts: items.slice(offset, offset + 18) }),
@@ -2217,8 +2253,8 @@ function registerArticles(app2, load2 = articlesData) {
       }
       let p = all.find((t2) => t2.path === path4), team = path4.startsWith("/articles/team/") ? teamIndex(all).find(([n]) => teamPath(n) === path4.replace(/\/page\/\d+$/, ""))?.[0] : void 0, match = team ? /^\/articles\/team\/[a-f0-9]+()(?:\/page\/([1-9]\d*))?$/.exec(path4) : /^\/articles(?:\/([a-z]+))?(?:\/page\/([1-9]\d*))?$/.exec(
         path4
-      ), key = p?.category || match?.[1] || "", offset = (Number(match?.[2] || 1) - 1) * 18;
-      return !p && (!match || match[2] === "1" || key && !Object.hasOwn(sections, key) || offset && offset >= all.filter((t2) => (!team || teamsOf(t2).includes(team)) && (!key || t2.category === key) && matches(t2, filter)).length) ? res.status(404).set("X-Robots-Tag", "noindex").type("html").send('<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>\u627E\u4E0D\u5230\u6587\u7AE0\uFF5C\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78</title><link rel="stylesheet" href="/reading.css"><main><h1>\u627E\u4E0D\u5230\u6587\u7AE0</h1><p>\u9019\u500B\u7DB2\u5740\u76EE\u524D\u6C92\u6709\u516C\u958B\u6587\u7AE0\u3002</p><a href="/articles">\u8FD4\u56DE\u6587\u7AE0\u4E2D\u5FC3 \u2192</a></main></html>') : res.type("html").send(page2(path4, all, p, key, offset, filter, team));
+      ), key2 = p?.category || match?.[1] || "", offset = (Number(match?.[2] || 1) - 1) * 18;
+      return !p && (!match || match[2] === "1" || key2 && !Object.hasOwn(sections, key2) || offset && offset >= all.filter((t2) => (!team || teamsOf(t2).includes(team)) && (!key2 || t2.category === key2) && matches(t2, filter)).length) ? res.status(404).set("X-Robots-Tag", "noindex").type("html").send('<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>\u627E\u4E0D\u5230\u6587\u7AE0\uFF5C\u6372\u6BDB\u53D4\u7D50\u69CB\u5B78</title><link rel="stylesheet" href="/reading.css"><main><h1>\u627E\u4E0D\u5230\u6587\u7AE0</h1><p>\u9019\u500B\u7DB2\u5740\u76EE\u524D\u6C92\u6709\u516C\u958B\u6587\u7AE0\u3002</p><a href="/articles">\u8FD4\u56DE\u6587\u7AE0\u4E2D\u5FC3 \u2192</a></main></html>') : res.type("html").send(page2(path4, all, p, key2, offset, filter, team));
     } catch {
       res.status(503).set("Retry-After", "120").send("\u66AB\u6642\u7121\u6CD5\u8B80\u53D6\uFF0C\u8ACB\u7A0D\u5F8C\u518D\u8A66\u3002");
     }
@@ -2270,6 +2306,7 @@ async function homeShell(shell, load2 = articlesData) {
 var base, brand, image, fmt, stamp2, kinds, kindOf, teamPath, init_articles2 = __esm({
   "server/articles.tsx"() {
     "use strict";
+    init_opening54();
     init_lead53();
     init_Reader();
     init_media20();
@@ -2420,19 +2457,19 @@ async function post(url, body, token) {
   return res.json();
 }
 async function load(range, now) {
-  let { GA4_PROPERTY_ID: id2, GA4_CLIENT_EMAIL: email, GA4_PRIVATE_KEY: key } = process.env;
-  if (process.env.RENDER && !key)
+  let { GA4_PROPERTY_ID: id2, GA4_CLIENT_EMAIL: email, GA4_PRIVATE_KEY: key2 } = process.env;
+  if (process.env.RENDER && !key2)
     try {
       let secret = JSON.parse(readFileSync("/etc/secrets/qm-ga-reader.json", "utf8"));
       if (secret.type !== "service_account" || secret.project_id !== "qmaoball-analytics" || !secret.client_email.startsWith("qmaoball-reader@")) throw Error();
-      id2 = "571142158", email = secret.client_email, key = secret.private_key;
+      id2 = "571142158", email = secret.client_email, key2 = secret.private_key;
     } catch (e) {
       return { state: e.code === "ENOENT" ? "missing" : "failed", data: null, updated: null };
     }
-  if (!id2 || !email || !key) return { state: "missing", data: null, updated: null };
+  if (!id2 || !email || !key2) return { state: "missing", data: null, updated: null };
   try {
     if (!/^\d+$/.test(id2)) throw Error("id");
-    let aud = "https://oauth2.googleapis.com/token", assertion = await new SignJWT({ scope: "https://www.googleapis.com/auth/analytics.readonly" }).setProtectedHeader({ alg: "RS256" }).setIssuer(email).setAudience(aud).setIssuedAt().setExpirationTime("5m").sign(await importPKCS8(key.replace(/\\n/g, `
+    let aud = "https://oauth2.googleapis.com/token", assertion = await new SignJWT({ scope: "https://www.googleapis.com/auth/analytics.readonly" }).setProtectedHeader({ alg: "RS256" }).setIssuer(email).setAudience(aud).setIssuedAt().setExpirationTime("5m").sign(await importPKCS8(key2.replace(/\\n/g, `
 `), "RS256")), token = await post(aud, new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }));
     if (!token.access_token) throw Error("oauth");
     let specs = requests(range, now), reports = [], endpoint = "https://analyticsdata.googleapis.com/v1beta/properties/" + id2 + ":batchRunReports", core = specs.slice(0, 18).filter((_, i) => i !== 9);
@@ -2463,10 +2500,10 @@ async function load(range, now) {
 }
 var cache = /* @__PURE__ */ new Map();
 function dashboard(range) {
-  let now = Date.now(), key = JSON.stringify(dates(range, now));
+  let now = Date.now(), key2 = JSON.stringify(dates(range, now));
   return cache.forEach((item, k) => {
     item.until <= now && cache.delete(k);
-  }), cache.size >= 64 && !cache.has(key) && cache.delete(cache.keys().next().value), cache.has(key) || cache.set(key, { until: now + 3e5, value: load(range, now) }), cache.get(key).value;
+  }), cache.size >= 64 && !cache.has(key2) && cache.delete(cache.keys().next().value), cache.has(key2) || cache.set(key2, { until: now + 3e5, value: load(range, now) }), cache.get(key2).value;
 }
 
 // server/count36.ts
@@ -3168,8 +3205,8 @@ var seoFields = {
       })
     ).mutation(async ({ input }) => {
       let updateData = {};
-      for (let [key, value] of Object.entries(input.data))
-        value !== void 0 && (updateData[key] = value);
+      for (let [key2, value] of Object.entries(input.data))
+        value !== void 0 && (updateData[key2] = value);
       return await updatePick(input.id, updateData), { success: !0 };
     }),
     /** 管理員：刪除推薦 */
@@ -3337,10 +3374,10 @@ function safeEqualText(left, right) {
   let leftDigest = createHash3("sha256").update(left).digest(), rightDigest = createHash3("sha256").update(right).digest();
   return timingSafeEqual2(leftDigest, rightDigest);
 }
-function recordFailure(key, now) {
-  let current = attempts.get(key);
+function recordFailure(key2, now) {
+  let current = attempts.get(key2);
   if (!current || current.resetAt <= now) {
-    attempts.set(key, { count: 1, resetAt: now + ATTEMPT_WINDOW_MS });
+    attempts.set(key2, { count: 1, resetAt: now + ATTEMPT_WINDOW_MS });
     return;
   }
   current.count += 1;
@@ -3351,17 +3388,17 @@ function registerAdminAuthRoutes(app2) {
       res.status(403).json({ error: "Invalid request origin" });
       return;
     }
-    let key = clientKey(req), now = Date.now(), attempt = attempts.get(key);
+    let key2 = clientKey(req), now = Date.now(), attempt = attempts.get(key2);
     if (attempt && attempt.resetAt > now && attempt.count >= MAX_ATTEMPTS) {
       res.setHeader("Retry-After", Math.ceil((attempt.resetAt - now) / 1e3)), res.status(429).json({ error: "Too many login attempts. Please try again later." });
       return;
     }
     let username = typeof req.body?.username == "string" ? req.body.username : "", password = typeof req.body?.password == "string" ? req.body.password : "";
     if (!(!!(ENV.adminUsername && ENV.adminPasswordHash && ENV.cookieSecret) && safeEqualText(username, ENV.adminUsername) && verifyPasswordHash(password, ENV.adminPasswordHash))) {
-      recordFailure(key, now), res.status(401).json({ error: "\u5E33\u865F\u6216\u5BC6\u78BC\u932F\u8AA4" });
+      recordFailure(key2, now), res.status(401).json({ error: "\u5E33\u865F\u6216\u5BC6\u78BC\u932F\u8AA4" });
       return;
     }
-    attempts.delete(key);
+    attempts.delete(key2);
     let signedInAt = /* @__PURE__ */ new Date();
     await upsertUser({
       openId: ENV.adminOpenId,

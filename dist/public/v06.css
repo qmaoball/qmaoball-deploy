@@ -212,6 +212,22 @@ article .invitation51 .join31{white-space:nowrap;max-width:100%;box-sizing:borde
 .zoom53 div{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;touch-action:pan-x pan-y pinch-zoom}
 .zoom53 img{margin:auto;max-width:none;height:auto;flex:none;align-self:flex-start;cursor:zoom-in}
 html:has(.zoom53[open]){overflow:hidden}
+#member-info a.qm-line[data-line-slot="footer"]{background:#06c755!important;color:#041e12!important}
+[data-qm-reader] article.game54 .tools06{margin:8px 0}
+[data-qm-reader] article.game54 .author.qm-time{margin:6px 0 0;padding:7px 0;gap:3px 14px;font-size:13px;border-bottom:0}
+[data-qm-reader] article.game54 .author.qm-time img{width:26px;height:26px}
+.game54 .info54{border-bottom:1px solid #30404b;padding:0 0 10px;font-size:16px;line-height:1.55;overflow-wrap:anywhere}
+.game54 .info54>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px}
+.game54 .info54>div+div{font-size:14px;color:#c4ced8;gap:2px 12px;margin-top:3px}
+.game54 .info54 b{color:#ffa463}
+[data-qm-reader] article.game54 .prose51{margin-top:14px}
+@media(max-width:540px){
+ [data-qm-reader] article.game54 h1.qm-headline{font-size:clamp(23px,6.4vw,28px);line-height:1.34;margin:7px 0;text-wrap:balance;line-break:strict}
+ [data-qm-reader] article.game54 .author.qm-time{display:grid;grid-template-columns:auto 1fr;gap:1px 12px;line-height:1.45}
+ [data-qm-reader] article.game54 .author.qm-time strong{grid-row:1 / span 2}
+ .game54 .info54>div:first-child{font-size:clamp(14px,4vw,16px);gap:1px 3px}
+ .game54 .info54>div+div{font-size:13px;gap:1px 8px}
+}
 
 
 
