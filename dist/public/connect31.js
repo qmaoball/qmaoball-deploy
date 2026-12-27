@@ -1,7 +1,7 @@
 (()=>{
  if(window.__qm45)return
  window.__qm45=true
- const slots=new Set(['home_hero','home_community','header','mobile_sticky','article_end','public_record','footer'])
+ const slots=new Set(['home_hero','home_community','header','mobile_sticky','article_end','public_record','footer','home_latest'])
  const mobile=matchMedia('(max-width:767px) and (min-height:480px)')
  let bar,frame,seen=new Set(),path='',observer
  const current=()=>/^\/(?:articles(?:\/[\w-]+)*|search|record)?$/.test(location.pathname)

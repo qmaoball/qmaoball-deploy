@@ -8,6 +8,39 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: !0 });
 };
 
+// server/access48.ts
+import { TRPCError } from "@trpc/server";
+import { z as z2 } from "zod";
+function reject48(message) {
+  throw new TRPCError({ code: "BAD_REQUEST", message });
+}
+function check48(row2) {
+  let { analysis, preview48, gameDate, gameTime, homeTeam, awayTeam } = row2;
+  (!z2.string().date().safeParse(gameDate).success || !gameTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(gameTime)) && reject48("\u8ACB\u6838\u5C0D\u53F0\u7063\u65E5\u671F\u53CA\u6642\u9593"), (!normalize48(homeTeam) || !normalize48(awayTeam) || normalize48(homeTeam) === normalize48(awayTeam)) && reject48("\u8ACB\u6838\u5C0D\u4E3B\u5BA2\u968A"), [row2.title48, row2.market48, row2.odds48, row2.pickDirection, analysis].every((v) => v && normalize48(v)) || reject48("\u8ACB\u586B\u539F\u7A3F\u6A19\u984C\u3001\u65B9\u5411\u3001\u76E4\u53E3\u3001\u8CE0\u7387\u8207\u6B63\u6587"), (Buffer.byteLength(analysis) > 65535 || Buffer.byteLength(preview48 || "") > 65535) && reject48("\u8D85\u51FA\u539F\u6587\u5132\u5B58\u5BB9\u91CF"), (!preview48?.trim() || normalize48(preview48) === normalize48(analysis)) && reject48("\u8ACB\u55AE\u7368\u9078\u53D6\u5B89\u5168\u7684\u539F\u6587\u6BB5\u843D\uFF0C\u4FDD\u7559\u672A\u516C\u958B\u7D50\u8AD6");
+  let original = analysis.split(/\r?\n/), i = 0;
+  for (let line of preview48.split(/\r?\n/))
+    line.trim() && (i = original.indexOf(line, i), i < 0 && reject48("\u516C\u958B\u5167\u5BB9\u9650\u4F9D\u5E8F\u9078\u53D6\u539F\u6587\u6574\u6BB5"), i++);
+  let shown = normalize48(row2.title48 + `
+` + preview48);
+  ([row2.pickDirection, row2.market48, row2.odds48].some((s) => shown.includes(normalize48(s))) || /(?:本場推薦|推薦方向|最終結論|下注方向|叔選|主推|看好|賠率[:：]|推薦[:：]|[+-]\d|[大小]分?\d{2,})/.test(shown)) && reject48("\u6A19\u984C\u6216\u516C\u958B\u6BB5\u843D\u53EF\u80FD\u900F\u9732\u63A8\u85A6\uFF0C\u8ACB\u91CD\u65B0\u6838\u5C0D");
+}
+function transition48(old, patch, now = /* @__PURE__ */ new Date()) {
+  let row2 = { ...old, ...patch }, active = !!(row2.isPublished && row2.isPublic && !row2.isTest), locked = !!old.publishedAt || old.isPublic && old.isPublished && !old.isTest, fixed = ["analysis", "gameDate", "gameTime", "homeTeam", "awayTeam", "league", "pickDirection", "pickType", "confidence", "title48", "edition48", "market48", "odds48", "risk48", "preview48"];
+  if ((locked || old.edition48 && patch.edition48 !== void 0 && old.edition48 !== patch.edition48) && fixed.some((k) => (old[k] ?? "") !== (row2[k] ?? "")) && reject48("\u5DF2\u767C\u5E03\u5B9A\u7A3F\u4E0D\u53EF\u8986\u5BEB\uFF0C\u8ACB\u4FDD\u7559\u6B77\u53F2"), !old.edition48)
+    return old.result !== "pending" && patch.result && patch.result !== old.result && reject48("\u4E0D\u5F97\u8986\u84CB\u6B77\u53F2\u7D50\u7B97"), (patch.edition48 || patch.phase48 || patch.score48 || !locked && active) && reject48("\u820A\u7A3F\u6C92\u6709\u5206\u6BB5\u6B0A\u9650\uFF0C\u8ACB\u5148\u6838\u5C0D"), patch;
+  if (locked || (check48(row2), fixed.some((k) => (old[k] ?? "") !== (row2[k] ?? "")) && reject48("\u5B9A\u7A3F\u5DF2\u5165\u5EAB\uFF0C\u82E5\u9700\u8ABF\u6574\u8ACB\u5148\u6BD4\u5C0D\u539F\u7A3F")), patch.score48 && !/^\d{1,3}\s*[:：-]\s*\d{1,3}$/.test(patch.score48) && reject48("\u8ACB\u4F9D\u5BA2\uFF1A\u4E3B\u586B\u5BEB\u6838\u5BE6\u7684\u7D42\u5834\u6BD4\u5206"), old.final48 && (patch.result !== void 0 && patch.result !== old.result || patch.phase48 && patch.phase48 !== old.phase48 || patch.score48 && patch.score48 !== old.score48) && reject48("\u5DF2\u6838\u5BE6\u7684\u8CFD\u679C\u4E0D\u53EF\u8986\u5BEB"), patch.phase48 === "final" && !old.final48) {
+    let start = Date.parse(row2.gameDate + "T" + row2.gameTime + ":00+08:00");
+    (!active || !locked || !Number.isFinite(start) || start >= +now || !patch.score48?.trim() || !patch.result || patch.result === "pending" || ["postponed", "cancelled"].includes(old.phase48 || "")) && reject48("\u8ACB\u5148\u78BA\u8A8D\u958B\u8CFD\u3001\u5B98\u65B9\u7D42\u5834\u3001\u6BD4\u5206\u53CA\u7D50\u7B97"), patch.final48 = now;
+  } else !old.final48 && (patch.score48 || patch.result && patch.result !== "pending") && reject48("\u5FC5\u9808\u5148\u6838\u5C0D\u6B63\u5F0F\u7D42\u5834");
+  return patch.phase48 === "live" && Date.parse(row2.gameDate + "T" + row2.gameTime + ":00+08:00") > +now && reject48("\u5C1A\u672A\u958B\u8CFD"), { ...patch, audit48: JSON.stringify([...JSON.parse(old.audit48 || "[]"), { time: now.toISOString(), phase: row2.phase48, public: active, result: row2.result, changed: Object.keys(patch).filter((k) => patch[k] !== old[k]) }]) };
+}
+var normalize48, init_access48 = __esm({
+  "server/access48.ts"() {
+    "use strict";
+    normalize48 = (s) => s.normalize("NFKC").replace(/[\s\u200b-\u200f\ufeff]/g, "").toLowerCase();
+  }
+});
+
 // shared/media20.ts
 function https(s) {
   try {
@@ -177,7 +210,16 @@ var users, dailyPicks, featuredVideos, guides, init_schema = __esm({
       pickType: mysqlEnum("pickType", ["spread", "total", "moneyline"]).notNull(),
       /** 推薦方向，例如「湖人 +2.5」或「大 219.5」 */
       pickDirection: varchar("pickDirection", { length: 200 }).notNull(),
-      /** 簡短分析理由 */
+      edition48: varchar("edition48", { length: 12 }),
+      preview48: text("preview48"),
+      title48: varchar("title48", { length: 200 }),
+      market48: varchar("market48", { length: 120 }),
+      odds48: varchar("odds48", { length: 80 }),
+      risk48: text("risk48"),
+      phase48: varchar("phase48", { length: 16 }),
+      score48: varchar("score48", { length: 100 }),
+      final48: timestamp("final48"),
+      audit48: text("audit48"),
       seoTitle: varchar("seoTitle", { length: 160 }),
       seoDescription: varchar("seoDescription", { length: 320 }),
       isTest: boolean("isTest").default(!1).notNull(),
@@ -255,7 +297,7 @@ __export(db_exports, {
   upsertUser: () => upsertUser
 });
 import { createHash } from "node:crypto";
-import { TRPCError } from "@trpc/server";
+import { TRPCError as TRPCError2 } from "@trpc/server";
 import {
   eq,
   desc,
@@ -298,7 +340,7 @@ async function preparePublicReads() {
   try {
     for (let i = 0; i < 4; i++) {
       let c = await pool2.getConnection();
-      held.push(c), await c.query("SELECT isTest,contentEditedAt,publishedAt FROM daily_picks LIMIT 0"), await c.query("SELECT category,publishedAt FROM editorial_articles LIMIT 0"), await c.query("SELECT gate_id,revision FROM editorial_gate LIMIT 0");
+      held.push(c), await c.query("SELECT isTest,contentEditedAt,publishedAt,edition48,preview48,phase48,score48,final48,audit48,title48,market48,odds48,risk48 FROM daily_picks LIMIT 0"), await c.query("SELECT category,publishedAt FROM editorial_articles LIMIT 0"), await c.query("SELECT gate_id,revision FROM editorial_gate LIMIT 0");
     }
   } finally {
     for (let c of held) c.release();
@@ -347,11 +389,11 @@ async function getPublishedPicks(limit = 10) {
     league: dailyPicks.league,
     homeTeam: dailyPicks.homeTeam,
     awayTeam: dailyPicks.awayTeam,
-    pickType: dailyPicks.pickType,
-    pickDirection: dailyPicks.pickDirection,
-    analysis: dailyPicks.analysis,
-    confidence: dailyPicks.confidence,
-    result: dailyPicks.result
+    pickType: safe48.pickType,
+    pickDirection: safe48.pickDirection,
+    analysis: safe48.analysis,
+    confidence: safe48.confidence,
+    result: safe48.result
   }).from(dailyPicks).where(readable).orderBy(desc(dailyPicks.gameDate), desc(dailyPicks.createdAt), desc(dailyPicks.id)).limit(limit) : [];
 }
 async function getAllPublishedRecordPicks() {
@@ -363,12 +405,12 @@ async function getAllPublishedRecordPicks() {
     gameDate: dailyPicks.gameDate,
     homeTeam: dailyPicks.homeTeam,
     awayTeam: dailyPicks.awayTeam,
-    pickDirection: dailyPicks.pickDirection,
-    result: dailyPicks.result,
+    pickDirection: safe48.pickDirection,
+    result: safe48.result,
     league: dailyPicks.league,
-    analysis: sql`LEFT(TRIM(${dailyPicks.analysis}), 256)`,
-    confidence: dailyPicks.confidence,
-    pickType: dailyPicks.pickType,
+    analysis: sql`LEFT(TRIM(${safe48.analysis}), 256)`,
+    confidence: safe48.confidence,
+    pickType: safe48.pickType,
     gameTime: dailyPicks.gameTime
   }).from(dailyPicks).where(and(gte(dailyPicks.gameDate, "2026-10-01"), visible)).orderBy(
     desc(dailyPicks.gameDate),
@@ -383,26 +425,36 @@ async function getAllPicks(limit = 50) {
 async function createPick(pick) {
   let db2 = await getDb();
   if (!db2) throw new Error("Database not available");
-  return await db2.insert(dailyPicks).values({
-    ...pick,
-    publishedAt: pick.isPublished && pick.isPublic && !pick.isTest ? /* @__PURE__ */ new Date() : null
+  let row2 = { ...pick, edition48: pick.edition48 ?? "daily", phase48: "scheduled", result: "pending" };
+  return check48(row2), db2.transaction(async (tx) => {
+    await tx.execute(sql`INSERT INTO editorial_gate(gate_id,revision) VALUES(1,1) ON DUPLICATE KEY UPDATE revision=revision+1`);
+    let matches2 = await tx.select({ analysis: dailyPicks.analysis, title: dailyPicks.title48, day: dailyPicks.gameDate, league: dailyPicks.league, home: dailyPicks.homeTeam, away: dailyPicks.awayTeam }).from(dailyPicks).where(and(eq(dailyPicks.isTest, !1), notBetween(dailyPicks.id, 402, 1289))).for("update"), norm = normalize48;
+    matches2.some((m) => norm(m.analysis) === norm(row2.analysis) || m.title && norm(m.title) === norm(row2.title48) || m.day === row2.gameDate && m.league === row2.league && [m.home, m.away].map(norm).sort().join("|") === [row2.homeTeam, row2.awayTeam].map(norm).sort().join("|")) && reject48("\u5DF2\u6709\u76F8\u540C\u8CFD\u4E8B\u3001\u6A19\u984C\u6216\u5167\u6587\uFF0C\u8ACB\u5148\u6BD4\u5C0D");
+    let publishedAt = pick.isPublished && pick.isPublic && !pick.isTest ? /* @__PURE__ */ new Date() : null;
+    return tx.insert(dailyPicks).values({ ...row2, publishedAt, audit48: JSON.stringify([{ time: (/* @__PURE__ */ new Date()).toISOString(), public: !!publishedAt, phase: "scheduled" }]) });
   });
 }
 async function updatePick(id2, data) {
   let db2 = await getDb();
   if (!db2) throw new Error("Database not available");
   let firstPublic = sql`coalesce(${dailyPicks.publishedAt},case
- when ${data.isPublished ?? dailyPicks.isPublished} and ${data.isPublic ?? dailyPicks.isPublic} and not ${data.isTest ?? dailyPicks.isTest} then CURRENT_TIMESTAMP end)`, publicationChange = data.isPublished !== void 0 || data.isPublic !== void 0 || data.isTest !== void 0, current = await getPickById(id2), substantive = ["analysis", "league", "homeTeam", "awayTeam", "pickDirection", "gameDate", "gameTime"].some((k) => data[k] !== void 0 && data[k] !== current?.[k]), wasPublic = current?.isPublic && current.isPublished && !current.isTest;
-  await db2.update(dailyPicks).set({
-    publishedAt: publicationChange ? wasPublic ? sql`coalesce(${dailyPicks.publishedAt},${dailyPicks.createdAt})` : firstPublic : void 0,
-    ...data,
-    contentEditedAt: substantive ? sql`CURRENT_TIMESTAMP` : void 0
-  }).where(eq(dailyPicks.id, id2));
+ when ${data.isPublished ?? dailyPicks.isPublished} and ${data.isPublic ?? dailyPicks.isPublic} and not ${data.isTest ?? dailyPicks.isTest} then CURRENT_TIMESTAMP end)`, publicationChange = data.isPublished !== void 0 || data.isPublic !== void 0 || data.isTest !== void 0;
+  return db2.transaction(async (tx) => {
+    let [current] = await tx.select().from(dailyPicks).where(eq(dailyPicks.id, id2)).for("update");
+    current || reject48("\u627E\u4E0D\u5230\u63A8\u85A6"), data = transition48(current, data);
+    let substantive = ["analysis", "league", "homeTeam", "awayTeam", "pickDirection", "gameDate", "gameTime"].some((k) => data[k] !== void 0 && data[k] !== current?.[k]), wasPublic = current?.isPublic && current.isPublished && !current.isTest;
+    await tx.update(dailyPicks).set({
+      publishedAt: publicationChange ? wasPublic ? sql`coalesce(${dailyPicks.publishedAt},${dailyPicks.createdAt})` : firstPublic : void 0,
+      ...data,
+      contentEditedAt: substantive || data.phase48 || data.final48 ? sql`CURRENT_TIMESTAMP` : void 0
+    }).where(eq(dailyPicks.id, id2));
+  });
 }
 async function deletePick(id2) {
   let db2 = await getDb();
   if (!db2) throw new Error("Database not available");
-  await db2.delete(dailyPicks).where(eq(dailyPicks.id, id2));
+  let [deleted] = await db2.delete(dailyPicks).where(and(eq(dailyPicks.id, id2), sql`${dailyPicks.publishedAt} IS NULL AND ${dailyPicks.isPublished}=0 AND ${dailyPicks.result}='pending' AND ${dailyPicks.edition48} IS NOT NULL`));
+  deleted.affectedRows || reject48("\u5DF2\u767C\u5E03\u6216\u6B77\u53F2\u63A8\u85A6\u53EA\u80FD\u64A4\u56DE\uFF0C\u4E0D\u53EF\u522A\u9664");
 }
 async function getPickById(id2) {
   let db2 = await getDb();
@@ -450,12 +502,12 @@ async function getPickStats() {
     id: dailyPicks.id,
     gameDate: dailyPicks.gameDate,
     league: dailyPicks.league,
-    result: dailyPicks.result,
+    result: safe48.result,
     homeTeam: dailyPicks.homeTeam,
     awayTeam: dailyPicks.awayTeam,
-    pickDirection: dailyPicks.pickDirection,
-    pickType: dailyPicks.pickType,
-    confidence: dailyPicks.confidence
+    pickDirection: safe48.pickDirection,
+    pickType: safe48.pickType,
+    confidence: safe48.confidence
   }).from(dailyPicks).where(and(visible, gte(dailyPicks.gameDate, "2026-10-01"))).orderBy(desc(dailyPicks.gameDate), desc(dailyPicks.createdAt), desc(dailyPicks.id)), allSettled = snapshot.filter((p) => p.result !== "pending"), wins = allSettled.filter((p) => p.result === "win").length, losses = allSettled.filter((p) => p.result === "lose").length, pushes = allSettled.filter((p) => p.result === "push").length, total = allSettled.length, winRate = wins + losses > 0 ? Math.round(wins / (wins + losses) * 1e3) / 10 : 0, pendingRows = snapshot.filter((p) => p.result === "pending"), leagues = [
     "NBA",
     "WNBA",
@@ -526,7 +578,7 @@ async function articlesData(path4 = "", fullSearch = !1) {
   let [picks, posts] = await Promise.all([
     db2.select({
       ...publicFields,
-      analysis: sql`IF(${fullSearch} OR ${dailyPicks.id}=${pickId}, ${dailyPicks.analysis}, LEFT(TRIM(${dailyPicks.analysis}), 512))`
+      analysis: sql`IF(${fullSearch} OR ${dailyPicks.id}=${pickId}, ${safe48.analysis}, LEFT(TRIM(${safe48.analysis}), 512))`
     }).from(dailyPicks).where(readable),
     db2.select({
       ...getTableColumns(guides),
@@ -551,7 +603,7 @@ async function saveGuide(input) {
   if (!db2) throw Error("Database unavailable");
   let { id: id2, revision: expected, ...data } = input, publish = data.isPublished && !data.isTest, norm = (s) => s.normalize("NFKC").replace(/[\s\u200b\ufeff]/g, "").toLowerCase();
   function conflict() {
-    throw new TRPCError({ code: "CONFLICT", message: "\u8ACB\u6BD4\u5C0D\u76EE\u524D\u7A3F\u4EF6" });
+    throw new TRPCError2({ code: "CONFLICT", message: "\u8ACB\u6BD4\u5C0D\u76EE\u524D\u7A3F\u4EF6" });
   }
   let visibleText = plain20(unpack(data.body).text).replace(/^賽前原文[：:][^\n]*\n對應賽事[：:][^\n]*(?:\n|$)/, "").replace(/^##+\s+.*$/gm, "");
   publish && !norm(visibleText) && conflict(), (!norm(data.title) || !norm(plain20(unpack(data.body).text)) || data.isPublished && data.isTest) && conflict();
@@ -572,9 +624,10 @@ async function saveGuide(input) {
     return (!row2 || !same(row2) || !prior && !publish && row2.publishedAt || publish && !row2.publishedAt) && conflict(), { success: !0, id: key, revision: revision(row2), status: publish ? "public" : row2.publishedAt ? "withdrawn" : "private" };
   });
 }
-var _db, visible, readable, publicFields, init_db = __esm({
+var _db, visible, legacy48, done48, open48, safe48, readable, publicFields, init_db = __esm({
   "server/db.ts"() {
     "use strict";
+    init_access48();
     init_media20();
     init_desk();
     init_schema();
@@ -584,24 +637,38 @@ var _db, visible, readable, publicFields, init_db = __esm({
       eq(dailyPicks.isPublic, !0),
       eq(dailyPicks.isTest, !1),
       notBetween(dailyPicks.id, 402, 1289)
-    ), readable = and(visible, sql`${dailyPicks.analysis} REGEXP '[^[:space:]]'`), publicFields = {
+    ), legacy48 = sql`(${dailyPicks.edition48} IS NULL AND ${dailyPicks.createdAt}<'2026-12-27 00:00:00' AND ${dailyPicks.result} IN ('win','lose','push'))`, done48 = sql`(${dailyPicks.phase48}='final' AND ${dailyPicks.final48} IS NOT NULL AND ${dailyPicks.final48}<=UTC_TIMESTAMP() AND length(trim(${dailyPicks.score48}))>0 AND ${dailyPicks.result} IN ('win','lose','push'))`, open48 = sql`(${legacy48} OR (${dailyPicks.edition48}='daily' AND ${done48}))`, safe48 = {
+      analysis: sql`CASE WHEN ${open48} THEN ${dailyPicks.analysis} WHEN ${dailyPicks.edition48} IN ('daily','member') THEN COALESCE(${dailyPicks.preview48},'') ELSE '' END`,
+      pickDirection: sql`IF(${open48},${dailyPicks.pickDirection},'')`,
+      pickType: sql`IF(${open48},${dailyPicks.pickType},NULL)`,
+      confidence: sql`IF(${open48},${dailyPicks.confidence},NULL)`,
+      seoTitle: sql`IF(${legacy48},${dailyPicks.seoTitle},${dailyPicks.title48})`,
+      seoDescription: sql`IF(${legacy48},${dailyPicks.seoDescription},NULL)`,
+      result: sql`IF(${legacy48} OR ${done48},${dailyPicks.result},'pending')`
+    }, readable = and(visible, sql`${safe48.analysis} REGEXP '[^[:space:]]'`), publicFields = {
+      title48: dailyPicks.title48,
+      phase48: dailyPicks.phase48,
+      edition48: dailyPicks.edition48,
+      score48: sql`IF(${done48},${dailyPicks.score48},NULL)`,
+      market48: sql`IF(${open48},${dailyPicks.market48},NULL)`,
+      odds48: sql`IF(${open48},${dailyPicks.odds48},NULL)`,
       id: dailyPicks.id,
       gameDate: dailyPicks.gameDate,
       gameTime: dailyPicks.gameTime,
       league: dailyPicks.league,
       homeTeam: dailyPicks.homeTeam,
       awayTeam: dailyPicks.awayTeam,
-      pickType: dailyPicks.pickType,
-      pickDirection: dailyPicks.pickDirection,
-      analysis: dailyPicks.analysis,
-      confidence: dailyPicks.confidence,
-      result: dailyPicks.result,
+      pickType: safe48.pickType,
+      pickDirection: safe48.pickDirection,
+      analysis: safe48.analysis,
+      confidence: safe48.confidence,
+      result: safe48.result,
       createdAt: dailyPicks.createdAt,
       contentEditedAt: dailyPicks.contentEditedAt,
       updatedAt: dailyPicks.updatedAt,
       publishedAt: dailyPicks.publishedAt,
-      seoTitle: dailyPicks.seoTitle,
-      seoDescription: dailyPicks.seoDescription,
+      seoTitle: safe48.seoTitle,
+      seoDescription: safe48.seoDescription,
       isPublic: dailyPicks.isPublic,
       isPublished: dailyPicks.isPublished,
       isTest: dailyPicks.isTest
@@ -1080,8 +1147,12 @@ function Front({ items, track, stories = [], reviews = [], children }) {
               ] }),
               /* @__PURE__ */ jsx2("h3", { children: v.match ? /* @__PURE__ */ jsx2(Match, { ...v.match }) : v.title }),
               v.lead && /* @__PURE__ */ jsx2("p", { children: v.lead }),
-              /* @__PURE__ */ jsx2("b", { children: "\u95B1\u8B80\u5B8C\u6574\u5206\u6790 \u2192" })
+              /* @__PURE__ */ jsx2("b", { children: v.locked ? "\u95B1\u8B80\u516C\u958B\u5206\u6790 \u2192" : "\u95B1\u8B80\u5B8C\u6574\u5206\u6790 \u2192" })
             ] }, v.path))
+          ] }),
+          /* @__PURE__ */ jsxs2("div", { className: "inviteRow", style: { marginTop: "1rem", flexWrap: "wrap" }, children: [
+            /* @__PURE__ */ jsx2(Join, { slot: "home_latest", children: "\u52A0\u53D4 LINE\uFF0C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8" }),
+            /* @__PURE__ */ jsx2("small", { children: "\u5148\u8A8D\u8B58\u53D4\uFF0C\u5B8C\u6574\u6703\u54E1\u670D\u52D9\u8207\u5165\u7FA4\u8CC7\u683C\u53E6\u884C\u8AAA\u660E\u3002" })
           ] })
         ] })
       ] }),
@@ -1190,9 +1261,9 @@ function ArticleInvite({ kind }) {
         /* @__PURE__ */ jsx2("strong", { children: title })
       ] })
     ] }),
-    /* @__PURE__ */ jsx2("p", { children: "\u54EA\u4E00\u6BB5\u8DDF\u4F60\u60F3\u7684\u4E0D\u4E00\u6A23\uFF1F\u52A0 LINE \u8DDF\u53D4\u8AAA\u8AAA\u3002\u60F3\u554F\u7FA4\u88E1\u9084\u5206\u4EAB\u4E9B\u4EC0\u9EBC\u3001\u600E\u9EBC\u52A0\u5165\uFF0C\u4E5F\u53EF\u4EE5\u76F4\u63A5\u554F\u53D4\u3002" }),
+    /* @__PURE__ */ jsx2("p", { children: kind === "game" ? "\u770B\u7403\u3001\u770B\u76E425\u5E74\uFF0C\u53D4\u4E0D\u53EA\u770B\u7403\u968A\u5F37\u5F31\uFF0C\u66F4\u91CD\u8996\u76E4\u53E3\u70BA\u4EC0\u9EBC\u9019\u6A23\u958B\u3002\u60F3\u770B\u4ECA\u5929\u7684\u516C\u63A8\u65B9\u5411\u8207\u8A73\u7D30\u5206\u6790\uFF0C\u6B61\u8FCE\u52A0\u53D4\u7684 LINE\u3002" : "\u54EA\u4E00\u6BB5\u8DDF\u4F60\u60F3\u7684\u4E0D\u4E00\u6A23\uFF1F\u52A0 LINE \u8DDF\u53D4\u8AAA\u8AAA\u3002\u60F3\u554F\u7FA4\u88E1\u9084\u5206\u4EAB\u4E9B\u4EC0\u9EBC\u3001\u600E\u9EBC\u52A0\u5165\uFF0C\u4E5F\u53EF\u4EE5\u76F4\u63A5\u554F\u53D4\u3002" }),
     /* @__PURE__ */ jsxs2("div", { className: "inviteRow", children: [
-      /* @__PURE__ */ jsx2(Join, { slot: "article_end", children: "\u52A0 LINE \u597D\u53CB\uFF5C\u8DDF\u53D4\u804A\u804A" }),
+      /* @__PURE__ */ jsx2(Join, { slot: "article_end", children: kind === "game" ? "\u52A0\u53D4 LINE\uFF0C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8" : "\u52A0 LINE \u597D\u53CB\uFF5C\u8DDF\u53D4\u804A\u804A" }),
       /* @__PURE__ */ jsx2("small", { children: "\u52A0\u597D\u53CB\u4E0D\u4EE3\u8868\u5165\u7FA4\u3002\u7FA4\u7D44\u50C5\u958B\u653E\u7B26\u5408\u8CC7\u683C\u7684\u5E73\u53F0\u6295\u6CE8\u6703\u54E1\u3002" })
     ] })
   ] });
@@ -1713,8 +1784,8 @@ function build(data, alias = reviewedAlias(data)) {
       eventTime: p.gameTime ? p.gameDate + " " + p.gameTime : "",
       modified: p.contentEditedAt ?? p.createdAt,
       body: p.analysis,
-      title: p.gameDate + " " + p.league + "\uFF5C" + p.awayTeam + " vs " + p.homeTeam + " \u8CFD\u4E8B\u5206\u6790",
-      note: p.pickDirection
+      title: p.title48 || p.gameDate + " " + p.league + "\uFF5C" + p.awayTeam + " vs " + p.homeTeam + " \u8CFD\u4E8B\u5206\u6790",
+      note: [p.pickDirection, p.market48, p.odds48].filter(Boolean).join("\u3000")
     })),
     ...data.posts.filter((p) => Object.hasOwn(columns, p.category)).map((p) => ({ ...p, ...unpack(p.body), body: plain20(unpack(p.body).text), modified: p.updatedAt, eventTime: "", path: "/articles/g-" + p.id, note: "" }))
   ].filter((p) => p.isPublished === !0 && p.isTest === !1 && (p.category === "review" ? prose(p.body) : p.body).replace(/^##\s+.*$/gm, "").trim() && p.title.trim()).map((p) => ({
@@ -1895,6 +1966,18 @@ function page2(path4, all, p, key, offset, filter, team = "") {
               p.eventTime && /* @__PURE__ */ jsxs7("p", { children: [
                 "\u53F0\u7063\u958B\u8CFD\u6642\u9593 ",
                 p.eventTime
+              ] }),
+              "edition48" in p && p.edition48 && /* @__PURE__ */ jsxs7("p", { children: [
+                /* @__PURE__ */ jsx7("b", { children: p.edition48 === "member" ? "\u6703\u54E1\u5C08\u5C6C\u63A8\u85A6" : "\u6BCF\u65E5\u516C\u63A8" }),
+                "\u3000",
+                status48(p),
+                " ",
+                p.score48 && /* @__PURE__ */ jsxs7(Fragment4, { children: [
+                  "\xB7 ",
+                  p.score48,
+                  " \xB7 ",
+                  { win: "\u904E\u76E4", lose: "\u672A\u904E", push: "\u8D70\u6C34", pending: "\u672A\u7D50\u7B97" }[p.result]
+                ] })
               ] }),
               p.note && /* @__PURE__ */ jsxs7("aside", { children: [
                 "\u672C\u5834\u89C0\u9EDE\u3000",
@@ -2081,6 +2164,9 @@ function registerArticles(app2, load2 = articlesData) {
     }
   });
 }
+function status48(p) {
+  return p.score48 ? "\u5DF2\u5B8C\u8CFD" : p.phase48 === "postponed" ? "\u5EF6\u671F" : p.phase48 === "cancelled" ? "\u53D6\u6D88" : p.phase48 === "live" ? "\u9032\u884C\u4E2D" : gameState("pending", p.gameDate, p.gameTime, (/* @__PURE__ */ new Date()).toISOString()) === "\u672A\u958B\u8CFD" ? "\u672A\u958B\u8CFD" : "\u5F85\u78BA\u8A8D";
+}
 function gameState(result, day2, time, now) {
   if (["win", "lose", "push"].includes(result)) return "\u5DF2\u5B8C\u8CFD";
   if (result !== "pending" || !/^\d{4}-\d\d-\d\d$/.test(day2)) return "\u5F85\u7D50\u7B97";
@@ -2113,8 +2199,8 @@ async function homeShell(shell, load2 = articlesData) {
   let nowISO = (/* @__PURE__ */ new Date()).toISOString(), games = new Map(posts.filter((p) => "gameDate" in p).map((p) => [p.path, p])), data = { items: all.map((v) => {
     let p = games.get(v.path);
     if (!p || !("gameTime" in p)) return { ...v, state: "\u5F85\u7D50\u7B97", clock: "", rank: 1 / 0 };
-    let state = gameState(p.result, p.gameDate, p.gameTime, nowISO), clock = p.gameTime?.match(/^([01]?\d|2[0-3]):([0-5]\d)$/)?.[0].padStart(5, "0") ?? "", rank = state === "\u672A\u958B\u8CFD" ? Date.parse(p.gameDate + "T" + (clock || "23:59") + ":00+08:00") : 1 / 0;
-    return { ...v, lead: matchLead(p.body, p.awayTeam, p.homeTeam), state, clock, rank };
+    let state = p.edition48 ? status48(p) : gameState(p.result, p.gameDate, p.gameTime, nowISO), clock = p.gameTime?.match(/^([01]?\d|2[0-3]):([0-5]\d)$/)?.[0].padStart(5, "0") ?? "", rank = state === "\u672A\u958B\u8CFD" ? Date.parse(p.gameDate + "T" + (clock || "23:59") + ":00+08:00") : 1 / 0;
+    return { ...v, locked: !!p.edition48 && !p.note, lead: matchLead(p.body, p.awayTeam, p.homeTeam), state, clock, rank };
   }).sort((a, b) => a.rank === b.rank ? 0 : a.rank - b.rank).slice(0, 3).map(({ rank, ...v }) => v), nowISO, stories, reviews }, html = renderToStaticMarkup(/* @__PURE__ */ jsxs7(Fragment4, { children: [
     /* @__PURE__ */ jsx7(Front, { ...data }),
     /* @__PURE__ */ jsx7("div", { "data-qm-reader": "", className: "qm-wrap", children: /* @__PURE__ */ jsx7(Method, {}) })
@@ -2159,7 +2245,7 @@ import express from "express";
 // server/traffic31.ts
 import { importPKCS8, SignJWT } from "jose";
 import { readFileSync } from "node:fs";
-var slots = ["home_hero", "home_community", "header", "mobile_sticky", "article_end", "public_record", "footer"];
+var slots = ["home_hero", "home_community", "header", "mobile_sticky", "article_end", "public_record", "footer", "home_latest"];
 function day(time) {
   return new Date(time + 288e5).toISOString().slice(0, 10);
 }
@@ -2328,7 +2414,7 @@ import path from "node:path";
 // server/countStore37.ts
 import { createPool } from "mysql2/promise";
 import { z } from "zod";
-var slots2 = ["home_hero", "home_community", "header", "mobile_sticky", "article_end", "public_record", "footer"], page = z.enum(["home", "record", "detail", "list", "search", "knowledge"]), sources47 = ["direct", "unattributed", "unclassified", "referral", "internal", "search", "google_search", "google_paid", "google_organic", "meta_unspecified", ...["instagram", "facebook", "threads", "line", "tiktok", "youtube"].flatMap((p) => ["organic", "paid", "unspecified"].map((m) => p + "_" + m))], placements = ["none", "profile", "story", "ad", "post", "page"], accounts = ["none", "qmaosports", "qmaoballs", "qmaoball"], positions = ["none", ...slots2, "record_sticky"], devices = ["mobile", "tablet", "desktop"], actions = ["entry", "view", "read10", "read30", "read60", "depth25", "depth50", "depth75", "depth90", "seconds", "engage", "line_click", "line_impression"], sample47 = z.object({
+var slots2 = ["home_hero", "home_community", "header", "mobile_sticky", "article_end", "public_record", "footer", "home_latest"], page = z.enum(["home", "record", "detail", "list", "search", "knowledge"]), sources47 = ["direct", "unattributed", "unclassified", "referral", "internal", "search", "google_search", "google_paid", "google_organic", "meta_unspecified", ...["instagram", "facebook", "threads", "line", "tiktok", "youtube"].flatMap((p) => ["organic", "paid", "unspecified"].map((m) => p + "_" + m))], placements = ["none", "profile", "story", "ad", "post", "page"], accounts = ["none", "qmaosports", "qmaoballs", "qmaoball"], positions = ["none", ...slots2.slice(0, 7), "record_sticky", ...slots2.slice(7)], devices = ["mobile", "tablet", "desktop"], actions = ["entry", "view", "read10", "read30", "read60", "depth25", "depth50", "depth75", "depth90", "seconds", "engage", "line_click", "line_impression"], sample47 = z.object({
   name: z.enum(["view", "line_click", "line_impression", "read10", "read30", "read60", "depth25", "depth50", "depth75", "depth90", "seconds", "engage"]),
   page,
   slot: z.string(),
@@ -2603,7 +2689,7 @@ function PublicRecordContent({ records, isLoading = !1, error = !1 }) {
               pick.homeTeam
             ] }),
             /* @__PURE__ */ jsxs8("div", { className: "direction22", children: [
-              /* @__PURE__ */ jsx8("span", { children: pick.pickDirection }),
+              /* @__PURE__ */ jsx8("span", { children: pick.pickDirection || (pick.result === "pending" ? "\u66AB\u4E0D\u516C\u958B" : "\u6703\u54E1\u5C08\u5C6C") }),
               pick.hasArticle || pick.analysis?.trim() ? /* @__PURE__ */ jsx8("a", { href: `/articles/p-${pick.id}`, "aria-label": pick.awayTeam + " \u5C0D " + pick.homeTeam + " \u770B\u539F\u6587", children: "\u770B\u539F\u6587 \u2197" }) : /* @__PURE__ */ jsx8("small", { children: "\u50C5\u7D00\u9304" })
             ] })
           ] }, pick.id)) }),
@@ -2637,7 +2723,7 @@ function PublicRecordContent({ records, isLoading = !1, error = !1 }) {
                 pick.homeTeam,
                 /* @__PURE__ */ jsx8("small", { className: "block text-muted-foreground", children: "\u50C5\u7D00\u9304" })
               ] }) }),
-              /* @__PURE__ */ jsx8("td", { className: "break-words border-b border-border/25 px-4 py-5 align-top font-medium leading-relaxed text-primary", children: pick.pickDirection }),
+              /* @__PURE__ */ jsx8("td", { className: "break-words border-b border-border/25 px-4 py-5 align-top font-medium leading-relaxed text-primary", children: pick.pickDirection || (pick.result === "pending" ? "\u66AB\u4E0D\u516C\u958B" : "\u6703\u54E1\u5C08\u5C6C") }),
               /* @__PURE__ */ jsx8("td", { className: "border-b border-border/25 px-4 py-5 align-top", children: /* @__PURE__ */ jsx8(ResultBadge, { result: pick.result }) })
             ] }, pick.id)) })
           ] }) })
@@ -2765,10 +2851,10 @@ function getSessionCookieOptions(req) {
 }
 
 // server/_core/systemRouter.ts
-import { z as z2 } from "zod";
+import { z as z3 } from "zod";
 
 // server/_core/notification.ts
-import { TRPCError as TRPCError2 } from "@trpc/server";
+import { TRPCError as TRPCError3 } from "@trpc/server";
 
 // server/_core/env.ts
 var ENV = {
@@ -2792,23 +2878,23 @@ var TITLE_MAX_LENGTH = 1200, CONTENT_MAX_LENGTH = 2e4, trimValue = (value) => va
   ).toString();
 }, validatePayload = (input) => {
   if (!isNonEmptyString(input.title))
-    throw new TRPCError2({
+    throw new TRPCError3({
       code: "BAD_REQUEST",
       message: "Notification title is required."
     });
   if (!isNonEmptyString(input.content))
-    throw new TRPCError2({
+    throw new TRPCError3({
       code: "BAD_REQUEST",
       message: "Notification content is required."
     });
   let title = trimValue(input.title), content = trimValue(input.content);
   if (title.length > TITLE_MAX_LENGTH)
-    throw new TRPCError2({
+    throw new TRPCError3({
       code: "BAD_REQUEST",
       message: `Notification title must be at most ${TITLE_MAX_LENGTH} characters.`
     });
   if (content.length > CONTENT_MAX_LENGTH)
-    throw new TRPCError2({
+    throw new TRPCError3({
       code: "BAD_REQUEST",
       message: `Notification content must be at most ${CONTENT_MAX_LENGTH} characters.`
     });
@@ -2817,12 +2903,12 @@ var TITLE_MAX_LENGTH = 1200, CONTENT_MAX_LENGTH = 2e4, trimValue = (value) => va
 async function notifyOwner(payload) {
   let { title, content } = validatePayload(payload);
   if (!ENV.forgeApiUrl)
-    throw new TRPCError2({
+    throw new TRPCError3({
       code: "INTERNAL_SERVER_ERROR",
       message: "Notification service URL is not configured."
     });
   if (!ENV.forgeApiKey)
-    throw new TRPCError2({
+    throw new TRPCError3({
       code: "INTERNAL_SERVER_ERROR",
       message: "Notification service API key is not configured."
     });
@@ -2851,14 +2937,14 @@ async function notifyOwner(payload) {
 }
 
 // server/_core/trpc.ts
-import { initTRPC, TRPCError as TRPCError3 } from "@trpc/server";
+import { initTRPC, TRPCError as TRPCError4 } from "@trpc/server";
 import superjson from "superjson";
 var t = initTRPC.context().create({
   transformer: superjson
 }), router = t.router, publicProcedure = t.procedure, requireUser = t.middleware(async (opts) => {
   let { ctx, next } = opts;
   if (!ctx.user)
-    throw new TRPCError3({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+    throw new TRPCError4({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   return next({
     ctx: {
       ...ctx,
@@ -2869,7 +2955,7 @@ var t = initTRPC.context().create({
   t.middleware(async (opts) => {
     let { ctx, next } = opts;
     if (!ctx.user || ctx.user.role !== "admin")
-      throw new TRPCError3({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
+      throw new TRPCError4({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     return next({
       ctx: {
         ...ctx,
@@ -2882,16 +2968,16 @@ var t = initTRPC.context().create({
 // server/_core/systemRouter.ts
 var systemRouter = router({
   health: publicProcedure.input(
-    z2.object({
-      timestamp: z2.number().min(0, "timestamp cannot be negative")
+    z3.object({
+      timestamp: z3.number().min(0, "timestamp cannot be negative")
     })
   ).query(() => ({
     ok: !0
   })),
   notifyOwner: adminProcedure.input(
-    z2.object({
-      title: z2.string().min(1, "title is required"),
-      content: z2.string().min(1, "content is required")
+    z3.object({
+      title: z3.string().min(1, "title is required"),
+      content: z3.string().min(1, "content is required")
     })
   ).mutation(async ({ input }) => ({
     success: await notifyOwner(input)
@@ -2900,16 +2986,24 @@ var systemRouter = router({
 
 // server/routers.ts
 init_db();
-import { z as z3 } from "zod";
+import { z as z4 } from "zod";
 var seoFields = {
-  seoTitle: z3.string().trim().max(160).optional(),
-  seoDescription: z3.string().trim().max(320).optional(),
-  isTest: z3.boolean().optional()
-}, pickInputSchema = z3.object({
+  seoTitle: z4.string().trim().max(160).optional(),
+  seoDescription: z4.string().trim().max(320).optional(),
+  isTest: z4.boolean().optional()
+}, access48 = {
+  title48: z4.string().max(200).optional(),
+  edition48: z4.enum(["daily", "member"]).optional(),
+  market48: z4.string().max(120).optional(),
+  odds48: z4.string().max(80).optional(),
+  risk48: z4.string().max(15e3).optional(),
+  preview48: z4.string().optional()
+}, pickInputSchema = z4.object({
+  ...access48,
   ...seoFields,
-  gameDate: z3.string().min(1),
-  gameTime: z3.string().nullable().optional(),
-  league: z3.enum([
+  gameDate: z4.string().min(1),
+  gameTime: z4.string().nullable().optional(),
+  league: z4.enum([
     "NBA",
     "WNBA",
     "KBL",
@@ -2922,15 +3016,15 @@ var seoFields = {
     "WorldCup2026",
     "Other"
   ]),
-  homeTeam: z3.string().min(1),
-  awayTeam: z3.string().min(1),
-  pickType: z3.enum(["spread", "total", "moneyline"]),
-  pickDirection: z3.string().min(1),
-  analysis: z3.string().trim().min(1),
-  confidence: z3.number().min(1).max(10).default(5),
-  isPublished: z3.boolean().default(!0),
-  isPublic: z3.boolean().default(!1)
-}), trafficPeriod = z3.union([z3.enum(["today", "yesterday", "week", "month"]), z3.object({ startDate: z3.string().date(), endDate: z3.string().date() }).strict().refine((v) => v.startDate <= v.endDate && v.endDate <= dates("today").endDate && Date.parse(v.endDate) - Date.parse(v.startDate) < 93 * 864e5)]), appRouter = router({
+  homeTeam: z4.string().min(1),
+  awayTeam: z4.string().min(1),
+  pickType: z4.enum(["spread", "total", "moneyline"]),
+  pickDirection: z4.string().min(1),
+  analysis: z4.string().regex(/\S/),
+  confidence: z4.number().min(1).max(10).default(5),
+  isPublished: z4.boolean().default(!0),
+  isPublic: z4.boolean().default(!1)
+}), trafficPeriod = z4.union([z4.enum(["today", "yesterday", "week", "month"]), z4.object({ startDate: z4.string().date(), endDate: z4.string().date() }).strict().refine((v) => v.startDate <= v.endDate && v.endDate <= dates("today").endDate && Date.parse(v.endDate) - Date.parse(v.startDate) < 93 * 864e5)]), appRouter = router({
   system: systemRouter,
   counts: adminProcedure.input(trafficPeriod).query(({ input }) => summary(input)),
   traffic: adminProcedure.input(trafficPeriod).query(({ input }) => dashboard(input)),
@@ -2944,22 +3038,22 @@ var seoFields = {
   guides: router({
     list: adminProcedure.query(() => listGuides()),
     save: adminProcedure.input(
-      z3.object({
+      z4.object({
         ...seoFields,
-        id: z3.number().int().positive().optional(),
-        revision: z3.string().length(64).optional(),
-        title: z3.string().trim().min(1).max(200),
-        category: z3.string().refine((c) => Object.hasOwn(columns, c)),
-        body: z3.string().trim().min(1).max(65535).refine(validBody).refine(chartsOK),
-        isTest: z3.boolean(),
-        isPublished: z3.boolean()
+        id: z4.number().int().positive().optional(),
+        revision: z4.string().length(64).optional(),
+        title: z4.string().trim().min(1).max(200),
+        category: z4.string().refine((c) => Object.hasOwn(columns, c)),
+        body: z4.string().trim().min(1).max(65535).refine(validBody).refine(chartsOK),
+        isTest: z4.boolean(),
+        isPublished: z4.boolean()
       })
     ).mutation(({ input }) => saveGuide(input))
   }),
   picks: router({
     /** 公開：取得已發布的推薦（訪客可見） */
     published: publicProcedure.input(
-      z3.object({ limit: z3.number().min(1).max(50).default(10) }).optional()
+      z4.object({ limit: z4.number().min(1).max(50).default(10) }).optional()
     ).query(async ({ input }) => getPublishedPicks(input?.limit ?? 10)),
     /** 公開：三區塊共用 2026-10-01 起的已結算及已發布待結算來源，不分頁。 */
     record: publicProcedure.query(() => getAllPublishedRecordPicks()),
@@ -2967,10 +3061,10 @@ var seoFields = {
     stats: publicProcedure.query(async () => getPickStats()),
     /** 管理員：取得所有推薦（含未發布） */
     all: adminProcedure.input(
-      z3.object({ limit: z3.number().min(1).max(100).default(50) }).optional()
+      z4.object({ limit: z4.number().min(1).max(100).default(50) }).optional()
     ).query(async ({ input }) => getAllPicks(input?.limit ?? 50)),
     /** 管理員：取得單筆推薦 */
-    byId: adminProcedure.input(z3.object({ id: z3.number() })).query(async ({ input }) => getPickById(input.id)),
+    byId: adminProcedure.input(z4.object({ id: z4.number() })).query(async ({ input }) => getPickById(input.id)),
     /** 管理員：新增推薦 */
     create: adminProcedure.input(pickInputSchema).mutation(async ({ input, ctx }) => (await createPick({
       ...input,
@@ -2978,13 +3072,16 @@ var seoFields = {
     }), { success: !0 })),
     /** 管理員：更新推薦 */
     update: adminProcedure.input(
-      z3.object({
-        id: z3.number(),
-        data: z3.object({
+      z4.object({
+        id: z4.number(),
+        data: z4.object({
+          ...access48,
+          phase48: z4.enum(["scheduled", "live", "postponed", "cancelled", "final"]).optional(),
+          score48: z4.string().trim().min(1).max(100).optional(),
           ...seoFields,
-          gameDate: z3.string().min(1).optional(),
-          gameTime: z3.string().nullable().optional(),
-          league: z3.enum([
+          gameDate: z4.string().min(1).optional(),
+          gameTime: z4.string().nullable().optional(),
+          league: z4.enum([
             "NBA",
             "WNBA",
             "KBL",
@@ -2997,15 +3094,15 @@ var seoFields = {
             "WorldCup2026",
             "Other"
           ]).optional(),
-          homeTeam: z3.string().min(1).optional(),
-          awayTeam: z3.string().min(1).optional(),
-          pickType: z3.enum(["spread", "total", "moneyline"]).optional(),
-          pickDirection: z3.string().min(1).optional(),
-          analysis: z3.string().trim().min(1).optional(),
-          confidence: z3.number().min(1).max(10).optional(),
-          isPublished: z3.boolean().optional(),
-          isPublic: z3.boolean().optional(),
-          result: z3.enum(["pending", "win", "lose", "push"]).optional()
+          homeTeam: z4.string().min(1).optional(),
+          awayTeam: z4.string().min(1).optional(),
+          pickType: z4.enum(["spread", "total", "moneyline"]).optional(),
+          pickDirection: z4.string().min(1).optional(),
+          analysis: z4.string().regex(/\S/).optional(),
+          confidence: z4.number().min(1).max(10).optional(),
+          isPublished: z4.boolean().optional(),
+          isPublic: z4.boolean().optional(),
+          result: z4.enum(["pending", "win", "lose", "push"]).optional()
         })
       })
     ).mutation(async ({ input }) => {
@@ -3015,9 +3112,9 @@ var seoFields = {
       return await updatePick(input.id, updateData), { success: !0 };
     }),
     /** 管理員：刪除推薦 */
-    delete: adminProcedure.input(z3.object({ id: z3.number() })).mutation(async ({ input }) => (await deletePick(input.id), { success: !0 })),
+    delete: adminProcedure.input(z4.object({ id: z4.number() })).mutation(async ({ input }) => (await deletePick(input.id), { success: !0 })),
     /** 管理員：手動觸發結算（指定日期或預設昨天） */
-    settle: adminProcedure.input(z3.object({ date: z3.string().optional() }).optional()).mutation(async ({ input }) => ({ success: !1, message: "\u81EA\u52D5\u7D50\u7B97\u672A\u555F\u7528\uFF0C\u4FDD\u7559\u5F85\u5B9A", results: [] }))
+    settle: adminProcedure.input(z4.object({ date: z4.string().optional() }).optional()).mutation(async ({ input }) => ({ success: !1, message: "\u81EA\u52D5\u7D50\u7B97\u672A\u555F\u7528\uFF0C\u4FDD\u7559\u5F85\u5B9A", results: [] }))
   }),
   videos: router({
     /** 公開：取得啟用中的精選影片 */
@@ -3026,33 +3123,33 @@ var seoFields = {
     all: adminProcedure.query(async () => getAllVideos()),
     /** 管理員：新增影片 */
     create: adminProcedure.input(
-      z3.object({
-        title: z3.string().min(1),
-        description: z3.string().optional(),
-        videoUrl: z3.string().url(),
-        thumbnailUrl: z3.string().url().optional(),
-        videoType: z3.enum(["ig_reel", "youtube", "other"]).default("ig_reel"),
-        sortOrder: z3.number().default(0),
-        isActive: z3.boolean().default(!0)
+      z4.object({
+        title: z4.string().min(1),
+        description: z4.string().optional(),
+        videoUrl: z4.string().url(),
+        thumbnailUrl: z4.string().url().optional(),
+        videoType: z4.enum(["ig_reel", "youtube", "other"]).default("ig_reel"),
+        sortOrder: z4.number().default(0),
+        isActive: z4.boolean().default(!0)
       })
     ).mutation(async ({ input }) => (await createVideo(input), { success: !0 })),
     /** 管理員：更新影片 */
     update: adminProcedure.input(
-      z3.object({
-        id: z3.number(),
-        data: z3.object({
-          title: z3.string().min(1).optional(),
-          description: z3.string().optional(),
-          videoUrl: z3.string().url().optional(),
-          thumbnailUrl: z3.string().url().optional(),
-          videoType: z3.enum(["ig_reel", "youtube", "other"]).optional(),
-          sortOrder: z3.number().optional(),
-          isActive: z3.boolean().optional()
+      z4.object({
+        id: z4.number(),
+        data: z4.object({
+          title: z4.string().min(1).optional(),
+          description: z4.string().optional(),
+          videoUrl: z4.string().url().optional(),
+          thumbnailUrl: z4.string().url().optional(),
+          videoType: z4.enum(["ig_reel", "youtube", "other"]).optional(),
+          sortOrder: z4.number().optional(),
+          isActive: z4.boolean().optional()
         })
       })
     ).mutation(async ({ input }) => (await updateVideo(input.id, input.data), { success: !0 })),
     /** 管理員：刪除影片 */
-    delete: adminProcedure.input(z3.object({ id: z3.number() })).mutation(async ({ input }) => (await deleteVideo(input.id), { success: !0 }))
+    delete: adminProcedure.input(z4.object({ id: z4.number() })).mutation(async ({ input }) => (await deleteVideo(input.id), { success: !0 }))
   })
 });
 
