@@ -1056,7 +1056,7 @@ function LineMark() {
 function Line({ track, event = "hero_line_click" }) {
   return /* @__PURE__ */ jsxs2("a", { "data-qm-contact": "", "data-line-slot": "footer", className: "qm-line", href: RECORD_LINE_URL, target: "_blank", rel: "noopener noreferrer", onClick: () => track?.(event), children: [
     /* @__PURE__ */ jsx2(LineMark, {}),
-    "LINE \u806F\u7D61\u53D4 \u2197"
+    "\u52A0\u53D4 LINE\uFF0C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8"
   ] });
 }
 function Mast({ track }) {
@@ -1078,7 +1078,7 @@ function Mast({ track }) {
       /* @__PURE__ */ jsx2("circle", { cx: "10", cy: "10", r: "7" }),
       /* @__PURE__ */ jsx2("path", { d: "m15 15 6 6" })
     ] }) }),
-    /* @__PURE__ */ jsx2("a", { className: "navLine", href: RECORD_LINE_URL, "data-line-slot": "header", target: "_blank", rel: "noopener noreferrer", onClick: () => track?.("hero_line_click"), children: "LINE \u2197" }),
+    /* @__PURE__ */ jsx2("a", { className: "navLine", href: RECORD_LINE_URL, "data-line-slot": "header", target: "_blank", rel: "noopener noreferrer", onClick: () => track?.("hero_line_click"), children: "\u52A0\u53D4 LINE\uFF0C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8" }),
     /* @__PURE__ */ jsxs2("details", { onKeyDown: (e) => {
       e.key === "Escape" && (e.currentTarget.open = !1, e.currentTarget.querySelector("summary")?.focus());
     }, children: [
@@ -1109,7 +1109,7 @@ function Front({ items, track, stories = [], reviews = [], children }) {
             /* @__PURE__ */ jsx2("p", { children: "\u540C\u4E00\u5834\u6BD4\u8CFD\uFF0C\u70BA\u4EC0\u9EBC\u76E4\u53E3\u6703\u958B\u5728\u9019\u500B\u4F4D\u7F6E\uFF1F\u70BA\u4EC0\u9EBC\u6D88\u606F\u51FA\u4F86\u4E86\uFF0C\u76E4\u53E3\u537B\u6C92\u6709\u7167\u8457\u9810\u671F\u8D70\uFF1F" }),
             /* @__PURE__ */ jsx2("p", { children: "\u9019\u4E9B\u5E74\uFF0C\u53D4\u7814\u7A76\u7684\u5F9E\u4F86\u4E0D\u53EA\u662F\u8AB0\u5F37\u8AB0\u5F31\uFF0C\u800C\u662F\u7403\u5834\u4E0A\u7684\u689D\u4EF6\uFF0C\u5982\u4F55\u53CD\u6620\u5728\u76E4\u53E3\u7684\u5B9A\u50F9\u8207\u8B8A\u5316\u4E0A\u3002" }),
             /* @__PURE__ */ jsxs2("div", { className: "clubActions", children: [
-              /* @__PURE__ */ jsx2(Join, { slot: "home_hero", children: "\u52A0 LINE \u597D\u53CB\uFF5C\u8A8D\u8B58\u6372\u6BDB\u53D4" }),
+              /* @__PURE__ */ jsx2(Join, { slot: "home_hero", children: "\u52A0\u53D4 LINE\uFF0C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8" }),
               /* @__PURE__ */ jsx2("a", { href: "#recent", onClick: () => track?.("hero_public_analysis_click"), children: "\u770B\u770B\u53D4\u600E\u9EBC\u5206\u6790" })
             ] }),
             /* @__PURE__ */ jsxs2("div", { className: "line-note", children: [
@@ -1217,7 +1217,7 @@ function Front({ items, track, stories = [], reviews = [], children }) {
             ] })
           ] }, title)) }),
           /* @__PURE__ */ jsxs2("div", { className: "inviteRow", children: [
-            /* @__PURE__ */ jsx2(Join, { slot: "home_community", children: "\u52A0\u5165\u6372\u6BDB\u53D4 LINE \u597D\u53CB" }),
+            /* @__PURE__ */ jsx2(Join, { slot: "home_community", children: "\u52A0\u53D4 LINE\uFF0C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8" }),
             /* @__PURE__ */ jsx2("small", { children: "\u7FA4\u7D44\u50C5\u958B\u653E\u7B26\u5408\u8CC7\u683C\u7684\u5E73\u53F0\u6295\u6CE8\u6703\u54E1\uFF0C\u52A0\u5165\u597D\u53CB\u4E0D\u4EE3\u8868\u53D6\u5F97\u5165\u7FA4\u8CC7\u683C\u3002" })
           ] })
         ] }),
@@ -1263,7 +1263,7 @@ function ArticleInvite({ kind }) {
     ] }),
     /* @__PURE__ */ jsx2("p", { children: kind === "game" ? "\u770B\u7403\u3001\u770B\u76E425\u5E74\uFF0C\u53D4\u4E0D\u53EA\u770B\u7403\u968A\u5F37\u5F31\uFF0C\u66F4\u91CD\u8996\u76E4\u53E3\u70BA\u4EC0\u9EBC\u9019\u6A23\u958B\u3002\u60F3\u770B\u4ECA\u5929\u7684\u516C\u63A8\u65B9\u5411\u8207\u8A73\u7D30\u5206\u6790\uFF0C\u6B61\u8FCE\u52A0\u53D4\u7684 LINE\u3002" : "\u54EA\u4E00\u6BB5\u8DDF\u4F60\u60F3\u7684\u4E0D\u4E00\u6A23\uFF1F\u52A0 LINE \u8DDF\u53D4\u8AAA\u8AAA\u3002\u60F3\u554F\u7FA4\u88E1\u9084\u5206\u4EAB\u4E9B\u4EC0\u9EBC\u3001\u600E\u9EBC\u52A0\u5165\uFF0C\u4E5F\u53EF\u4EE5\u76F4\u63A5\u554F\u53D4\u3002" }),
     /* @__PURE__ */ jsxs2("div", { className: "inviteRow", children: [
-      /* @__PURE__ */ jsx2(Join, { slot: "article_end", children: kind === "game" ? "\u52A0\u53D4 LINE\uFF0C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8" : "\u52A0 LINE \u597D\u53CB\uFF5C\u8DDF\u53D4\u804A\u804A" }),
+      /* @__PURE__ */ jsx2(Join, { slot: "article_end", children: "\u52A0\u53D4 LINE\uFF0C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8" }),
       /* @__PURE__ */ jsx2("small", { children: "\u52A0\u597D\u53CB\u4E0D\u4EE3\u8868\u5165\u7FA4\u3002\u7FA4\u7D44\u50C5\u958B\u653E\u7B26\u5408\u8CC7\u683C\u7684\u5E73\u53F0\u6295\u6CE8\u6703\u54E1\u3002" })
     ] })
   ] });
@@ -1694,8 +1694,8 @@ function Search06({ posts, records, q, kind, page: page3 }) {
       /* @__PURE__ */ jsx6("link", { rel: "canonical", href: "https://qmaoball.com/search" }),
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/reading.css" }),
       /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/qm11.css?v=22" }),
-      /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/v06.css?v=31" }),
-      /* @__PURE__ */ jsx6("script", { defer: !0, src: "/connect31.js?v=36" }),
+      /* @__PURE__ */ jsx6("link", { rel: "stylesheet", href: "/v06.css?v=49" }),
+      /* @__PURE__ */ jsx6("script", { defer: !0, src: "/connect31.js?v=49" }),
       /* @__PURE__ */ jsx6("script", { defer: !0, src: "/read14.js?v=06" })
     ] }),
     /* @__PURE__ */ jsxs6("body", { "data-qm-safe": "", "data-qm-reader": "", children: [
@@ -1885,8 +1885,8 @@ function page2(path4, all, p, key, offset, filter, team = "") {
         (custom || !items.length) && /* @__PURE__ */ jsx7("meta", { name: "robots", content: "noindex, follow" }),
         /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/reading.css" }),
         /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/qm11.css?v=22" }),
-        /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/v06.css?v=31" }),
-        /* @__PURE__ */ jsx7("script", { defer: !0, src: "/connect31.js?v=36" }),
+        /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/v06.css?v=49" }),
+        /* @__PURE__ */ jsx7("script", { defer: !0, src: "/connect31.js?v=49" }),
         p?.path.startsWith("/articles/g-") && /* @__PURE__ */ jsx7("link", { rel: "stylesheet", href: "/sources20.css?v=20" }),
         Object.entries({
           title,
@@ -2635,7 +2635,7 @@ function LineLink({ sticky = !1 }) {
       className: `flex items-center justify-center gap-2 rounded-xl bg-[#06c755] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#05b34c] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#06c755] ${sticky ? "h-[min(52px,8svh)] w-full" : "min-h-14 w-full md:w-[400px]"}`,
       children: [
         /* @__PURE__ */ jsx8(MessageCircle, { className: "h-5 w-5 shrink-0", "aria-hidden": "true" }),
-        "LINE \u806F\u7D61\u53D4"
+        "\u52A0\u53D4 LINE\uFF0C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8"
       ]
     }
   );
