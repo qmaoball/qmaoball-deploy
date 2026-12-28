@@ -14,9 +14,26 @@ import { z as z2 } from "zod";
 function reject48(message) {
   throw new TRPCError({ code: "BAD_REQUEST", message });
 }
+function validate57(row2) {
+  let { format57, headline57, body57, direction57 = "", awayTeam, homeTeam } = row2;
+  if (!format57) {
+    (headline57 != null || body57 != null || direction57) && reject48("\u8ACB\u9078\u64C7\u6587\u7AE0\u985E\u578B");
+    return;
+  }
+  (!row2.edition48 || !headline57?.trim() || !body57?.trim() || Buffer.byteLength(body57) > 65535) && reject48("\u8ACB\u6838\u5C0D\u516C\u958B\u6A19\u984C\u53CA\u5167\u6587");
+  let choices = ["\u5927\u5206", "\u5C0F\u5206", ...[awayTeam, homeTeam].flatMap((t2) => [t2 + "\u53D7\u8B93", t2 + "\u8B93\u5206"])];
+  (format57 === "long" ? direction57 : format57 !== "short" || !choices.includes(direction57 || "")) && reject48("\u8ACB\u6838\u5C0D\u516C\u958B\u65B9\u5411");
+  let shown = normalize48(headline57 + `
+` + body57);
+  ([row2.market48, row2.odds48, row2.pickDirection].some((v) => v && normalize48(v) && shown.includes(normalize48(v))) || /(?:(?<!\d)[+−-]\d+(?:\.\d+)?|(?:讓分?|大分|小分)\d+\.\d+|賠率[:：]?\d)/.test(shown)) && reject48("\u516C\u958B\u6587\u7AE0\u4E0D\u53EF\u542B\u7CBE\u78BA\u63A8\u85A6\u6216\u8CE0\u7387"), row2.edition48 === "member" && row2.analysis && normalize48(row2.analysis) === normalize48(body57) && reject48("\u6703\u54E1\u539F\u7A3F\u4E0D\u53EF\u4F5C\u70BA\u516C\u958B\u6587\u7AE0");
+}
 function check48(row2) {
   let { analysis, preview48, gameDate, gameTime, homeTeam, awayTeam } = row2;
-  (!z2.string().date().safeParse(gameDate).success || !gameTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(gameTime)) && reject48("\u8ACB\u6838\u5C0D\u53F0\u7063\u65E5\u671F\u53CA\u6642\u9593"), (!normalize48(homeTeam) || !normalize48(awayTeam) || normalize48(homeTeam) === normalize48(awayTeam)) && reject48("\u8ACB\u6838\u5C0D\u4E3B\u5BA2\u968A"), [row2.title48, row2.market48, row2.pickDirection, analysis].every((v) => v && normalize48(v)) || reject48("\u8ACB\u586B\u539F\u7A3F\u6A19\u984C\u3001\u65B9\u5411\u3001\u76E4\u53E3\u8207\u6B63\u6587"), (Buffer.byteLength(analysis) > 65535 || Buffer.byteLength(preview48 || "") > 65535) && reject48("\u8D85\u51FA\u539F\u6587\u5132\u5B58\u5BB9\u91CF"), (!preview48?.trim() || normalize48(preview48) === normalize48(analysis)) && reject48("\u8ACB\u55AE\u7368\u9078\u53D6\u5B89\u5168\u7684\u539F\u6587\u6BB5\u843D\uFF0C\u4FDD\u7559\u672A\u516C\u958B\u7D50\u8AD6");
+  if ((!z2.string().date().safeParse(gameDate).success || !gameTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(gameTime)) && reject48("\u8ACB\u6838\u5C0D\u53F0\u7063\u65E5\u671F\u53CA\u6642\u9593"), (!normalize48(homeTeam) || !normalize48(awayTeam) || normalize48(homeTeam) === normalize48(awayTeam)) && reject48("\u8ACB\u6838\u5C0D\u4E3B\u5BA2\u968A"), validate57(row2), row2.format57) {
+    (!!row2.pickDirection.trim() != !!row2.market48?.trim() || Buffer.byteLength(analysis) > 65535) && reject48("\u5167\u90E8\u65B9\u5411\u8207\u76E4\u53E3\u8ACB\u6210\u5C0D\u586B\u5BEB\u6216\u540C\u6642\u7559\u7A7A");
+    return;
+  }
+  [row2.title48, row2.market48, row2.pickDirection, analysis].every((v) => v && normalize48(v)) || reject48("\u8ACB\u586B\u539F\u7A3F\u6A19\u984C\u3001\u65B9\u5411\u3001\u76E4\u53E3\u8207\u6B63\u6587"), (Buffer.byteLength(analysis) > 65535 || Buffer.byteLength(preview48 || "") > 65535) && reject48("\u8D85\u51FA\u539F\u6587\u5132\u5B58\u5BB9\u91CF"), (!preview48?.trim() || normalize48(preview48) === normalize48(analysis)) && reject48("\u8ACB\u55AE\u7368\u9078\u53D6\u5B89\u5168\u7684\u539F\u6587\u6BB5\u843D\uFF0C\u4FDD\u7559\u672A\u516C\u958B\u7D50\u8AD6");
   let original = analysis.split(/\r?\n/), i = 0;
   for (let line of preview48.split(/\r?\n/))
     line.trim() && (i = original.indexOf(line, i), i < 0 && reject48("\u516C\u958B\u5167\u5BB9\u9650\u4F9D\u5E8F\u9078\u53D6\u539F\u6587\u6574\u6BB5"), i++);
@@ -25,8 +42,16 @@ function check48(row2) {
   ([row2.pickDirection, row2.market48, row2.odds48].some((s) => s && normalize48(s) && shown.includes(normalize48(s))) || /(?:本場推薦|推薦方向|最終結論|下注方向|叔選|主推|(?:我|叔)(?:最後|決定|會)?(?:押|選擇|下注|推薦|買進)|過盤條件|賠率[:：]|推薦[:：])/.test(shown)) && reject48("\u6A19\u984C\u6216\u516C\u958B\u6BB5\u843D\u53EF\u80FD\u900F\u9732\u63A8\u85A6\uFF0C\u8ACB\u91CD\u65B0\u6838\u5C0D");
 }
 function transition48(old, patch, now = /* @__PURE__ */ new Date()) {
-  let row2 = { ...old, ...patch }, active = !!(row2.isPublished && row2.isPublic && !row2.isTest), locked = !!old.publishedAt || old.isPublic && old.isPublished && !old.isTest, fixed = ["analysis", "gameDate", "gameTime", "homeTeam", "awayTeam", "league", "pickDirection", "pickType", "confidence", "title48", "edition48", "market48", "odds48", "risk48", "preview48"];
-  if ((locked || old.edition48 && patch.edition48 !== void 0 && old.edition48 !== patch.edition48) && fixed.some((k) => (old[k] ?? "") !== (row2[k] ?? "")) && reject48("\u5DF2\u767C\u5E03\u5B9A\u7A3F\u4E0D\u53EF\u8986\u5BEB\uFF0C\u8ACB\u4FDD\u7559\u6B77\u53F2"), !old.edition48)
+  let row2 = { ...old, ...patch };
+  if (["format57", "headline57", "body57", "direction57"].some((k) => Object.hasOwn(patch, k))) {
+    validate57(row2), (!row2.format57 || Object.keys(patch).some((k) => !["format57", "headline57", "body57", "direction57", "isPublic", "isPublished", "isTest"].includes(k))) && reject48("\u516C\u958B\u6587\u7AE0\u8ACB\u7368\u7ACB\u5132\u5B58");
+    let versions = JSON.parse(old.history57 || "[]");
+    versions.push({ time: now.toISOString(), format57: old.format57, headline57: old.headline57 ?? old.title48, body57: old.body57 ?? old.preview48, direction57: old.direction57 }), patch.history57 = JSON.stringify(versions);
+  }
+  let active = !!(row2.isPublished && row2.isPublic && !row2.isTest), locked = !!old.publishedAt || old.isPublic && old.isPublished && !old.isTest, fixed = ["analysis", "gameDate", "gameTime", "homeTeam", "awayTeam", "league", "pickDirection", "pickType", "confidence", "title48", "edition48", "market48", "odds48", "risk48", "preview48"];
+  row2.format57 && !old.pickDirection && !old.market48 && patch.phase48 === "final" && !old.final48 && ((!patch.pickDirection?.trim() || !patch.market48?.trim()) && reject48("\u8ACB\u88DC\u767B\u539F\u59CB\u65B9\u5411\u53CA\u7CBE\u78BA\u76E4\u53E3"), /[0-9]/.test(patch.market48) || reject48("\u8ACB\u8F38\u5165\u7CBE\u78BA\u76E4\u53E3"));
+  let supplement = !!(row2.format57 && !old.pickDirection && !old.market48 && patch.phase48 === "final" && !old.final48);
+  if ((locked || old.edition48 && patch.edition48 !== void 0 && old.edition48 !== patch.edition48) && fixed.some((k) => !(supplement && (k === "pickDirection" || k === "market48")) && (old[k] ?? "") !== (row2[k] ?? "")) && reject48("\u5DF2\u767C\u5E03\u5B9A\u7A3F\u4E0D\u53EF\u8986\u5BEB\uFF0C\u8ACB\u4FDD\u7559\u6B77\u53F2"), !old.edition48)
     return old.result !== "pending" && patch.result && patch.result !== old.result && reject48("\u4E0D\u5F97\u8986\u84CB\u6B77\u53F2\u7D50\u7B97"), (patch.edition48 || patch.phase48 || patch.score48 || !locked && active) && reject48("\u820A\u7A3F\u6C92\u6709\u5206\u6BB5\u6B0A\u9650\uFF0C\u8ACB\u5148\u6838\u5C0D"), patch;
   if (locked || (check48(row2), fixed.some((k) => (old[k] ?? "") !== (row2[k] ?? "")) && reject48("\u5B9A\u7A3F\u5DF2\u5165\u5EAB\uFF0C\u82E5\u9700\u8ABF\u6574\u8ACB\u5148\u6BD4\u5C0D\u539F\u7A3F")), patch.score48 && !/^\d{1,3}\s*[:：-]\s*\d{1,3}$/.test(patch.score48) && reject48("\u8ACB\u4F9D\u5BA2\uFF1A\u4E3B\u586B\u5BEB\u6838\u5BE6\u7684\u7D42\u5834\u6BD4\u5206"), old.final48 && (patch.result !== void 0 && patch.result !== old.result || patch.phase48 && patch.phase48 !== old.phase48 || patch.score48 && patch.score48 !== old.score48) && reject48("\u5DF2\u6838\u5BE6\u7684\u8CFD\u679C\u4E0D\u53EF\u8986\u5BEB"), patch.phase48 === "final" && !old.final48) {
     let start = Date.parse(row2.gameDate + "T" + row2.gameTime + ":00+08:00");
@@ -157,6 +182,7 @@ var topics, names, fold, groups, init_desk = __esm({
 // drizzle/schema.ts
 import {
   boolean,
+  mediumtext,
   int,
   mysqlEnum,
   mysqlTable,
@@ -219,6 +245,11 @@ var users, dailyPicks, featuredVideos, guides, init_schema = __esm({
       phase48: varchar("phase48", { length: 16 }),
       score48: varchar("score48", { length: 100 }),
       final48: timestamp("final48"),
+      format57: varchar("format57", { length: 8 }),
+      headline57: varchar("headline57", { length: 200 }),
+      body57: text("body57"),
+      direction57: varchar("direction57", { length: 200 }),
+      history57: mediumtext("history57"),
       audit48: text("audit48"),
       seoTitle: varchar("seoTitle", { length: 160 }),
       seoDescription: varchar("seoDescription", { length: 320 }),
@@ -405,7 +436,7 @@ async function getAllPublishedRecordPicks() {
     gameDate: dailyPicks.gameDate,
     homeTeam: dailyPicks.homeTeam,
     awayTeam: dailyPicks.awayTeam,
-    pickDirection: safe48.pickDirection,
+    pickDirection: sql`CASE WHEN ${article57} AND ${open48} AND COALESCE(${dailyPicks.market48},'')<>'' AND LOCATE(${dailyPicks.market48},${dailyPicks.pickDirection})=0 THEN CONCAT(${dailyPicks.pickDirection},' ',${dailyPicks.market48}) ELSE ${safe48.pickDirection} END`,
     result: safe48.result,
     league: dailyPicks.league,
     analysis: sql`LEFT(TRIM(${safe48.analysis}), 256)`,
@@ -426,10 +457,10 @@ async function createPick(pick) {
   let db2 = await getDb();
   if (!db2) throw new Error("Database not available");
   let row2 = { ...pick, edition48: pick.edition48 ?? "daily", phase48: "scheduled", result: "pending" };
-  return check48(row2), db2.transaction(async (tx) => {
+  return row2.format57 && (row2.title48 ??= row2.headline57, !row2.analysis && row2.edition48 === "daily" && (row2.analysis = row2.body57 || "")), check48(row2), db2.transaction(async (tx) => {
     await tx.execute(sql`INSERT INTO editorial_gate(gate_id,revision) VALUES(1,1) ON DUPLICATE KEY UPDATE revision=revision+1`);
     let matches2 = await tx.select({ analysis: dailyPicks.analysis, title: dailyPicks.title48, day: dailyPicks.gameDate, league: dailyPicks.league, home: dailyPicks.homeTeam, away: dailyPicks.awayTeam }).from(dailyPicks).where(and(eq(dailyPicks.isTest, !1), notBetween(dailyPicks.id, 402, 1289))).for("update"), norm = normalize48;
-    matches2.some((m) => norm(m.analysis) === norm(row2.analysis) || m.title && norm(m.title) === norm(row2.title48) || m.day === row2.gameDate && m.league === row2.league && [m.home, m.away].map(norm).sort().join("|") === [row2.homeTeam, row2.awayTeam].map(norm).sort().join("|")) && reject48("\u5DF2\u6709\u76F8\u540C\u8CFD\u4E8B\u3001\u6A19\u984C\u6216\u5167\u6587\uFF0C\u8ACB\u5148\u6BD4\u5C0D");
+    matches2.some((m) => row2.analysis && norm(m.analysis) === norm(row2.analysis) || m.title && norm(m.title) === norm(row2.title48) || m.day === row2.gameDate && m.league === row2.league && [m.home, m.away].map(norm).sort().join("|") === [row2.homeTeam, row2.awayTeam].map(norm).sort().join("|")) && reject48("\u5DF2\u6709\u76F8\u540C\u8CFD\u4E8B\u3001\u6A19\u984C\u6216\u5167\u6587\uFF0C\u8ACB\u5148\u6BD4\u5C0D");
     let publishedAt = pick.isPublished && pick.isPublic && !pick.isTest ? /* @__PURE__ */ new Date() : null;
     return tx.insert(dailyPicks).values({ ...row2, publishedAt, audit48: JSON.stringify([{ time: (/* @__PURE__ */ new Date()).toISOString(), public: !!publishedAt, phase: "scheduled" }]) });
   });
@@ -446,7 +477,7 @@ async function updatePick(id2, data) {
     await tx.update(dailyPicks).set({
       publishedAt: publicationChange ? wasPublic ? sql`coalesce(${dailyPicks.publishedAt},${dailyPicks.createdAt})` : firstPublic : void 0,
       ...data,
-      contentEditedAt: substantive || data.phase48 || data.final48 ? sql`CURRENT_TIMESTAMP` : void 0
+      contentEditedAt: substantive || data.history57 || data.phase48 || data.final48 ? sql`CURRENT_TIMESTAMP` : void 0
     }).where(eq(dailyPicks.id, id2));
   });
 }
@@ -624,7 +655,7 @@ async function saveGuide(input) {
     return (!row2 || !same(row2) || !prior && !publish && row2.publishedAt || publish && !row2.publishedAt) && conflict(), { success: !0, id: key2, revision: revision(row2), status: publish ? "public" : row2.publishedAt ? "withdrawn" : "private" };
   });
 }
-var _db, visible, legacy48, done48, open48, safe48, readable, publicFields, init_db = __esm({
+var _db, visible, legacy48, done48, open48, article57, title57, safe48, readable, publicFields, init_db = __esm({
   "server/db.ts"() {
     "use strict";
     init_access48();
@@ -637,16 +668,18 @@ var _db, visible, legacy48, done48, open48, safe48, readable, publicFields, init
       eq(dailyPicks.isPublic, !0),
       eq(dailyPicks.isTest, !1),
       notBetween(dailyPicks.id, 402, 1289)
-    ), legacy48 = sql`(${dailyPicks.edition48} IS NULL AND ${dailyPicks.createdAt}<'2026-12-27 00:00:00' AND ${dailyPicks.result} IN ('win','lose','push'))`, done48 = sql`(${dailyPicks.phase48}='final' AND ${dailyPicks.final48} IS NOT NULL AND ${dailyPicks.final48}<=UTC_TIMESTAMP() AND length(trim(${dailyPicks.score48}))>0 AND ${dailyPicks.result} IN ('win','lose','push'))`, open48 = sql`(${legacy48} OR (${dailyPicks.edition48}='daily' AND ${done48}))`, safe48 = {
-      analysis: sql`CASE WHEN ${open48} THEN ${dailyPicks.analysis} WHEN ${dailyPicks.edition48} IN ('daily','member') THEN COALESCE(${dailyPicks.preview48},'') ELSE '' END`,
-      pickDirection: sql`IF(${open48},${dailyPicks.pickDirection},'')`,
+    ), legacy48 = sql`(${dailyPicks.edition48} IS NULL AND ${dailyPicks.createdAt}<'2026-12-27 00:00:00' AND ${dailyPicks.result} IN ('win','lose','push'))`, done48 = sql`(${dailyPicks.phase48}='final' AND ${dailyPicks.final48} IS NOT NULL AND ${dailyPicks.final48}<=UTC_TIMESTAMP() AND length(trim(${dailyPicks.score48}))>0 AND ${dailyPicks.result} IN ('win','lose','push'))`, open48 = sql`(${legacy48} OR (${dailyPicks.edition48}='daily' AND ${done48}))`, article57 = sql`(${dailyPicks.format57} IN ('long','short') AND ${dailyPicks.edition48} IN ('daily','member'))`, title57 = sql`IF(${article57},${dailyPicks.headline57},${dailyPicks.title48})`, safe48 = {
+      analysis: sql`CASE WHEN ${article57} THEN ${dailyPicks.body57} WHEN ${open48} THEN ${dailyPicks.analysis} WHEN ${dailyPicks.edition48} IN ('daily','member') THEN COALESCE(${dailyPicks.preview48},'') ELSE '' END`,
+      pickDirection: sql`CASE WHEN ${open48} THEN ${dailyPicks.pickDirection}
+ WHEN ${dailyPicks.format57}='short' AND ${dailyPicks.edition48}='daily' AND ${dailyPicks.direction57} IN ('大分','小分',CONCAT(${dailyPicks.homeTeam},'受讓'),CONCAT(${dailyPicks.homeTeam},'讓分'),CONCAT(${dailyPicks.awayTeam},'受讓'),CONCAT(${dailyPicks.awayTeam},'讓分')) THEN ${dailyPicks.direction57} ELSE '' END`,
       pickType: sql`IF(${open48},${dailyPicks.pickType},NULL)`,
       confidence: sql`IF(${open48},${dailyPicks.confidence},NULL)`,
-      seoTitle: sql`IF(${legacy48},${dailyPicks.seoTitle},${dailyPicks.title48})`,
+      seoTitle: sql`IF(${legacy48},${dailyPicks.seoTitle},${title57})`,
       seoDescription: sql`IF(${legacy48},${dailyPicks.seoDescription},NULL)`,
       result: sql`IF(${legacy48} OR ${done48},${dailyPicks.result},'pending')`
     }, readable = and(visible, sql`${safe48.analysis} REGEXP '[^[:space:]]'`), publicFields = {
-      title48: dailyPicks.title48,
+      format57: dailyPicks.format57,
+      title48: title57,
       phase48: dailyPicks.phase48,
       edition48: dailyPicks.edition48,
       score48: sql`IF(${done48},${dailyPicks.score48},NULL)`,
@@ -1308,6 +1341,9 @@ function Portrait() {
 function Join({ slot, children }) {
   return /* @__PURE__ */ jsx2("a", { className: "join31", style: slot === "home_latest" ? { display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 14px", minHeight: 48, fontSize: 16, fontWeight: 750, borderRadius: 5, background: "#06c755", color: "#041e12", textDecoration: "none", textAlign: "center", boxSizing: "border-box" } : void 0, "data-line-slot": slot, href: RECORD_LINE_URL, target: "_blank", rel: "noopener noreferrer", children });
 }
+function ShortInvite() {
+  return /* @__PURE__ */ jsx2("aside", { className: "invite31", children: /* @__PURE__ */ jsx2("div", { className: "inviteRow", children: /* @__PURE__ */ jsx2(Join, { slot: "article_end", children: "\u52A0\u6211 LINE\uFF0C\u6211\u8DDF\u4F60\u8AAA\u600E\u9EBC\u9032\u7FA4" }) }) });
+}
 function ArticleInvite({ kind, pregame = !1 }) {
   if (pregame) return /* @__PURE__ */ jsxs2("aside", { className: "invite31 invitation51", children: [
     /* @__PURE__ */ jsxs2("div", { className: "author42", children: [
@@ -1887,7 +1923,7 @@ function viewsFor(posts) {
     withdrawn: !p.isPublished
   }))).map((v) => {
     let p = byPath.get(v.path);
-    if ("edition48" in p && p.edition48 && !p.note) {
+    if ("edition48" in p && p.edition48 && (!p.note || p.format57)) {
       let lead = p.summary;
       return { ...v, title: p.title, league: p.league, gameDay: p.gameDate, lead, fixture50: `${p.awayTeam}\uFF08\u5BA2\uFF09\u5C0D ${p.homeTeam}\uFF08\u4E3B\uFF09`, kick50: p.eventTime, state50: status48(p) };
     }
@@ -1946,7 +1982,7 @@ function page2(path4, all, p, key2, offset, filter, team = "") {
     ...team ? [[label, teamPath(team)]] : [],
     ...key2 ? [[label, "/articles/" + key2]] : [],
     ...p ? [[p.title, path4]] : []
-  ], pairs = p ? pairsFor(p, all).slice(0, 1) : [], candidates = all.filter((t2) => t2 !== p && !pairs.includes(t2)), group = all.filter((t2) => t2.category === key2), idx = p ? group.indexOf(p) : -1, adjacent = p ? [group[idx + 1], group[idx - 1]] : [], chosen = p && "related" in p ? candidates.find((t2) => !adjacent.includes(t2) && t2.path === "/articles/" + p.related) : void 0, pool2 = candidates.filter((t2) => !adjacent.includes(t2) && t2 !== chosen), related = p ? pool2.filter((t2) => teamsOf(p).some((n) => teamsOf(t2).includes(n))).slice(0, 2) : [], same = pool2.filter((t2) => t2.category === key2 && !related.includes(t2)).slice(0, Math.max(0, 4 - related.length - +!!chosen - pairs.length)), raw = p && "text" in p ? p.text : p?.body || "", body = p && "edition48" in p && p.edition48 ? displayBody(raw, p) : p?.category === "review" ? prose(raw) : raw, heads = body.trim().split(/\r?\n/).map((s, i) => ({ s: s.trim(), i })).filter((x) => /^##\s+/.test(x.s)), cover = p && "cover" in p ? p.cover : "", social = cover ? base + (cover === "court" ? "/court.webp" : "/avatar-576.webp?v=35490c11f19e") : image, teamLinks = teamIndex(all).filter(([n, posts]) => p ? teamsOf(p).includes(n) : !team && (!key2 || posts.some((t2) => t2.category === key2))), link = encodeURIComponent(url), facets = new URLSearchParams(params);
+  ], pairs = p ? pairsFor(p, all).slice(0, 1) : [], candidates = all.filter((t2) => t2 !== p && !pairs.includes(t2)), group = all.filter((t2) => t2.category === key2), idx = p ? group.indexOf(p) : -1, adjacent = p ? [group[idx + 1], group[idx - 1]] : [], chosen = p && "related" in p ? candidates.find((t2) => !adjacent.includes(t2) && t2.path === "/articles/" + p.related) : void 0, pool2 = candidates.filter((t2) => !adjacent.includes(t2) && t2 !== chosen), related = p ? pool2.filter((t2) => teamsOf(p).some((n) => teamsOf(t2).includes(n))).slice(0, 2) : [], same = pool2.filter((t2) => t2.category === key2 && !related.includes(t2)).slice(0, Math.max(0, 4 - related.length - +!!chosen - pairs.length)), raw = p && "text" in p ? p.text : p?.body || "", body = p && "format57" in p && p.format57 ? p.body : p && "edition48" in p && p.edition48 ? displayBody(raw, p) : p?.category === "review" ? prose(raw) : raw, heads = body.trim().split(/\r?\n/).map((s, i) => ({ s: s.trim(), i })).filter((x) => /^##\s+/.test(x.s)), cover = p && "cover" in p ? p.cover : "", social = cover ? base + (cover === "court" ? "/court.webp" : "/avatar-576.webp?v=35490c11f19e") : image, teamLinks = teamIndex(all).filter(([n, posts]) => p ? teamsOf(p).includes(n) : !team && (!key2 || posts.some((t2) => t2.category === key2))), link = encodeURIComponent(url), facets = new URLSearchParams(params);
   facets.delete("kind");
   let facet = facets.toString() ? "?" + facets : "", archive = team ? teamPath(team) : "/articles" + (key2 ? "/" + key2 : "");
   return "<!doctype html>" + renderToStaticMarkup(
@@ -2056,7 +2092,7 @@ function page2(path4, all, p, key2, offset, filter, team = "") {
                   /* @__PURE__ */ jsxs7("span", { children: [
                     p.league,
                     " \xB7 ",
-                    p.edition48 === "member" ? "\u6703\u54E1\u5C08\u5C6C\u63A8\u85A6" : "\u6BCF\u65E5\u516C\u63A8"
+                    p.format57 === "long" ? "\u9577\u5F71\u7247\u89C0\u9EDE\u6587" : p.format57 === "short" ? "\u77ED\u5F71\u7247\u7DB2\u7AD9\u6587" : p.edition48 === "member" ? "\u6703\u54E1\u5C08\u5C6C\u63A8\u85A6" : "\u6BCF\u65E5\u516C\u63A8"
                   ] }),
                   /* @__PURE__ */ jsx7("b", { children: status48(p) }),
                   p.eventTime && /* @__PURE__ */ jsxs7("span", { children: [
@@ -2077,7 +2113,7 @@ function page2(path4, all, p, key2, offset, filter, team = "") {
                 "\u672C\u5834\u89C0\u9EDE\u3000",
                 /* @__PURE__ */ jsx7("strong", { children: p.note })
               ] }),
-              "edition48" in p && p.edition48 && !p.note ? /* @__PURE__ */ jsx7("div", { className: "prose51", children: body.split(/\r?\n/).filter((line) => line.trim()).map((line, i) => i === 0 && line.trim() === p.title.trim() ? null : /* @__PURE__ */ jsx7("p", { children: line }, i)) }) : /* @__PURE__ */ jsxs7(Fragment4, { children: [
+              "edition48" in p && p.edition48 && (!p.note || p.format57) ? /* @__PURE__ */ jsx7("div", { className: "prose51", children: body.split(/\r?\n/).filter((line) => line.trim()).map((line, i) => !p.format57 && i === 0 && line.trim() === p.title.trim() ? null : /* @__PURE__ */ jsx7("p", { children: line }, i)) }) : /* @__PURE__ */ jsxs7(Fragment4, { children: [
                 !p.body.trimStart().startsWith("## ") && /* @__PURE__ */ jsx7("h2", { children: p.note ? "\u8CFD\u4E8B\u62C6\u89E3" : "\u89C0\u5BDF\u91CD\u9EDE" }),
                 body.length > 600 && heads.length > 1 && /* @__PURE__ */ jsxs7("details", { className: "contents14", children: [
                   /* @__PURE__ */ jsxs7("summary", { children: [
@@ -2089,7 +2125,7 @@ function page2(path4, all, p, key2, offset, filter, team = "") {
                 ] }),
                 /* @__PURE__ */ jsx7(ReadingBody, { body, page: p.path.startsWith("/articles/g-") ? url : void 0, images: "images" in p ? p.images : [] })
               ] }),
-              /* @__PURE__ */ jsx7(ArticleInvite, { pregame: "edition48" in p && !!p.edition48 && status48(p) === "\u672A\u958B\u8CFD", kind: p.category === "review" ? "review" : p.path.startsWith("/articles/g-") ? "knowledge" : "game" }),
+              "format57" in p && p.format57 ? p.format57 === "short" ? /* @__PURE__ */ jsx7(ShortInvite, {}) : null : /* @__PURE__ */ jsx7(ArticleInvite, { pregame: "edition48" in p && !!p.edition48 && status48(p) === "\u672A\u958B\u8CFD", kind: p.category === "review" ? "review" : p.path.startsWith("/articles/g-") ? "knowledge" : "game" }),
               pairs.map((t2) => /* @__PURE__ */ jsxs7("a", { className: "ed-pair", href: t2.path, children: [
                 /* @__PURE__ */ jsxs7("b", { children: [
                   kindOf(t2) === "games" ? "\u56DE\u770B\u8CFD\u524D\u5206\u6790" : "\u63A5\u8457\u770B\u8CFD\u5F8C\u6AA2\u8A0E",
@@ -3090,6 +3126,10 @@ var seoFields = {
   seoDescription: z4.string().trim().max(320).optional(),
   isTest: z4.boolean().optional()
 }, access48 = {
+  format57: z4.enum(["long", "short"]).optional(),
+  headline57: z4.string().max(200).optional(),
+  body57: z4.string().optional(),
+  direction57: z4.string().max(200).optional(),
   title48: z4.string().max(200).optional(),
   edition48: z4.enum(["daily", "member"]).optional(),
   market48: z4.string().max(120).optional(),
@@ -3116,9 +3156,9 @@ var seoFields = {
   ]),
   homeTeam: z4.string().min(1),
   awayTeam: z4.string().min(1),
-  pickType: z4.enum(["spread", "total", "moneyline"]),
-  pickDirection: z4.string().min(1),
-  analysis: z4.string().regex(/\S/),
+  pickType: z4.enum(["spread", "total", "moneyline"]).default("spread"),
+  pickDirection: z4.string().default(""),
+  analysis: z4.string().default(""),
   confidence: z4.number().min(1).max(10).default(5),
   isPublished: z4.boolean().default(!0),
   isPublic: z4.boolean().default(!1)
