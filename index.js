@@ -16,13 +16,13 @@ function reject48(message) {
 }
 function check48(row2) {
   let { analysis, preview48, gameDate, gameTime, homeTeam, awayTeam } = row2;
-  (!z2.string().date().safeParse(gameDate).success || !gameTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(gameTime)) && reject48("\u8ACB\u6838\u5C0D\u53F0\u7063\u65E5\u671F\u53CA\u6642\u9593"), (!normalize48(homeTeam) || !normalize48(awayTeam) || normalize48(homeTeam) === normalize48(awayTeam)) && reject48("\u8ACB\u6838\u5C0D\u4E3B\u5BA2\u968A"), [row2.title48, row2.market48, row2.odds48, row2.pickDirection, analysis].every((v) => v && normalize48(v)) || reject48("\u8ACB\u586B\u539F\u7A3F\u6A19\u984C\u3001\u65B9\u5411\u3001\u76E4\u53E3\u3001\u8CE0\u7387\u8207\u6B63\u6587"), (Buffer.byteLength(analysis) > 65535 || Buffer.byteLength(preview48 || "") > 65535) && reject48("\u8D85\u51FA\u539F\u6587\u5132\u5B58\u5BB9\u91CF"), (!preview48?.trim() || normalize48(preview48) === normalize48(analysis)) && reject48("\u8ACB\u55AE\u7368\u9078\u53D6\u5B89\u5168\u7684\u539F\u6587\u6BB5\u843D\uFF0C\u4FDD\u7559\u672A\u516C\u958B\u7D50\u8AD6");
+  (!z2.string().date().safeParse(gameDate).success || !gameTime || !/^([01]\d|2[0-3]):[0-5]\d$/.test(gameTime)) && reject48("\u8ACB\u6838\u5C0D\u53F0\u7063\u65E5\u671F\u53CA\u6642\u9593"), (!normalize48(homeTeam) || !normalize48(awayTeam) || normalize48(homeTeam) === normalize48(awayTeam)) && reject48("\u8ACB\u6838\u5C0D\u4E3B\u5BA2\u968A"), [row2.title48, row2.market48, row2.pickDirection, analysis].every((v) => v && normalize48(v)) || reject48("\u8ACB\u586B\u539F\u7A3F\u6A19\u984C\u3001\u65B9\u5411\u3001\u76E4\u53E3\u8207\u6B63\u6587"), (Buffer.byteLength(analysis) > 65535 || Buffer.byteLength(preview48 || "") > 65535) && reject48("\u8D85\u51FA\u539F\u6587\u5132\u5B58\u5BB9\u91CF"), (!preview48?.trim() || normalize48(preview48) === normalize48(analysis)) && reject48("\u8ACB\u55AE\u7368\u9078\u53D6\u5B89\u5168\u7684\u539F\u6587\u6BB5\u843D\uFF0C\u4FDD\u7559\u672A\u516C\u958B\u7D50\u8AD6");
   let original = analysis.split(/\r?\n/), i = 0;
   for (let line of preview48.split(/\r?\n/))
     line.trim() && (i = original.indexOf(line, i), i < 0 && reject48("\u516C\u958B\u5167\u5BB9\u9650\u4F9D\u5E8F\u9078\u53D6\u539F\u6587\u6574\u6BB5"), i++);
   let shown = normalize48(row2.title48 + `
 ` + preview48);
-  ([row2.pickDirection, row2.market48, row2.odds48].some((s) => shown.includes(normalize48(s))) || /(?:本場推薦|推薦方向|最終結論|下注方向|叔選|主推|(?:我|叔)(?:最後|決定|會)?(?:押|選擇|下注|推薦|買進)|過盤條件|賠率[:：]|推薦[:：])/.test(shown)) && reject48("\u6A19\u984C\u6216\u516C\u958B\u6BB5\u843D\u53EF\u80FD\u900F\u9732\u63A8\u85A6\uFF0C\u8ACB\u91CD\u65B0\u6838\u5C0D");
+  ([row2.pickDirection, row2.market48, row2.odds48].some((s) => s && normalize48(s) && shown.includes(normalize48(s))) || /(?:本場推薦|推薦方向|最終結論|下注方向|叔選|主推|(?:我|叔)(?:最後|決定|會)?(?:押|選擇|下注|推薦|買進)|過盤條件|賠率[:：]|推薦[:：])/.test(shown)) && reject48("\u6A19\u984C\u6216\u516C\u958B\u6BB5\u843D\u53EF\u80FD\u900F\u9732\u63A8\u85A6\uFF0C\u8ACB\u91CD\u65B0\u6838\u5C0D");
 }
 function transition48(old, patch, now = /* @__PURE__ */ new Date()) {
   let row2 = { ...old, ...patch }, active = !!(row2.isPublished && row2.isPublic && !row2.isTest), locked = !!old.publishedAt || old.isPublic && old.isPublished && !old.isTest, fixed = ["analysis", "gameDate", "gameTime", "homeTeam", "awayTeam", "league", "pickDirection", "pickType", "confidence", "title48", "edition48", "market48", "odds48", "risk48", "preview48"];
@@ -651,7 +651,7 @@ var _db, visible, legacy48, done48, open48, safe48, readable, publicFields, init
       edition48: dailyPicks.edition48,
       score48: sql`IF(${done48},${dailyPicks.score48},NULL)`,
       market48: sql`IF(${open48},${dailyPicks.market48},NULL)`,
-      odds48: sql`IF(${open48},${dailyPicks.odds48},NULL)`,
+      odds48: sql`NULL`,
       id: dailyPicks.id,
       gameDate: dailyPicks.gameDate,
       gameTime: dailyPicks.gameTime,
@@ -1856,7 +1856,7 @@ function build(data, alias = reviewedAlias(data)) {
       modified: p.contentEditedAt ?? p.createdAt,
       body: p.analysis,
       title: p.title48 || p.gameDate + " " + p.league + "\uFF5C" + p.awayTeam + " vs " + p.homeTeam + " \u8CFD\u4E8B\u5206\u6790",
-      note: [p.pickDirection, p.market48, p.odds48].filter(Boolean).join("\u3000")
+      note: [p.pickDirection, p.market48].filter(Boolean).join("\u3000")
     })),
     ...data.posts.filter((p) => Object.hasOwn(columns, p.category)).map((p) => ({ ...p, ...unpack(p.body), body: plain20(unpack(p.body).text), modified: p.updatedAt, eventTime: "", path: "/articles/g-" + p.id, note: "" }))
   ].filter((p) => p.isPublished === !0 && p.isTest === !1 && (p.category === "review" ? prose(p.body) : p.body).replace(/^##\s+.*$/gm, "").trim() && p.title.trim()).map((p) => ({
