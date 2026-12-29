@@ -8,6 +8,25 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: !0 });
 };
 
+// server/solo60.ts
+function privateTerms60(value) {
+  let s = value.normalize("NFKC").replace(/[−–﹣]/g, "-").replace(/[\s\u200b-\u200f\ufeff]/g, ""), n = "(?:\\d+(?:\\.\\d+)?|[\u96F6\u4E00\u4E8C\u5169\u4E09\u56DB\u4E94\u516D\u4E03\u516B\u4E5D\u5341\u534A]+)";
+  return [
+    /(?:^|[^\d])[+-]\d|(?:讓分?|受讓|大分|小分|盤口|大小球|大小分|賠率|水位)[:為是達]?[+-]?\d/,
+    /(?:受讓|讓分?|大分|小分|盤口)(?:平手|平半|半一|球半|[零一二兩三四五六七八九十半]+[球分])/,
+    new RegExp("(?:\u6DE8\u52DD|\u6DE8\u8CA0|\u8D0F|\u8F38|\u52DD\u51FA|\u843D\u6557|\u9818\u5148|\u843D\u5F8C)(?:\u4E86|\u8DB3|\u8D85\u904E|\u81F3\u5C11|\u4E0D\u5230|\u525B\u597D)?" + n + "(?:\u7403|\u5206)?(?:\u4EE5\u4E0A|\u4EE5\u4E0B|\u4EE5\u5167|\u624D|\u5C31|\u53EF|\u7B97|\u9000|\u8D70|\u5168|\u534A|\u904E\u76E4)"),
+    new RegExp(n + "(?:\u7403|\u5206)?(?:\u4EE5\u4E0A|\u4EE5\u4E0B|\u4EE5\u5167|\u5DEE)?(?:\u624D|\u5C31|\u53EF|\u7B97|\u5373|\u6703|\u80FD|\u4E5F|\u8981|\u662F){0,4}(?:\u9000\u672C|\u9000\u56DE|\u904E\u76E4|\u8D70\u6C34|\u5168\u6536|\u5168\u8D0F|\u5168\u8F38|\u8D0F\u534A|\u8F38\u534A|\u7B97\u8D0F|\u7B97\u8F38)"),
+    new RegExp("(?:\u53D7\u8B93|\u8B93\u5206?|\u5927\u5206|\u5C0F\u5206|\u5927\u5C0F\u7403|\u76E4\u53E3)[:\u70BA\u662F\u9054]?(?:\u5E73\u624B|\u5E73\u534A|\u534A\u4E00|\u7403\u534A|\u534A\u7403|\u4E00\u7403|\u5169\u7403|\u4E09\u7403)"),
+    new RegExp("(?:\u8D0F|\u8F38|\u6DE8\u52DD|\u6DE8\u8CA0)" + n + "(?:\u7403|\u5206)?[^\u3002\uFF01\uFF1F]{0,8}(?:\u624D\u7B97|\u9000\u56DE|\u9000\u6B3E|\u9000\u9084|\u8D70\u76E4|\u9000\u9322|\u904E\u76E4|\u7B97\u904E|\u7B97\u8F38|\u7B97\u8D0F)"),
+    /(?:退本金|退回本金|輸半|贏半|走水|全收|全輸|全贏|過盤條件|後台私用|原稿盤口比較)/
+  ].some((re) => re.test(s));
+}
+var init_solo60 = __esm({
+  "server/solo60.ts"() {
+    "use strict";
+  }
+});
+
 // server/access48.ts
 import { TRPCError } from "@trpc/server";
 import { z as z2 } from "zod";
@@ -22,7 +41,11 @@ function validate57(row2) {
   }
   (!row2.edition48 || !headline57?.trim() || !body57?.trim() || Buffer.byteLength(body57) > 65535) && reject48("\u8ACB\u6838\u5C0D\u516C\u958B\u6A19\u984C\u53CA\u5167\u6587");
   let choices = ["\u5927\u5206", "\u5C0F\u5206", ...[awayTeam, homeTeam].flatMap((t2) => [t2 + "\u53D7\u8B93", t2 + "\u8B93\u5206"])];
-  (format57 === "long" ? direction57 : format57 !== "short" || !choices.includes(direction57 || "")) && reject48("\u8ACB\u6838\u5C0D\u516C\u958B\u65B9\u5411");
+  if ((format57 === "long" ? direction57 : format57 !== "short" && format57 !== "solo" || !choices.includes(direction57 || "")) && reject48("\u8ACB\u6838\u5C0D\u516C\u958B\u65B9\u5411"), format57 === "solo") {
+    (row2.edition48 !== "daily" || !row2.analysis?.trim() || !row2.pickDirection?.trim() || !row2.market48?.trim() || !/[0-9]/.test(row2.market48)) && reject48("\u8ACB\u586B\u5165\u9010\u5B57\u539F\u7A3F\u3001\u5167\u90E8\u65B9\u5411\u548C\u7CBE\u78BA\u76E4\u53E3"), (!/^[+-]?\d+(?:\.\d+)?$/.test(row2.market48.trim()) || !["spread", "total"].includes(row2.pickType || "spread")) && reject48("\u8ACB\u6838\u5C0D\u8B93\u5206\u6216\u5927\u5C0F\u5206\u7684\u7CBE\u78BA\u76E4\u53E3"), (privateTerms60(headline57 + `
+` + body57) || row2.odds48 && normalize48(headline57 + body57).includes(normalize48(row2.odds48))) && reject48("\u7368\u7ACB\u8CFD\u4E8B\u516C\u958B\u7A3F\u4E0D\u5F97\u5305\u542B\u7CBE\u78BA\u76E4\u53E3\u3001\u8CE0\u7387\u6216\u7D50\u7B97\u689D\u4EF6");
+    return;
+  }
   let shown = normalize48(headline57 + `
 ` + body57);
   ([row2.market48, row2.odds48, row2.pickDirection].some((v) => v && normalize48(v) && shown.includes(normalize48(v))) || /(?:(?<!\d)[+−-]\d+(?:\.\d+)?|(?:讓分?|大分|小分)\d+\.\d+|賠率[:：]?\d)/.test(shown)) && reject48("\u516C\u958B\u6587\u7AE0\u4E0D\u53EF\u542B\u7CBE\u78BA\u63A8\u85A6\u6216\u8CE0\u7387"), row2.edition48 === "member" && row2.analysis && normalize48(row2.analysis) === normalize48(body57) && reject48("\u6703\u54E1\u539F\u7A3F\u4E0D\u53EF\u4F5C\u70BA\u516C\u958B\u6587\u7AE0");
@@ -42,18 +65,18 @@ function check48(row2) {
   ([row2.pickDirection, row2.market48, row2.odds48].some((s) => s && normalize48(s) && shown.includes(normalize48(s))) || /(?:本場推薦|推薦方向|最終結論|下注方向|叔選|主推|(?:我|叔)(?:最後|決定|會)?(?:押|選擇|下注|推薦|買進)|過盤條件|賠率[:：]|推薦[:：])/.test(shown)) && reject48("\u6A19\u984C\u6216\u516C\u958B\u6BB5\u843D\u53EF\u80FD\u900F\u9732\u63A8\u85A6\uFF0C\u8ACB\u91CD\u65B0\u6838\u5C0D");
 }
 function transition48(old, patch, now2 = /* @__PURE__ */ new Date()) {
-  let row2 = { ...old, ...patch };
-  if (["format57", "headline57", "body57", "direction57"].some((k) => Object.hasOwn(patch, k))) {
-    validate57(row2), (!row2.format57 || Object.keys(patch).some((k) => !["format57", "headline57", "body57", "direction57", "isPublic", "isPublished", "isTest"].includes(k))) && reject48("\u516C\u958B\u6587\u7AE0\u8ACB\u7368\u7ACB\u5132\u5B58");
+  let row2 = { ...old, ...patch }, converting = patch.format57 === "solo" && !old.format57 && !old.publishedAt && !old.isPublished && !old.isPublic && old.result === "pending" && old.edition48 === "daily" && !old.final48;
+  if (row2.format57 === "solo" != (old.format57 === "solo") && !converting && reject48("\u53EA\u6709\u672A\u516C\u958B\u3001\u672A\u767C\u5E03\u7684\u539F\u59CB\u8349\u7A3F\u53EF\u8F49\u70BA\u7368\u7ACB\u8CFD\u4E8B"), converting && (!patch.analysis?.trim() || !patch.headline57 || !patch.body57 || !patch.direction57 || patch.isPublic || patch.isPublished) && reject48("\u8ACB\u53E6\u8CBC\u9010\u5B57\u539F\u7A3F\u8207\u516C\u958B\u7A3F\uFF0C\u5148\u7DAD\u6301\u672A\u516C\u958B\u8349\u7A3F"), ["format57", "headline57", "body57", "direction57"].some((k) => Object.hasOwn(patch, k))) {
+    validate57(row2), (!row2.format57 || Object.keys(patch).some((k) => !(converting && k === "analysis") && !["format57", "headline57", "body57", "direction57", "isPublic", "isPublished", "isTest"].includes(k))) && reject48("\u516C\u958B\u6587\u7AE0\u8ACB\u7368\u7ACB\u5132\u5B58");
     let versions = JSON.parse(old.history57 || "[]");
-    versions.push({ time: now2.toISOString(), format57: old.format57, headline57: old.headline57 ?? old.title48, body57: old.body57 ?? old.preview48, direction57: old.direction57 }), patch.history57 = JSON.stringify(versions);
+    versions.push({ ...converting ? { previousAnalysis: old.analysis } : {}, time: now2.toISOString(), format57: old.format57, headline57: old.headline57 ?? old.title48, body57: old.body57 ?? old.preview48, direction57: old.direction57 }), patch.history57 = JSON.stringify(versions);
   }
   let active = !!(row2.isPublished && row2.isPublic && !row2.isTest), locked = !!old.publishedAt || old.isPublic && old.isPublished && !old.isTest, fixed = ["analysis", "gameDate", "gameTime", "homeTeam", "awayTeam", "league", "pickDirection", "pickType", "confidence", "title48", "edition48", "market48", "odds48", "risk48", "preview48"];
   row2.format57 && !old.pickDirection && !old.market48 && patch.phase48 === "final" && !old.final48 && ((!patch.pickDirection?.trim() || !patch.market48?.trim()) && reject48("\u8ACB\u88DC\u767B\u539F\u59CB\u65B9\u5411\u53CA\u7CBE\u78BA\u76E4\u53E3"), /[0-9]/.test(patch.market48) || reject48("\u8ACB\u8F38\u5165\u7CBE\u78BA\u76E4\u53E3"));
   let supplement = !!(row2.format57 && !old.pickDirection && !old.market48 && patch.phase48 === "final" && !old.final48);
   if ((locked || old.edition48 && patch.edition48 !== void 0 && old.edition48 !== patch.edition48) && fixed.some((k) => !(supplement && (k === "pickDirection" || k === "market48")) && (old[k] ?? "") !== (row2[k] ?? "")) && reject48("\u5DF2\u767C\u5E03\u5B9A\u7A3F\u4E0D\u53EF\u8986\u5BEB\uFF0C\u8ACB\u4FDD\u7559\u6B77\u53F2"), !old.edition48)
     return old.result !== "pending" && patch.result && patch.result !== old.result && reject48("\u4E0D\u5F97\u8986\u84CB\u6B77\u53F2\u7D50\u7B97"), (patch.edition48 || patch.phase48 || patch.score48 || !locked && active) && reject48("\u820A\u7A3F\u6C92\u6709\u5206\u6BB5\u6B0A\u9650\uFF0C\u8ACB\u5148\u6838\u5C0D"), patch;
-  if (locked || (check48(row2), fixed.some((k) => (old[k] ?? "") !== (row2[k] ?? "")) && reject48("\u5B9A\u7A3F\u5DF2\u5165\u5EAB\uFF0C\u82E5\u9700\u8ABF\u6574\u8ACB\u5148\u6BD4\u5C0D\u539F\u7A3F")), patch.score48 && !/^\d{1,3}\s*[:：-]\s*\d{1,3}$/.test(patch.score48) && reject48("\u8ACB\u4F9D\u5BA2\uFF1A\u4E3B\u586B\u5BEB\u6838\u5BE6\u7684\u7D42\u5834\u6BD4\u5206"), old.final48 && (patch.result !== void 0 && patch.result !== old.result || patch.phase48 && patch.phase48 !== old.phase48 || patch.score48 && patch.score48 !== old.score48) && reject48("\u5DF2\u6838\u5BE6\u7684\u8CFD\u679C\u4E0D\u53EF\u8986\u5BEB"), patch.phase48 === "final" && !old.final48) {
+  if (locked || (check48(row2), fixed.some((k) => !(converting && k === "analysis") && (old[k] ?? "") !== (row2[k] ?? "")) && reject48("\u5B9A\u7A3F\u5DF2\u5165\u5EAB\uFF0C\u82E5\u9700\u8ABF\u6574\u8ACB\u5148\u6BD4\u5C0D\u539F\u7A3F")), patch.score48 && !/^\d{1,3}\s*[:：-]\s*\d{1,3}$/.test(patch.score48) && reject48("\u8ACB\u4F9D\u5BA2\uFF1A\u4E3B\u586B\u5BEB\u6838\u5BE6\u7684\u7D42\u5834\u6BD4\u5206"), old.final48 && (patch.result !== void 0 && patch.result !== old.result || patch.phase48 && patch.phase48 !== old.phase48 || patch.score48 && patch.score48 !== old.score48) && reject48("\u5DF2\u6838\u5BE6\u7684\u8CFD\u679C\u4E0D\u53EF\u8986\u5BEB"), patch.phase48 === "final" && !old.final48) {
     let start = Date.parse(row2.gameDate + "T" + row2.gameTime + ":00+08:00");
     (!active || !locked || !Number.isFinite(start) || start >= +now2 || !patch.score48?.trim() || !patch.result || patch.result === "pending" || ["postponed", "cancelled"].includes(old.phase48 || "")) && reject48("\u8ACB\u5148\u78BA\u8A8D\u958B\u8CFD\u3001\u5B98\u65B9\u7D42\u5834\u3001\u6BD4\u5206\u53CA\u7D50\u7B97"), patch.final48 = now2;
   } else !old.final48 && (patch.score48 || patch.result && patch.result !== "pending") && reject48("\u5FC5\u9808\u5148\u6838\u5C0D\u6B63\u5F0F\u7D42\u5834");
@@ -62,6 +85,7 @@ function transition48(old, patch, now2 = /* @__PURE__ */ new Date()) {
 var normalize48, init_access48 = __esm({
   "server/access48.ts"() {
     "use strict";
+    init_solo60();
     normalize48 = (s) => s.normalize("NFKC").replace(/[\s\u200b-\u200f\ufeff]/g, "").toLowerCase();
   }
 });
@@ -457,7 +481,7 @@ async function createPick(pick) {
   let db2 = await getDb();
   if (!db2) throw new Error("Database not available");
   let row2 = { ...pick, edition48: pick.edition48 ?? "daily", phase48: "scheduled", result: "pending" };
-  return row2.format57 && (row2.title48 ??= row2.headline57, !row2.analysis && row2.edition48 === "daily" && (row2.analysis = row2.body57 || "")), check48(row2), db2.transaction(async (tx) => {
+  return row2.format57 && (row2.title48 ??= row2.headline57, row2.format57 !== "solo" && !row2.analysis && row2.edition48 === "daily" && (row2.analysis = row2.body57 || "")), check48(row2), db2.transaction(async (tx) => {
     await tx.execute(sql`INSERT INTO editorial_gate(gate_id,revision) VALUES(1,1) ON DUPLICATE KEY UPDATE revision=revision+1`);
     let matches2 = await tx.select({ analysis: dailyPicks.analysis, title: dailyPicks.title48, day: dailyPicks.gameDate, league: dailyPicks.league, home: dailyPicks.homeTeam, away: dailyPicks.awayTeam }).from(dailyPicks).where(and(eq(dailyPicks.isTest, !1), notBetween(dailyPicks.id, 402, 1289))).for("update"), norm2 = normalize48;
     matches2.some((m) => row2.analysis && norm2(m.analysis) === norm2(row2.analysis) || m.title && norm2(m.title) === norm2(row2.title48) || m.day === row2.gameDate && m.league === row2.league && [m.home, m.away].map(norm2).sort().join("|") === [row2.homeTeam, row2.awayTeam].map(norm2).sort().join("|")) && reject48("\u5DF2\u6709\u76F8\u540C\u8CFD\u4E8B\u3001\u6A19\u984C\u6216\u5167\u6587\uFF0C\u8ACB\u5148\u6BD4\u5C0D");
@@ -668,10 +692,10 @@ var _db, visible, legacy48, done48, open48, article57, title57, safe48, readable
       eq(dailyPicks.isPublic, !0),
       eq(dailyPicks.isTest, !1),
       notBetween(dailyPicks.id, 402, 1289)
-    ), legacy48 = sql`(${dailyPicks.edition48} IS NULL AND ${dailyPicks.createdAt}<'2026-12-27 00:00:00' AND ${dailyPicks.result} IN ('win','lose','push'))`, done48 = sql`(${dailyPicks.phase48}='final' AND ${dailyPicks.final48} IS NOT NULL AND ${dailyPicks.final48}<=UTC_TIMESTAMP() AND length(trim(${dailyPicks.score48}))>0 AND ${dailyPicks.result} IN ('win','lose','push'))`, open48 = sql`(${legacy48} OR (${dailyPicks.edition48}='daily' AND ${done48}))`, article57 = sql`(${dailyPicks.format57} IN ('long','short') AND ${dailyPicks.edition48} IN ('daily','member'))`, title57 = sql`IF(${article57},${dailyPicks.headline57},${dailyPicks.title48})`, safe48 = {
+    ), legacy48 = sql`(${dailyPicks.edition48} IS NULL AND ${dailyPicks.createdAt}<'2026-12-27 00:00:00' AND ${dailyPicks.result} IN ('win','lose','push'))`, done48 = sql`(${dailyPicks.phase48}='final' AND ${dailyPicks.final48} IS NOT NULL AND ${dailyPicks.final48}<=UTC_TIMESTAMP() AND length(trim(${dailyPicks.score48}))>0 AND ${dailyPicks.result} IN ('win','lose','push'))`, open48 = sql`(${legacy48} OR (${dailyPicks.edition48}='daily' AND ${done48}))`, article57 = sql`(${dailyPicks.format57} IN ('long','short','solo') AND ${dailyPicks.edition48} IN ('daily','member'))`, title57 = sql`IF(${article57},${dailyPicks.headline57},${dailyPicks.title48})`, safe48 = {
       analysis: sql`CASE WHEN ${article57} THEN ${dailyPicks.body57} WHEN ${open48} THEN ${dailyPicks.analysis} WHEN ${dailyPicks.edition48} IN ('daily','member') THEN COALESCE(${dailyPicks.preview48},'') ELSE '' END`,
       pickDirection: sql`CASE WHEN ${open48} THEN ${dailyPicks.pickDirection}
- WHEN ${dailyPicks.format57}='short' AND ${dailyPicks.edition48}='daily' AND ${dailyPicks.direction57} IN ('大分','小分',CONCAT(${dailyPicks.homeTeam},'受讓'),CONCAT(${dailyPicks.homeTeam},'讓分'),CONCAT(${dailyPicks.awayTeam},'受讓'),CONCAT(${dailyPicks.awayTeam},'讓分')) THEN ${dailyPicks.direction57} ELSE '' END`,
+ WHEN ${dailyPicks.format57} IN ('short','solo') AND ${dailyPicks.edition48}='daily' AND ${dailyPicks.direction57} IN ('大分','小分',CONCAT(${dailyPicks.homeTeam},'受讓'),CONCAT(${dailyPicks.homeTeam},'讓分'),CONCAT(${dailyPicks.awayTeam},'受讓'),CONCAT(${dailyPicks.awayTeam},'讓分')) THEN ${dailyPicks.direction57} ELSE '' END`,
       pickType: sql`IF(${open48},${dailyPicks.pickType},NULL)`,
       confidence: sql`IF(${open48},${dailyPicks.confidence},NULL)`,
       seoTitle: sql`IF(${legacy48},${dailyPicks.seoTitle},${title57})`,
@@ -1909,7 +1933,7 @@ function build(data, alias = reviewedAlias(data)) {
       modified: p.contentEditedAt ?? p.createdAt,
       body: p.analysis,
       title: p.title48 || p.gameDate + " " + p.league + "\uFF5C" + p.awayTeam + " vs " + p.homeTeam + " \u8CFD\u4E8B\u5206\u6790",
-      note: [p.pickDirection, p.market48].filter(Boolean).join("\u3000")
+      note: [p.pickDirection, p.format57 === "solo" && p.market48 && p.pickDirection.includes(p.market48) ? "" : p.market48].filter(Boolean).join(p.format57 === "solo" ? " " : "\u3000")
     })),
     ...data.posts.filter((p) => Object.hasOwn(columns, p.category)).map((p) => ({ ...p, ...unpack(p.body), body: plain20(unpack(p.body).text), modified: p.updatedAt, eventTime: "", path: "/articles/g-" + p.id, note: "" }))
   ].filter((p) => p.isPublished === !0 && p.isTest === !1 && (p.category === "review" ? prose(p.body) : p.body).replace(/^##\s+.*$/gm, "").trim() && p.title.trim()).map((p) => ({
@@ -2109,7 +2133,7 @@ function page2(path4, all, p, key2, offset, filter, team = "") {
                   /* @__PURE__ */ jsxs7("span", { children: [
                     p.league,
                     " \xB7 ",
-                    p.format57 === "long" ? "\u9577\u5F71\u7247\u89C0\u9EDE\u6587" : p.format57 === "short" ? "\u77ED\u5F71\u7247\u7DB2\u7AD9\u6587" : p.edition48 === "member" ? "\u6703\u54E1\u5C08\u5C6C\u63A8\u85A6" : "\u6BCF\u65E5\u516C\u63A8"
+                    p.format57 === "solo" ? "\u7368\u7ACB\u8CFD\u4E8B\u6587\u7AE0" : p.format57 === "long" ? "\u9577\u5F71\u7247\u89C0\u9EDE\u6587" : p.format57 === "short" ? "\u77ED\u5F71\u7247\u7DB2\u7AD9\u6587" : p.edition48 === "member" ? "\u6703\u54E1\u5C08\u5C6C\u63A8\u85A6" : "\u6BCF\u65E5\u516C\u63A8"
                   ] }),
                   /* @__PURE__ */ jsx7("b", { children: status48(p) }),
                   p.eventTime && /* @__PURE__ */ jsxs7("span", { children: [
@@ -2982,6 +3006,7 @@ import { existsSync } from "node:fs";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 
 // server/audit59.ts
+init_solo60();
 init_db();
 import { createHash as createHash3 } from "node:crypto";
 import { readFileSync as readFileSync2 } from "node:fs";
@@ -3039,7 +3064,11 @@ async function run(row2, path4, r) {
     }), await p.addInitScript(() => {
       window.__clean59 = !document.cookie && !localStorage.length && !sessionStorage.length;
     });
-    let pick = "pickDirection" in row2 ? row2 : null, done = !!pick && pick.result !== "pending" && (!pick.edition48 || pick.phase48 === "final" && pick.final48 && +new Date(pick.final48) <= Date.now() && pick.score48?.trim()), closed = !!pick?.edition48 && (!done || pick.edition48 === "member"), dir = pick?.pickDirection || "", market = pick?.market48 || "", expected = closed ? pick?.edition48 === "daily" && pick.format57 === "short" && pick.direction57 || "" : dir, safe = (s) => !closed || !leak59(s, market, dir), css = linux ? fonts() : "", open = async (url) => {
+    let pick = "pickDirection" in row2 ? row2 : null, done = !!pick && pick.result !== "pending" && (!pick.edition48 || pick.phase48 === "final" && pick.final48 && +new Date(pick.final48) <= Date.now() && pick.score48?.trim()), closed = !!pick?.edition48 && (!done || pick.edition48 === "member"), dir = pick?.pickDirection || "", market = pick?.market48 || "", expected = closed ? pick?.edition48 === "daily" && (pick.format57 === "short" || pick.format57 === "solo") && pick.direction57 || "" : dir, safe = (s) => {
+      if (!closed) return !0;
+      let content = s.replace(/\/articles\/[pg]-\d+/g, "").replace(/\d{4}-\d\d-\d\dT[\d:.]+[+-]\d\d:\d\d/g, "").replace(/<[^>]*>/g, (t2) => Array.from(t2.matchAll(/(?:alt|title|content|aria-label|data-direction|data-market)="([^"]*)"/g), (m) => m[1]).join("\u3002") + "\u3002");
+      return !leak59(s.replace(/\\u([\da-f]{4})/gi, (_, n) => String.fromCharCode(parseInt(n, 16))).replace(/\d{4}-\d\d-\d\dT[\d:.]+[+-]\d\d:\d\d/g, "").replace(/<[^>]*>/g, (t2) => t2.replace(/(?:class|style|id|src|href|width|height|viewBox|d)="[^"]*"/g, "")), market, dir) && !leak59(content, market, dir) && (pick?.format57 !== "solo" || !privateTerms60(content));
+    }, css = linux ? fonts() : "", open = async (url) => {
       where = url + " \u8F09\u5165";
       let res = await p.goto(origin + url, { waitUntil: "load", timeout: 18e3 });
       if (timeout || !res?.ok() || p.url() !== origin + url || !await p.evaluate(() => window.__clean59 && document.readyState === "complete")) throw Error();
@@ -3064,7 +3093,7 @@ async function run(row2, path4, r) {
       check("\u6230\u7E3E\u521D\u59CB\u5316\u8CC7\u6599", valid(initial, !0));
       let label = recordDir || (result === "pending" ? "\u66AB\u4E0D\u516C\u958B" : "\u6703\u54E1\u5C08\u5C6C"), rows = raw2.match(/<(?:tr|article)\b[^>]*data-record-id="\d+"[^>]*>[\s\S]*?<\/(?:tr|article)>/g)?.filter((x) => x.includes('data-record-id="' + row2.id + '"'));
       if (!rows || rows.length !== 2) throw Error();
-      check("\u6230\u7E3E\u539F\u59CB\u78BC\u8207\u624B\u6A5F\u5217", rows.every(safe) && await p.locator(sel + " .direction22 span").textContent() === label), check("\u6230\u7E3E\u65B9\u5411\uFF1A" + (closed ? label : "\u539F\u59CB\u65B9\u5411\u8207\u76E4\u53E3"), (await tr.locator("td").nth(2).innerText()).trim() === label && (!done || closed || !market || label.includes(market))), check("\u6230\u7E3E\u7D50\u7B97\u72C0\u614B", await tr.locator("[data-record-result]").getAttribute("data-record-result") === result && (!pick.edition48 || pick.result === result)), pick.format57 === "short" && closed && pick.edition48 === "daily" && check("\u77ED\u7247\u6587\u5B57\u65B9\u5411", ["\u5927\u5206", "\u5C0F\u5206", ...[pick.homeTeam, pick.awayTeam].flatMap((t2) => [t2 + "\u53D7\u8B93", t2 + "\u8B93\u5206"])].includes(expected));
+      check("\u6230\u7E3E\u539F\u59CB\u78BC\u8207\u624B\u6A5F\u5217", rows.every(safe) && await p.locator(sel + " .direction22 span").textContent() === label), check("\u6230\u7E3E\u65B9\u5411\uFF1A" + (closed ? label : "\u539F\u59CB\u65B9\u5411\u8207\u76E4\u53E3"), (await tr.locator("td").nth(2).innerText()).trim() === label && (!done || closed || !market || label.includes(market))), check("\u6230\u7E3E\u7D50\u7B97\u72C0\u614B", await tr.locator("[data-record-result]").getAttribute("data-record-result") === result && (!pick.edition48 || pick.result === result)), (pick.format57 === "short" || pick.format57 === "solo") && closed && pick.edition48 === "daily" && check(pick.format57 === "solo" ? "\u7368\u7ACB\u8CFD\u4E8B\u6587\u5B57\u65B9\u5411" : "\u77ED\u7247\u6587\u5B57\u65B9\u5411", ["\u5927\u5206", "\u5C0F\u5206", ...[pick.homeTeam, pick.awayTeam].flatMap((t2) => [t2 + "\u53D7\u8B93", t2 + "\u8B93\u5206"])].includes(expected));
       for (let k of ["record", "published"]) {
         where = "\u516C\u958B API " + k + " \u8B80\u53D6";
         let data = await p.evaluate(async (k2) => {
@@ -3087,11 +3116,14 @@ async function run(row2, path4, r) {
     check("\u5206\u4EAB\u6458\u8981\u8207\u6A19\u984C", meta.every(safe));
     let json = await p.locator('script[type="application/ld+json"]').allTextContents();
     if (!json.length) throw Error();
-    if (check("\u6587\u7AE0\u7D50\u69CB\u5316\u8CC7\u6599", json.every((s) => safe(JSON.stringify(JSON.parse(s))))), pick?.format57) {
-      check("\u516C\u958B\u5B9A\u7A3F\u9010\u6BB5\u4E00\u81F4", title === pick.headline57 && JSON.stringify(await article.locator(".prose51 p").allTextContents()) === JSON.stringify(pick.body57?.split(/\r?\n/).filter((x) => x.trim())));
-      let card = article.locator(".video58");
-      check("\u7368\u7ACB LINE \u5C0F\u5361", await card.count() === 1 && await card.locator("a").getAttribute("href") === "https://line.me/ti/p/GAcasRER3a" && await card.locator("a").innerText() === (pick.format57 === "long" ? "\u52A0\u53D4 LINE\uFF5C\u804A\u804A\u600E\u9EBC\u9032\u7FA4" : "\u52A0\u53D4 LINE\uFF5C\u4E86\u89E3\u7FA4\u5167\u5206\u4EAB\u8207\u5165\u7FA4\u65B9\u5F0F")), await card.count() === 1 && await shot(card);
-    }
+    if (check("\u6587\u7AE0\u7D50\u69CB\u5316\u8CC7\u6599", json.every((s) => safe(JSON.stringify(JSON.parse(s))))), pick?.format57)
+      if (check("\u516C\u958B\u5B9A\u7A3F\u9010\u6BB5\u4E00\u81F4", title === pick.headline57 && JSON.stringify(await article.locator(".prose51 p").allTextContents()) === JSON.stringify(pick.body57?.split(/\r?\n/).filter((x) => x.trim()))), pick.format57 === "solo") {
+        let card = article.locator('[data-line-slot="article_end"]');
+        check("\u7368\u7ACB\u8CFD\u4E8B\u516C\u958B\u65B9\u5411", await article.locator("aside strong").first().textContent() === recordDir), check("\u6B63\u6587\u5916 LINE \u5165\u53E3", await card.count() === 1 && await card.getAttribute("href") === "https://line.me/ti/p/GAcasRER3a"), await card.count() === 1 && await shot(card);
+      } else {
+        let card = article.locator(".video58");
+        check("\u7368\u7ACB LINE \u5C0F\u5361", await card.count() === 1 && await card.locator("a").getAttribute("href") === "https://line.me/ti/p/GAcasRER3a" && await card.locator("a").innerText() === (pick.format57 === "long" ? "\u52A0\u53D4 LINE\uFF5C\u804A\u804A\u600E\u9EBC\u9032\u7FA4" : "\u52A0\u53D4 LINE\uFF5C\u4E86\u89E3\u7FA4\u5167\u5206\u4EAB\u8207\u5165\u7FA4\u65B9\u5F0F")), await card.count() === 1 && await shot(card);
+      }
     let media2 = async (el) => el.evaluate((e) => Array.from(e.querySelectorAll("img,svg,canvas,picture")).every((i) => i instanceof HTMLImageElement && ["/avatar-192.webp", "/avatar-576.webp", "/LINE_Brand_icon.png"].includes(new URL(i.src).pathname)));
     if (closed && check("\u6587\u7AE0\u5716\u7247\u8207\u66FF\u4EE3\u6587\u5B57\uFF08\u975E\u56FA\u5B9A\u7D20\u6750\u9808\u4EBA\u5DE5\u67E5\u5716\uFF09", await media2(article) && safe(await article.evaluate((e) => e.outerHTML))), pick)
       for (let u of ["/", "/articles"]) {
@@ -3276,7 +3308,7 @@ var seoFields = {
   seoDescription: z5.string().trim().max(320).optional(),
   isTest: z5.boolean().optional()
 }, access48 = {
-  format57: z5.enum(["long", "short"]).optional(),
+  format57: z5.enum(["long", "short", "solo"]).optional(),
   headline57: z5.string().max(200).optional(),
   body57: z5.string().optional(),
   direction57: z5.string().max(200).optional(),
