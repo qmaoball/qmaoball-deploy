@@ -1906,7 +1906,8 @@ __export(articles_exports, {
   gameState: () => gameState,
   homeShell: () => homeShell,
   matchLead: () => matchLead,
-  registerArticles: () => registerArticles
+  registerArticles: () => registerArticles,
+  siblingSections61: () => siblingSections61
 });
 import React2 from "react";
 import { createHash as createHash2 } from "node:crypto";
@@ -2012,6 +2013,19 @@ function teamIndex(all) {
     map.has(n) || map.set(n, []), map.get(n).push(p);
   return Array.from(map).filter(([, posts]) => posts.length >= 2);
 }
+function neighbors61(p, all, key2) {
+  let pairs = p ? pairsFor(p, all).slice(0, 1) : [], candidates = all.filter((t2) => t2 !== p && !pairs.includes(t2)), group = all.filter((t2) => t2.category === key2), idx = p ? group.indexOf(p) : -1, adjacent = p ? [group[idx + 1], group[idx - 1]] : [], chosen = p && "related" in p ? candidates.find((t2) => !adjacent.includes(t2) && t2.path === "/articles/" + p.related) : void 0, pool2 = candidates.filter((t2) => !adjacent.includes(t2) && t2 !== chosen), related = p ? pool2.filter((t2) => teamsOf(p).some((n) => teamsOf(t2).includes(n))).slice(0, 2) : [], same = pool2.filter((t2) => t2.category === key2 && !related.includes(t2)).slice(0, Math.max(0, 4 - related.length - +!!chosen - pairs.length));
+  return { pairs, adjacent, chosen, same, related };
+}
+async function siblingSections61(path4) {
+  let all = build(await articlesData(path4)), p = all.find((t2) => t2.path === path4);
+  if (!p) throw Error("Missing public article");
+  let { chosen, same, related } = neighbors61(p, all, p.category), section2 = (title, posts) => posts.length && posts.every((t2) => t2.path !== path4) ? renderToStaticMarkup(/* @__PURE__ */ jsxs7(Fragment4, { children: [
+    /* @__PURE__ */ jsx7("h2", { children: title }),
+    /* @__PURE__ */ jsx7(List, { posts })
+  ] })) : "";
+  return [section2("\u7DE8\u8F2F\u9078\u8B80", chosen ? [chosen] : []), section2("\u540C\u5206\u985E\u6587\u7AE0", same), section2("\u540C\u7403\u968A\u5206\u6790", related)].filter(Boolean);
+}
 function page2(path4, all, p, key2, offset, filter, team = "") {
   let label = team ? team + "\uFF5C\u8CFD\u4E8B\u5206\u6790" : sections[key2] || "\u8CFD\u4E8B\u5206\u6790\u8207\u77E5\u8B58\u5C08\u6B04", custom = !!(filter.q || filter.old || filter.kind !== "all"), items = all.filter((t2) => (!team || teamsOf(t2).includes(team)) && (!key2 || key2 === t2.category) && matches(t2, filter));
   filter.old && items.reverse();
@@ -2023,7 +2037,7 @@ function page2(path4, all, p, key2, offset, filter, team = "") {
     ...team ? [[label, teamPath(team)]] : [],
     ...key2 ? [[label, "/articles/" + key2]] : [],
     ...p ? [[p.title, path4]] : []
-  ], pairs = p ? pairsFor(p, all).slice(0, 1) : [], candidates = all.filter((t2) => t2 !== p && !pairs.includes(t2)), group = all.filter((t2) => t2.category === key2), idx = p ? group.indexOf(p) : -1, adjacent = p ? [group[idx + 1], group[idx - 1]] : [], chosen = p && "related" in p ? candidates.find((t2) => !adjacent.includes(t2) && t2.path === "/articles/" + p.related) : void 0, pool2 = candidates.filter((t2) => !adjacent.includes(t2) && t2 !== chosen), related = p ? pool2.filter((t2) => teamsOf(p).some((n) => teamsOf(t2).includes(n))).slice(0, 2) : [], same = pool2.filter((t2) => t2.category === key2 && !related.includes(t2)).slice(0, Math.max(0, 4 - related.length - +!!chosen - pairs.length)), raw = p && "text" in p ? p.text : p?.body || "", body = p && "format57" in p && p.format57 ? p.body : p && "edition48" in p && p.edition48 ? displayBody(raw, p) : p?.category === "review" ? prose(raw) : raw, heads = body.trim().split(/\r?\n/).map((s, i) => ({ s: s.trim(), i })).filter((x) => /^##\s+/.test(x.s)), cover = p && "cover" in p ? p.cover : "", social = cover ? base + (cover === "court" ? "/court.webp" : "/avatar-576.webp?v=35490c11f19e") : image, teamLinks = teamIndex(all).filter(([n, posts]) => p ? teamsOf(p).includes(n) : !team && (!key2 || posts.some((t2) => t2.category === key2))), link = encodeURIComponent(url), facets = new URLSearchParams(params);
+  ], { pairs, adjacent, chosen, same, related } = neighbors61(p, all, key2), raw = p && "text" in p ? p.text : p?.body || "", body = p && "format57" in p && p.format57 ? p.body : p && "edition48" in p && p.edition48 ? displayBody(raw, p) : p?.category === "review" ? prose(raw) : raw, heads = body.trim().split(/\r?\n/).map((s, i) => ({ s: s.trim(), i })).filter((x) => /^##\s+/.test(x.s)), cover = p && "cover" in p ? p.cover : "", social = cover ? base + (cover === "court" ? "/court.webp" : "/avatar-576.webp?v=35490c11f19e") : image, teamLinks = teamIndex(all).filter(([n, posts]) => p ? teamsOf(p).includes(n) : !team && (!key2 || posts.some((t2) => t2.category === key2))), link = encodeURIComponent(url), facets = new URLSearchParams(params);
   facets.delete("kind");
   let facet = facets.toString() ? "?" + facets : "", archive = team ? teamPath(team) : "/articles" + (key2 ? "/" + key2 : "");
   return "<!doctype html>" + renderToStaticMarkup(
@@ -3006,6 +3020,7 @@ import { existsSync } from "node:fs";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 
 // server/audit59.ts
+init_articles2();
 init_solo60();
 init_db();
 import { createHash as createHash3 } from "node:crypto";
@@ -3043,6 +3058,21 @@ function leak59(value, market, dir) {
   let n = token.replace(/^[+-]/, "").replace(".", "\\.");
   return !!(dir && norm(dir).includes(token) && s.includes(norm(dir))) || new RegExp("(?:[+-]|\u53D7\u8B93|\u8B93\u5206?|\u5927\u5C0F\u5206|\u5927\u5206|\u5C0F\u5206|\u76E4\u53E3[:\u70BA]?|\u63A8\u85A6[:\u70BA]?)" + n + "(?![.0-9])").test(s);
 }
+function safe61(s, closed, market, dir, solo) {
+  if (!closed) return !0;
+  let content = s.replace(/\/articles\/[pg]-\d+/g, "").replace(/\d{4}-\d\d-\d\dT[\d:.]+[+-]\d\d:\d\d/g, "").replace(/<[^>]*>/g, (t2) => Array.from(t2.matchAll(/(?:alt|title|content|aria-label|data-direction|data-market)="([^"]*)"/g), (m) => m[1]).join("\u3002") + "\u3002");
+  return !leak59(s.replace(/\\u([\da-f]{4})/gi, (_, n) => String.fromCharCode(parseInt(n, 16))).replace(/\d{4}-\d\d-\d\dT[\d:.]+[+-]\d\d:\d\d/g, "").replace(/<[^>]*>/g, (t2) => t2.replace(/(?:class|style|id|src|href|width|height|viewBox|d)="[^"]*"/g, "")), market, dir) && !leak59(content, market, dir) && (!solo || !privateTerms60(content));
+}
+async function inspect61(raw, closed, safe, sections2) {
+  if (closed && /(?:["']|&quot;)(?:market48|odds48|audit48|history57|preview48|risk48|direction57|pickDirection)(?:["']|&quot;)\s*:/.test(raw)) return !1;
+  if (safe(raw)) return !0;
+  let boundary = '</article><nav class="ed-back"', start = raw.indexOf(boundary);
+  if (start < 0 || start !== raw.lastIndexOf(boundary)) return !1;
+  let tail = raw.slice(start);
+  for (let section2 of await sections2())
+    section2 && tail.includes(section2) && raw.indexOf(section2) === raw.lastIndexOf(section2) && (tail = tail.replace(section2, "\u3002"));
+  return safe(raw.slice(0, start) + tail);
+}
 async function run(row2, path4, r) {
   let browser, where = "\u555F\u52D5\u700F\u89BD\u5668", failed = !1, timeout = !1, timer = setTimeout(() => {
     timeout = !0, browser?.close().catch(() => {
@@ -3064,11 +3094,7 @@ async function run(row2, path4, r) {
     }), await p.addInitScript(() => {
       window.__clean59 = !document.cookie && !localStorage.length && !sessionStorage.length;
     });
-    let pick = "pickDirection" in row2 ? row2 : null, done = !!pick && pick.result !== "pending" && (!pick.edition48 || pick.phase48 === "final" && pick.final48 && +new Date(pick.final48) <= Date.now() && pick.score48?.trim()), closed = !!pick?.edition48 && (!done || pick.edition48 === "member"), dir = pick?.pickDirection || "", market = pick?.market48 || "", expected = closed ? pick?.edition48 === "daily" && (pick.format57 === "short" || pick.format57 === "solo") && pick.direction57 || "" : dir, safe = (s) => {
-      if (!closed) return !0;
-      let content = s.replace(/\/articles\/[pg]-\d+/g, "").replace(/\d{4}-\d\d-\d\dT[\d:.]+[+-]\d\d:\d\d/g, "").replace(/<[^>]*>/g, (t2) => Array.from(t2.matchAll(/(?:alt|title|content|aria-label|data-direction|data-market)="([^"]*)"/g), (m) => m[1]).join("\u3002") + "\u3002");
-      return !leak59(s.replace(/\\u([\da-f]{4})/gi, (_, n) => String.fromCharCode(parseInt(n, 16))).replace(/\d{4}-\d\d-\d\dT[\d:.]+[+-]\d\d:\d\d/g, "").replace(/<[^>]*>/g, (t2) => t2.replace(/(?:class|style|id|src|href|width|height|viewBox|d)="[^"]*"/g, "")), market, dir) && !leak59(content, market, dir) && (pick?.format57 !== "solo" || !privateTerms60(content));
-    }, css = linux ? fonts() : "", open = async (url) => {
+    let pick = "pickDirection" in row2 ? row2 : null, done = !!pick && pick.result !== "pending" && (!pick.edition48 || pick.phase48 === "final" && pick.final48 && +new Date(pick.final48) <= Date.now() && pick.score48?.trim()), closed = !!pick?.edition48 && (!done || pick.edition48 === "member"), dir = pick?.pickDirection || "", market = pick?.market48 || "", expected = closed ? pick?.edition48 === "daily" && (pick.format57 === "short" || pick.format57 === "solo") && pick.direction57 || "" : dir, safe = (s) => safe61(s, closed, market, dir, pick?.format57 === "solo"), css = linux ? fonts() : "", open = async (url) => {
       where = url + " \u8F09\u5165";
       let res = await p.goto(origin + url, { waitUntil: "load", timeout: 18e3 });
       if (timeout || !res?.ok() || p.url() !== origin + url || !await p.evaluate(() => window.__clean59 && document.readyState === "complete")) throw Error();
@@ -3110,7 +3136,7 @@ async function run(row2, path4, r) {
     await article.waitFor(), await shot(article.locator("h1"));
     let title = await article.locator("h1").innerText();
     if (!title || !await article.locator("p").count()) throw Error();
-    check("\u6587\u7AE0\u6A19\u984C\u8207\u6B63\u6587", safe(title) && safe(await article.textContent())), check("\u6587\u7AE0\u539F\u59CB HTML \u8207\u96B1\u85CF\u6B04\u4F4D", safe(raw) && (!closed || !/(?:["']|&quot;)(?:market48|odds48|audit48|history57|preview48|risk48|direction57|pickDirection)(?:["']|&quot;)\s*:/.test(raw)));
+    check("\u6587\u7AE0\u6A19\u984C\u8207\u6B63\u6587", safe(title) && safe(await article.textContent())), check("\u6587\u7AE0\u539F\u59CB HTML \u8207\u96B1\u85CF\u6B04\u4F4D", await inspect61(raw, closed, safe, () => siblingSections61(path4)));
     let meta = await p.locator('meta[name="description"],meta[property="og:description"],meta[property="og:title"]').evaluateAll((els) => els.map((x) => x.content));
     if (!meta.length) throw Error();
     check("\u5206\u4EAB\u6458\u8981\u8207\u6A19\u984C", meta.every(safe));
