@@ -47,8 +47,8 @@ function validate57(row2) {
     return;
   }
   let shown = normalize48(headline57 + `
-` + body57);
-  ([row2.market48, row2.odds48, row2.pickDirection].some((v) => v && normalize48(v) && shown.includes(normalize48(v))) || /(?:(?<!\d)[+−-]\d+(?:\.\d+)?|(?:讓分?|大分|小分)\d+\.\d+|賠率[:：]?\d)/.test(shown)) && reject48("\u516C\u958B\u6587\u7AE0\u4E0D\u53EF\u542B\u7CBE\u78BA\u63A8\u85A6\u6216\u8CE0\u7387"), row2.edition48 === "member" && row2.analysis && normalize48(row2.analysis) === normalize48(body57) && reject48("\u6703\u54E1\u539F\u7A3F\u4E0D\u53EF\u4F5C\u70BA\u516C\u958B\u6587\u7AE0");
+` + body57), internal = normalize48(row2.pickDirection || ""), label = normalize48(direction57 || ""), plain = format57 === "short" && !!internal && !/[+−\d-]/.test(internal) && (internal === label || label === internal + "\u53D7\u8B93" || label === internal + "\u8B93\u5206" || [homeTeam, awayTeam].some((t2) => label.startsWith(normalize48(t2)) && normalize48(t2).endsWith(internal))), line = normalize48(row2.market48 || "").replace(/^[+−-]/, ""), numeric = format57 === "short" && /^\d+(?:\.\d+)?$/.test(line), standalone = numeric && [headline57, body57].some((field) => field.split(/[\n。！]/).some((part) => normalize48(part).replace(/[球分]$/, "") === line)), exactDecimal = numeric && line.includes(".") && new RegExp("(?<![0-9.])" + line.replace(".", "\\.") + "(?![0-9.])").test(shown);
+  (standalone || exactDecimal || [numeric && !/^[+−-]/.test(normalize48(row2.market48)) ? null : row2.market48, row2.odds48, plain ? null : row2.pickDirection].some((v) => v && normalize48(v) && shown.includes(normalize48(v))) || format57 === "short" && /(?:受讓|讓分?|大分|小分|盤口|賠率|水位)[:為是]?[+−-]?\d/.test(shown) || /(?:(?<!\d)[+−-]\d+(?:\.\d+)?|(?:讓分?|大分|小分)\d+\.\d+|賠率[:：]?\d)/.test(shown)) && reject48("\u516C\u958B\u6587\u7AE0\u4E0D\u53EF\u542B\u7CBE\u78BA\u63A8\u85A6\u6216\u8CE0\u7387"), row2.edition48 === "member" && row2.analysis && normalize48(row2.analysis) === normalize48(body57) && reject48("\u6703\u54E1\u539F\u7A3F\u4E0D\u53EF\u4F5C\u70BA\u516C\u958B\u6587\u7AE0");
 }
 function check48(row2) {
   let { analysis, preview48, gameDate, gameTime, homeTeam, awayTeam } = row2;
@@ -1249,7 +1249,7 @@ function Front({ items, track, stories = [], reviews = [], children }) {
           ] }),
           /* @__PURE__ */ jsxs2("div", { className: "fixtures06", children: [
             !items.length && /* @__PURE__ */ jsx2("p", { children: "\u76EE\u524D\u5C1A\u7121\u516C\u958B\u5206\u6790\u3002" }),
-            items.slice(0, 2).map((v) => /* @__PURE__ */ jsxs2("a", { href: v.path, children: [
+            items.map((v) => /* @__PURE__ */ jsxs2("a", { href: v.path, children: [
               /* @__PURE__ */ jsxs2("div", { className: "matchMeta", children: [
                 /* @__PURE__ */ jsx2("strong", { children: v.league }),
                 /* @__PURE__ */ jsxs2("time", { dateTime: v.gameDay, children: [
@@ -2388,7 +2388,7 @@ async function homeShell(shell, load2 = articlesData) {
     if (!p || !("gameTime" in p)) return { ...v, state: "\u5F85\u7D50\u7B97", clock: "", rank: 1 / 0 };
     let state = p.edition48 ? status48(p) : gameState(p.result, p.gameDate, p.gameTime, nowISO), clock = p.gameTime?.match(/^([01]?\d|2[0-3]):([0-5]\d)$/)?.[0].padStart(5, "0") ?? "", rank = state === "\u672A\u958B\u8CFD" ? Date.parse(p.gameDate + "T" + (clock || "23:59") + ":00+08:00") : 1 / 0;
     return { ...v, locked: !!p.edition48 && !p.note, lead: p.edition48 ? v.lead : publicLead(p.body, p.title, p.league, p.awayTeam, p.homeTeam) || matchLead(p.body, p.awayTeam, p.homeTeam), state, clock, rank };
-  }).sort((a, b) => a.rank === b.rank ? 0 : a.rank - b.rank).slice(0, 3).map(({ rank, ...v }) => v), nowISO, stories, reviews }, html = renderToStaticMarkup(/* @__PURE__ */ jsxs7(Fragment4, { children: [
+  }).sort((a, b) => a.rank === b.rank ? 0 : a.rank - b.rank).filter((v, i) => i < 2 || v.state === "\u672A\u958B\u8CFD").map(({ rank, ...v }) => v), nowISO, stories, reviews }, html = renderToStaticMarkup(/* @__PURE__ */ jsxs7(Fragment4, { children: [
     /* @__PURE__ */ jsx7(Front, { ...data }),
     /* @__PURE__ */ jsx7("div", { "data-qm-reader": "", className: "qm-wrap", children: /* @__PURE__ */ jsx7(Method, {}) })
   ] })), seed = JSON.stringify(data).replace(/</g, "\\u003c"), faq = renderToStaticMarkup(schema2({ "@type": "FAQPage", mainEntity: copy.questions.map(([name, text2]) => ({ "@type": "Question", name, acceptedAnswer: { "@type": "Answer", text: text2 } })) }));
