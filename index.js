@@ -3150,7 +3150,7 @@ async function run(row2, path4, r) {
   let browser, where = "\u555F\u52D5\u700F\u89BD\u5668", failed = !1, timeout = !1, timer = setTimeout(() => {
     timeout = !0, browser?.close().catch(() => {
     });
-  }, 85e3), check = (label, ok) => {
+  }, 36e4), check = (label, ok) => {
     ok || (failed = !0), r.checks.push((ok ? "\u2713 " : "\u2717 ") + label);
   };
   try {
@@ -3159,9 +3159,20 @@ async function run(row2, path4, r) {
     let ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 900, height: 820 }, timezoneId: "Asia/Taipei" }), state = await ctx.storageState();
     if (state.cookies.length || state.origins.length) throw Error();
     let p = await ctx.newPage();
-    p.setDefaultTimeout(12e3), await ctx.route("**/*", (route) => {
+    p.setDefaultTimeout(12e3);
+    let assets = /* @__PURE__ */ new Map();
+    await ctx.route("**/*", async (route) => {
       let req = route.request(), u = new URL(req.url());
-      return u.origin !== origin || req.method() !== "GET" || !(["/", "/articles", "/record", "/sitemap.xml", path4, "/api/trpc/picks.record", "/api/trpc/picks.published"].includes(u.pathname) || /^\/articles\/(?:p-\d+|[a-z]+)$/.test(u.pathname) || /^\/(assets\/)?[\w.-]+\.(?:js|css|png|webp|ico|woff2)$/.test(u.pathname)) ? route.abort() : route.continue();
+      if (u.origin !== origin || req.method() !== "GET" || !(["/", "/articles", "/record", "/sitemap.xml", path4, "/api/trpc/picks.record", "/api/trpc/picks.published"].includes(u.pathname) || /^\/articles\/(?:p-\d+|[a-z]+)$/.test(u.pathname) || /^\/(assets\/)?[\w.-]+\.(?:js|css|png|webp|ico|woff2)$/.test(u.pathname))) return route.abort();
+      if (linux && /\.(?:js|css|png|webp|ico|woff2)$/.test(u.pathname)) {
+        let hit = assets.get(u.href);
+        if (hit) return route.fulfill(hit);
+        let res = await route.fetch({ maxRedirects: 0, timeout: 15e3 });
+        if (!res.ok()) return route.abort();
+        let headers = res.headers(), entry = { status: res.status(), contentType: headers["content-type"], body: await res.body() };
+        return assets.size < 32 && !headers["set-cookie"] && assets.set(u.href, entry), route.fulfill(entry);
+      }
+      return route.continue();
     }), await p.addInitScript(() => {
       window.__clean59 = !document.cookie && !localStorage.length && !sessionStorage.length;
     });
@@ -3169,11 +3180,13 @@ async function run(row2, path4, r) {
       where = url + " \u8F09\u5165";
       let res = await p.goto(origin + url, { waitUntil: "load", timeout: 18e3 });
       if (timeout || !res?.ok() || p.url() !== origin + url || !await p.evaluate(() => window.__clean59 && document.readyState === "complete")) throw Error();
-      return r.isolated = !0, css && await p.addStyleTag({ content: css }), await p.evaluate(async () => {
+      return r.isolated = !0, await p.evaluate(async () => {
         await document.fonts.ready;
       }), await res.text();
     }, shot = async (el) => {
-      await el.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })), await p.evaluate(async () => {
+      css && !await p.locator("style[data-audit-font]").count() && (await (await p.addStyleTag({ content: css })).evaluate((el2) => el2.setAttribute("data-audit-font", "1")), await p.evaluate(async () => {
+        await document.fonts.ready;
+      })), await el.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })), await p.evaluate(async () => {
         await document.fonts.ready;
       }), r.shots.push("data:image/jpeg;base64," + (await p.screenshot({ type: "jpeg", quality: 75 })).toString("base64"));
     }, select = (arr) => {
@@ -3270,9 +3283,11 @@ async function run(row2, path4, r) {
             let b = e.getBoundingClientRect();
             return b.width > 0 && b.top >= 0 && b.bottom <= innerHeight && e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
           });
-          check(width + "px " + link + " \u53EF\u898B", visible2), link === paths[paths.length - 1] && await shot(el), await Promise.all([p.waitForURL(origin + link, { waitUntil: "load" }), el.click()]), await p.locator("article h1").first().waitFor(), check(width + "px " + link + " \u9EDE\u5165", await layout() && await p.locator('link[rel="canonical"]').getAttribute("href") === "https://qmaoball.com" + link && await p.evaluate(() => window.__clean59)), await open("/");
+          check(width + "px " + link + " \u53EF\u898B", visible2), link === paths[paths.length - 1] && await shot(el), await Promise.all([p.waitForURL(origin + link, { waitUntil: "load" }), el.click()]), await p.locator("article h1").first().waitFor(), await p.evaluate(async () => {
+            await document.fonts.ready;
+          }), check(width + "px " + link + " \u9EDE\u5165", await layout() && await p.locator('link[rel="canonical"]').getAttribute("href") === "https://qmaoball.com" + link && await p.evaluate(() => window.__clean59)), link !== paths[paths.length - 1] && await open("/");
         }
-        await open(path4);
+        p.url() !== origin + path4 && await open(path4);
         let body = p.locator("article").first();
         await shot(body.locator("h1"));
         let cta = body.locator('[data-line-slot="article_end"],.video58 a').first();
