@@ -287,6 +287,13 @@ article .video58 .join31 {box-sizing:border-box;min-height:48px;max-width:100%;w
  .home69 .cases69 li:last-child{grid-column:auto}
 }
 
+article .hint71{display:flex;align-items:center;flex-wrap:wrap;gap:0 18px;margin:0 0 20px;color:#cad5d7;font-size:15px;line-height:1.6}
+article .hint71 a{display:inline-flex;align-items:center;min-height:44px;color:#ffb47c;font-size:inherit;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:767px){
+ article .hint71{flex-direction:column;align-items:flex-start;font-size:clamp(12px,3.85vw,15px)}
+ .home69 .hero06 .clubActions a[href="#recent"]{white-space:nowrap}
+}
+
 
 
 

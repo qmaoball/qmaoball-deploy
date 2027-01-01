@@ -1234,7 +1234,7 @@ function LineMark() {
 function Line({ track, home = !1, event = "hero_line_click" }) {
   return /* @__PURE__ */ jsxs2("a", { "data-qm-contact": "", "data-line-slot": "footer", className: "qm-line", href: RECORD_LINE_URL, target: "_blank", rel: "noopener noreferrer", onClick: () => track?.(event), children: [
     /* @__PURE__ */ jsx2(LineMark, {}),
-    home ? testLabel : "\u52A0\u53D4 LINE\uFF0C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8"
+    home ? "\u52A0\u53D4 LINE" : "\u52A0\u53D4 LINE\uFF0C\u67E5\u770B\u4ECA\u65E5\u516C\u63A8"
   ] });
 }
 function Mast({ track }) {
@@ -1316,7 +1316,7 @@ function Front({ items, track, stories = [], reviews = [], children }) {
             /* @__PURE__ */ jsxs2("div", { className: "clubActions", children: [
               /* @__PURE__ */ jsx2(Join, { slot: "home_hero", children: testLabel }),
               /* @__PURE__ */ jsx2("small", { children: "\u6703\u6253\u958B LINE\u3002\u52A0\u597D\u53CB\u5F8C\u50B3\u4E00\u500B\u5B57\u300C\u6E2C\u300D\u3002\u514D\u8CBB\uFF0C\u4E0D\u7528\u5148\u5165\u7FA4\u3002" }),
-              /* @__PURE__ */ jsx2("a", { href: "#recent", onClick: () => track?.("hero_public_analysis_click"), children: "\u770B\u770B\u53D4\u600E\u9EBC\u5206\u6790" })
+              /* @__PURE__ */ jsx2("a", { href: "#recent", onClick: () => track?.("hero_public_analysis_click"), children: "\u770B\u4ECA\u5929\u5F71\u7247\u8B1B\u7684\u6BD4\u8CFD \u2193" })
             ] })
           ] })
         ] }),
@@ -1350,7 +1350,7 @@ function Front({ items, track, stories = [], reviews = [], children }) {
           ] }),
           /* @__PURE__ */ jsxs2("div", { className: "inviteRow", style: { marginTop: "1rem", flexWrap: "wrap" }, children: [
             /* @__PURE__ */ jsx2(Join, { slot: "home_latest", children: testLabel }),
-            /* @__PURE__ */ jsx2("small", { children: "\u5148\u8A8D\u8B58\u53D4\uFF0C\u5B8C\u6574\u6703\u54E1\u670D\u52D9\u8207\u5165\u7FA4\u8CC7\u683C\u53E6\u884C\u8AAA\u660E\u3002" })
+            /* @__PURE__ */ jsx2("small", { children: "\u770B\u5B8C\u5206\u6790\uFF0C\u9806\u4FBF\u6E2C\u4E00\u4E0B\u4F60\u662F\u54EA\u4E00\u7A2E\u3002\u52A0\u597D\u53CB\u5F8C\u50B3\u4E00\u500B\u5B57\u300C\u6E2C\u300D\u3002" })
           ] })
         ] })
       ] }),
@@ -1437,7 +1437,7 @@ function Front({ items, track, stories = [], reviews = [], children }) {
             ] })
           ] }, title)) }),
           /* @__PURE__ */ jsxs2("div", { className: "inviteRow", children: [
-            /* @__PURE__ */ jsx2(Join, { slot: "home_community", children: testLabel }),
+            /* @__PURE__ */ jsx2(Join, { slot: "home_community", children: "\u52A0\u53D4 LINE" }),
             /* @__PURE__ */ jsx2("small", { children: "\u7FA4\u7D44\u50C5\u958B\u653E\u7B26\u5408\u8CC7\u683C\u7684\u5E73\u53F0\u6295\u6CE8\u6703\u54E1\uFF0C\u52A0\u5165\u597D\u53CB\u4E0D\u4EE3\u8868\u53D6\u5F97\u5165\u7FA4\u8CC7\u683C\u3002" })
           ] })
         ] })
@@ -1450,6 +1450,12 @@ function Portrait() {
 }
 function Join({ slot, children }) {
   return /* @__PURE__ */ jsx2("a", { className: "join31", style: slot === "home_latest" ? { display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 14px", minHeight: 48, fontSize: 16, fontWeight: 750, borderRadius: 5, background: "#06c755", color: "#041e12", textDecoration: "none", textAlign: "center", boxSizing: "border-box" } : void 0, "data-line-slot": slot, href: RECORD_LINE_URL, target: "_blank", rel: "noopener noreferrer", children });
+}
+function PregameHint() {
+  return /* @__PURE__ */ jsxs2("div", { className: "hint71", children: [
+    /* @__PURE__ */ jsx2("span", { children: "\u4F60\u4E0B\u6CE8\u90FD\u8F38\u5728\u54EA\uFF1F\u53D4\u628A\u8F38\u9322\u7684\u4EBA\u5206\u6210 5 \u7A2E\u3002" }),
+    /* @__PURE__ */ jsx2("a", { href: RECORD_LINE_URL, "data-line-slot": "article_end", target: "_blank", rel: "noopener noreferrer", children: "\u52A0\u53D4 LINE \u50B3\u300C\u6E2C\u300D\uFF0C3 \u984C\u5C31\u77E5\u9053 \u2192" })
+  ] });
 }
 function VideoInvite({ format }) {
   let copy2 = videoInvites[format];
@@ -2274,6 +2280,7 @@ function page2(path4, all, p, key2, offset, filter, team = "") {
                 /* @__PURE__ */ jsx7(ReadingBody, { body, page: p.path.startsWith("/articles/g-") ? url : void 0, images: "images" in p ? p.images : [] })
               ] }),
               "format57" in p && (p.format57 === "long" || p.format57 === "short") ? /* @__PURE__ */ jsx7(VideoInvite, { format: p.format57 }) : /* @__PURE__ */ jsx7(ArticleInvite, { pregame: "edition48" in p && !!p.edition48 && status48(p) === "\u672A\u958B\u8CFD", kind: p.category === "review" ? "review" : p.path.startsWith("/articles/g-") ? "knowledge" : "game" }),
+              "gameDate" in p && p.path.startsWith("/articles/p-") && p.category !== "review" && p.result === "pending" && status48(p) === "\u672A\u958B\u8CFD" && /* @__PURE__ */ jsx7(PregameHint, {}),
               pairs.map((t2) => /* @__PURE__ */ jsxs7("a", { className: "ed-pair", href: t2.path, children: [
                 /* @__PURE__ */ jsxs7("b", { children: [
                   kindOf(t2) === "games" ? "\u56DE\u770B\u8CFD\u524D\u5206\u6790" : "\u63A5\u8457\u770B\u8CFD\u5F8C\u6AA2\u8A0E",
@@ -3274,7 +3281,7 @@ async function run(row2, path4, r) {
     if (!json.length) throw Error();
     if (check("\u6587\u7AE0\u7D50\u69CB\u5316\u8CC7\u6599", json.every((s) => safe(JSON.stringify(JSON.parse(s))))), pick?.format57)
       if (done && !closed && check("\u5DF2\u6838\u5BE6\u7D42\u5834\u6BD4\u5206\u8207\u539F\u59CB\u7DDA", (await article.innerText()).includes(pick.score48) && (!market || (await article.innerText()).includes(market))), check("\u516C\u958B\u5B9A\u7A3F\u9010\u6BB5\u4E00\u81F4", title === pick.headline57 && JSON.stringify(await article.locator(".prose51 p").allTextContents()) === JSON.stringify(pick.body57?.split(/\r?\n/).filter((x) => x.trim()))), pick.format57 === "solo") {
-        let card = article.locator('[data-line-slot="article_end"]');
+        let card = article.locator('.invite31 [data-line-slot="article_end"]');
         check("\u7368\u7ACB\u8CFD\u4E8B\u516C\u958B\u65B9\u5411", await article.locator("aside strong").first().textContent() === recordDir), check("\u6B63\u6587\u5916 LINE \u5165\u53E3", await card.count() === 1 && await card.getAttribute("href") === "https://line.me/ti/p/GAcasRER3a"), await card.count() === 1 && await shot(card);
       } else {
         let card = article.locator(".video58");

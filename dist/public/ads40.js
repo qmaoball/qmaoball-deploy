@@ -52,7 +52,7 @@
   if(/^\/articles\/[gp]-\d+$/.test(location.pathname))return 'article_end'
   return 'footer'
  }
- const eligible=['/','/record'].includes(location.pathname)&&!blocked
+ const eligible=!blocked&&(['/','/record'].includes(location.pathname)||(/^\/articles\/p-\d+$/.test(location.pathname)&&!!document.querySelector('article .invite31 + .hint71')))
  const ads='qm-meta38'
  const controls=document.createElement('div')
  controls.innerHTML='<p>廣告成效另行選擇。允許後，Meta 像素會使用 Cookie，接收本頁瀏覽與 LINE 聯絡點擊，用於廣告歸因及再行銷。拒絕不影響閱讀，可隨時撤回。</p><button>允許廣告衡量</button> <button>拒絕廣告衡量</button> <span role="status"></span>'
