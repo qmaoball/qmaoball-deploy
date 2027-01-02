@@ -293,6 +293,24 @@ article .hint71 a{display:inline-flex;align-items:center;min-height:44px;color:#
  article .hint71{flex-direction:column;align-items:flex-start;font-size:clamp(12px,3.85vw,15px)}
  .home69 .hero06 .clubActions a[href="#recent"]{white-space:nowrap}
 }
+.home69 #test{scroll-margin-top:76px;max-width:640px;margin:0 auto;padding:24px 0}
+.home69 .quiz73{padding:clamp(16px,3vw,28px);background:#101c21;border:1px solid #36444a;border-top:3px solid #ff933f;border-radius:10px;color:#fff8ef}
+.quiz73 .quizTop{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.home69 .quizTop h2{margin:0;font-size:clamp(17px,4vw,22px);line-height:1.45}
+.quizTop span{color:#ffae71;font:700 15px monospace;white-space:nowrap}
+.home69 .quiz73 h3{font-size:clamp(20px,4vw,26px);line-height:1.4;margin:20px 0 16px}
+.quiz73 h3:focus{outline:none}
+.quizChoices{display:grid;gap:10px}
+.quiz73 button{font:inherit;cursor:pointer;min-height:48px;background:none;color:inherit;border:0}
+.home69 .quizChoices button{display:flex;align-items:center;gap:12px;text-align:left;background:#1a2a31;border:1px solid #42545c;border-radius:6px;padding:10px 14px;font-size:16px;line-height:1.5}
+.quizChoices b,.home69 .quizResult h3{color:#ffac68}
+.home69 .quizChoices button:is(:hover,:focus-visible){border-color:#ffac68}
+.home69 .quizResult p{font-size:17px;line-height:1.7;margin:14px 0}
+.home69 .quizResult .join31,.home69 #recent a[href="#test"]{display:flex;align-items:center;justify-content:center;padding:10px 14px;min-height:48px;font-size:16px;font-weight:750;border-radius:5px;background:#06c755;color:#041e12;text-decoration:none;text-align:center;box-sizing:border-box}
+.quizResult small{display:block;color:#d0dadd;font-size:14px;line-height:1.6;margin-top:10px}
+.quizResult button,.home69 #test noscript a{color:#ffc193;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:767px){.home69 #test{margin-inline:4.6vw}}
+@media(min-width:768px){.quizChoices:has(button:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 
 

@@ -90,6 +90,10 @@
  for(const t of ['click','auxclick'])document.addEventListener(t,e=>{
   if(active&&allowed()&&e.isTrusted&&e.button===(t==='click'?0:1)&&slot(e.target.closest?.('a')))try{window.fbq('track','Lead')}catch{}
  },true)
+ if(location.pathname==='/')document.addEventListener('qm:quiz-complete',e=>{
+  if(active&&allowed()&&['追星','回本','跟單','貪串','手癢'].includes(e.detail))
+   try{window.fbq('trackCustom','QuizComplete',{type:e.detail})}catch{}
+ })
  window.addEventListener('storage',updateAds)
  window.addEventListener('pageshow',updateAds)
  updateAds()

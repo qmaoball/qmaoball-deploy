@@ -150,6 +150,7 @@
   if(!head||!current()){bar?.remove();bar=null;document.documentElement.classList.remove('hasDock31');return}
   if(document.hidden||document.prerendering)return
   if(path!==location.pathname){
+   bar?.remove();bar=null
    const entry=source()
    originClass=entry==='internal'?(originClass||'internal'):entry
    seen.clear();visibleSince.clear();elapsed=sent=depth=0;engaged=false;lastTick=activity=performance.now()
@@ -158,8 +159,9 @@
   else if(allowed()&&last!==path)emit('view','internal',true)
 
   if(!bar){
-   bar=document.createElement('a');bar.className='dock31';bar.dataset.lineSlot='mobile_sticky'
-   bar.target='_blank';bar.rel='noopener noreferrer';bar.href=head.href;bar.hidden=true
+   bar=document.createElement('a');bar.className='dock31';bar.hidden=true
+   if(path==='/')bar.href='#test'
+   else{bar.dataset.lineSlot='mobile_sticky';bar.target='_blank';bar.rel='noopener noreferrer';bar.href=head.href}
    bar.textContent=location.pathname==='/'?'測我是哪一種':'加叔 LINE｜查看今日公推';document.body.append(bar)
   }
   document.documentElement.classList.toggle('hasDock31',mobile.matches)
@@ -169,7 +171,7 @@
   const reading=document.querySelector('.prose51')?.closest('article')
   const protectedArea=reading?.getBoundingClientRect()
   bar.hidden=!mobile.matches||(protectedArea&&protectedArea.top<innerHeight+16&&protectedArea.bottom>0)||
-    [...document.querySelectorAll('.invite31,.share')].some(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight+16&&r.bottom>0})||!!document.querySelector('.mast17 details[open],dialog[open]')||
+    [...document.querySelectorAll('.invite31,.share,#test,#hero a[href="#test"],.types69 a[href="#test"],#recent a[href="#test"]')].some(el=>{const r=el.getBoundingClientRect();return r.top<innerHeight+16&&r.bottom>0})||!!document.querySelector('.mast17 details[open],dialog[open]')||
     active.matches('input,select,textarea,[contenteditable=true]')||
     (active!==bar&&active.matches(':focus-visible')&&active.getBoundingClientRect().bottom>innerHeight-90)||
     inline.some(a=>{if(a===head||a===bar)return false;const r=a.getBoundingClientRect();return r.height&&r.bottom>0&&r.top<innerHeight})
