@@ -256,7 +256,7 @@ article .video58 .join31 {box-sizing:border-box;min-height:48px;max-width:100%;w
 .home69 .hero06>div{width:100%;max-width:580px}
 .brand17.home69 .hero06 .clubActions{display:grid;grid-template-columns:1fr;gap:8px}
 .brand17.home69 .hero06 .clubActions .join31,.home69 .types69 .join31{display:flex;width:100%;justify-content:center;align-items:center;background:#06c755;color:#041e12;min-height:50px;border-radius:6px;font-weight:800;font-size:18px;text-decoration:none}
-.brand17.home69 .hero06 .clubActions a:not(.join31){background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:5px;justify-self:start;min-height:44px}
+.brand17.home69 .hero06 .clubActions a[href="#recent"]{display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid #fff;color:#fff;padding:0 12px;text-decoration:none;box-sizing:border-box;font-size:16px;font-weight:600;min-height:44px;border-radius:6px;width:100%}
 .home69 .hero06 small{margin:0;text-wrap:pretty}
 .home69 .types69{padding:26px 4.6vw 32px;margin:0}
 .home69 .types69 h2{font-size:clamp(24px,3vw,32px);margin:0 0 18px}
@@ -277,6 +277,7 @@ article .video58 .join31 {box-sizing:border-box;min-height:48px;max-width:100%;w
  .home69 .steps69{grid-template-columns:1fr .75fr 1.5fr}
  .brand17.home69 .hero06 h1{font-size:clamp(42px,5vw,58px)}
  .brand17.home69 .hero06 .clubActions{grid-template-columns:230px auto;gap:10px 22px}
+ .brand17.home69 .hero06 .clubActions a[href="#recent"]{width:auto;justify-self:start;padding-inline:20px}
  .home69 .hero06 small{grid-row:2;grid-column:1/-1}
  .home69 .types69 .join31{max-width:300px;margin-inline:auto}
  .home69 .types69>p{text-align:center}
